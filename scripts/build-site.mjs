@@ -60,7 +60,7 @@ export function buildSite({ root = defaultRoot, output = path.join(root, '_site'
       if (entry.isSymbolicLink()) throw new Error('Website sources cannot contain symlinks');
       if (entry.name.startsWith('.')) continue;
       if (entry.isDirectory()) visit(full);
-      else if (/\.(?:html|css|js|json|txt|xml|svg|png|jpe?g|webp|ico|woff2?)$/.test(entry.name) || entry.name === 'CNAME') outputs.set(relative, fs.readFileSync(full));
+      else if (/\.(?:html|css|js|json|txt|xml|svg|png|jpe?g|webp|ico|woff2?)$/.test(entry.name) || entry.name === 'CNAME' || entry.name === 'agents.md') outputs.set(relative, fs.readFileSync(full));
     }
   };
   visit(sourceSite);

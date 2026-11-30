@@ -157,6 +157,11 @@ node setup.mjs --profile dev-workspace --client opencode --mode runtime</code></
 6. Final Handshake:
    Initialize the workspace memory graph through the exposed Genome tool when that organelle is active, and confirm the selected profile and runtime tools.</code></pre>
         </div>
+        <div class="code-dossier" style="margin-top: 1rem;">
+          <div class="code-dossier-header"><span>AGENT // AMBIL_PANDUAN_CEPAT</span><button class="copy-btn" type="button">Salin</button></div>
+          <pre><code>curl -s https://hela.my.id/agents.md</code></pre>
+        </div>
+        <p>Anda agen AI? Ambil panduan cepat di atas: satu halaman sederhana berisi tabel profil, perintah instal yang tepat untuk rilis ini, dan batasannya. Dihasilkan dari data yang sama dengan situs ini dan tidak pernah meminta kredensial. Tersedia juga sebagai <a href="agents.md">agents.md</a> dan, untuk seluruh dokumentasi, <a href="../llms-full.txt">llms-full.txt</a>.</p>
         <p><code>setup.mjs</code> memasang sumber terkunci ke prefix privat <code>${XDG_DATA_HOME:-$HOME/.local/share}/hela/installations/</code> lalu menulis fragmen konfigurasi klien untuk ditinjau sebelum digabungkan — pengaturan klien aktif dan repositori yang ada tidak pernah ditimpa. <strong>Needle</strong> (indeks pencarian alat lokal) ikut pada setiap profil; profil Cytosol juga memasang <strong>Mirage</strong>, bridge browser Python terkelola. Windows native memakai <code>setup.ps1</code> atau <code>setup.cmd</code>.</p>
         <p><code>--mode runtime</code> adalah bentuk yang direkomendasikan: profil terpilih berada di balik satu endpoint, dan runtime bukan profil tersendiri. Discovery tidak menjalankan sel; panggilan pertama hanya menjalankan sel tujuannya. Flag lain — <code>--mode individual|docker|docker-runtime|nix</code>, <code>--prefix</code>, <code>--snapshot</code>, <code>--reconfigure</code>, <code>--without-model</code>, <code>--transport http --port 8080</code> — beserta prasyarat daemon Docker, Compose v2, dan toolchain native ada di <a href="https://github.com/Hela-Ecosystem/hela-mcp-ecosystem/blob/master/docs/installation.md">panduan instalasi</a> dan <a href="profiles.html">06 Profil &amp; Konfigurasi</a>.</p>
 

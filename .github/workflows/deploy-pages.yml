@@ -11,6 +11,7 @@ on:
       - 'config/**'
       - 'assets/**'
       - 'scripts/generate-docs.mjs'
+      - 'scripts/agent-docs.mjs'
       - 'scripts/build-site.mjs'
       - 'scripts/document-library.mjs'
       - 'scripts/test-docs.mjs'
