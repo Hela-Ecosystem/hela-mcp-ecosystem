@@ -78,6 +78,9 @@ jobs:
       - name: Test snapshot update controller
         run: npm run test:update
 
+      - name: Test the release pin tool
+        run: npm run test:release
+
       - name: Test installer failure handling and isolated fixture installs
         if: ${{ matrix.node-version == 22 }}
         run: npm run test:install
