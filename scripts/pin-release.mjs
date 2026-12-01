@@ -34,6 +34,10 @@ const defaultRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 const SHA = /^[0-9a-f]{40}$/;
 const text = object => JSON.stringify(object, null, 2) + '\n';
 
+/** The environment without the variables (set inside git hooks) that point git at another repository or index. */
+export const gitEnv = (env = process.env) => Object.fromEntries(Object.entries(env).filter(([name]) =>
+  !/^GIT_(DIR|WORK_TREE|INDEX_FILE|OBJECT_DIRECTORY|ALTERNATE_OBJECT_DIRECTORIES|COMMON_DIR|NAMESPACE|PREFIX)$/.test(name)));
+
 export function bumpVersion(version, kind = 'patch') {
   const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(version);
   if (!match) throw new Error(`Cannot bump version ${JSON.stringify(version)}`);
@@ -101,13 +105,13 @@ export function planPin({ root = defaultRoot, pins, bump = 'patch', note = '', n
 
   snapshot.snapshot_version = version;
   snapshot.created_at = now.toISOString().replace(/\.\d{3}Z$/, 'Z');
-  if (note) snapshot.description = note;
   pkg.version = version;
   lock.version = version;
   if (lock.packages?.['']) lock.packages[''].version = version;
 
   const date = now.toISOString().slice(0, 10);
   const pinList = lines.map(line => line.text).join('; ');
+  snapshot.description = note || `Pins ${pinList}.`;
   const changelogEntry = `## [${version}] - ${date}\n\n### Changed\n${note ? `- ${note}\n` : ''}- Pins: ${pinList}.\n\n`;
   const title = (note.split(/(?<=\.)\s/)[0] || 'pin update').replace(/\.$/, '').slice(0, 70);
   const notesEntry = `## v${version} — ${title}\n\n${note || `Pins ${pinList}.`}\n\n`;
@@ -134,7 +138,7 @@ export function planPin({ root = defaultRoot, pins, bump = 'patch', note = '', n
 /** Fetch one commit into a throwaway repository: proves it exists and reads the cell's package version. */
 export function verifyCommit(repo, commit, packageDir = '') {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hela-pin-'));
-  const git = (...args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 120000 });
+  const git = (...args) => execFileSync('git', args, { cwd: dir, env: gitEnv(), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 120000 });
   const reason = error => String(error.stderr || error.message).trim().split('\n').pop();
   try {
     git('init', '-q', '--bare');
@@ -158,12 +162,10 @@ export function verifyPins({ root = defaultRoot, pins, verify = verifyCommit }) 
   const inventory = readJson(root, 'config/inventory.json').inventory;
   return checkPins(servers, pins).map(pin => {
     // `dir` is "<repository>[/<package directory>]", for example "ll3m-mcp/brain".
-    const packageDir = inventory[pin.key]?.dir.split('/').slice(1).join('/') ?? '';
+    const packageDir = inventory[pin.key]?.dir?.split('/').slice(1).join('/') ?? '';
     const found = verify(servers[pin.key].repo, pin.commit, packageDir);
-    if (!found.serverVersion) {
-      if (pin.serverVersion) return pin;
-      throw new Error(`${pin.key}: ${found.problem ?? 'the package manifest has no version'}; name it as ${pin.cell}=<commit>@<version>`);
-    }
+    // The installer reads this manifest and compares its version, so a pin without one cannot be installed.
+    if (!found.serverVersion) throw new Error(`${pin.key}: ${found.problem ?? 'the package manifest has no version'}`);
     if (pin.serverVersion && pin.serverVersion !== found.serverVersion) {
       throw new Error(`${pin.key}: you said ${pin.serverVersion} but package.json at that commit says ${found.serverVersion}`);
     }
@@ -171,22 +173,21 @@ export function verifyPins({ root = defaultRoot, pins, verify = verifyCommit }) 
   });
 }
 
-/** The files a release may rewrite: the planned ones plus whatever the generators produce. */
-function releaseFiles(root) {
-  const files = ['package.json', 'package-lock.json', 'README.md', 'CHANGELOG.md', 'RELEASE_NOTES.md']
-    .filter(file => fs.existsSync(path.join(root, file)));
-  const visit = directory => {
-    if (!fs.existsSync(path.join(root, directory))) return;
-    for (const entry of fs.readdirSync(path.join(root, directory), { withFileTypes: true })) {
-      const relative = path.posix.join(directory, entry.name);
-      if (entry.isDirectory()) visit(relative);
-      else if (entry.isFile()) files.push(relative);
-    }
-  };
-  visit('config');
-  visit('docs');
-  return files;
+/** Generator outputs with fixed names; rollback may also delete one of these if the failed run created it. */
+const GENERATED = ['README.md', 'config/tool-catalog.json', 'docs/installation.md', 'docs/current-versions.md',
+  'docs/on-demand-runtime.md', 'docs/generated-profile-counts.md', 'docs/site/data/tool-counts.json',
+  'docs/site/agents.md', 'docs/site/id/agents.md'];
+
+/** The only files a release may rewrite. Nothing else is ever restored or removed. */
+function releaseOutputs(root, planned) {
+  const pages = [['docs/site', /\.(html|js|txt)$/], ['docs/site/id', /\.html$/]].flatMap(([directory, pattern]) =>
+    fs.existsSync(path.join(root, directory))
+      ? fs.readdirSync(path.join(root, directory)).filter(name => pattern.test(name)).map(name => `${directory}/${name}`)
+      : []);
+  return [...new Set([...planned, ...GENERATED, ...pages])];
 }
+
+const isSymlink = file => fs.lstatSync(file, { throwIfNoEntry: false })?.isSymbolicLink() ?? false;
 
 function runScript(root, script) {
   execFileSync(process.execPath, [`scripts/${script}`], { cwd: root, stdio: 'inherit' });
@@ -203,9 +204,18 @@ export function applyPin({ root = defaultRoot, docs = true, run = runScript, ...
     if (error.code !== 'EEXIST') throw error;
     throw new Error(`Another release pin is running; if none is, delete ${lock}`);
   }
+  // A listener keeps Ctrl+C or a termination from ending this process mid-release: the running step dies or
+  // finishes, and the code below then restores the files or completes them. Nothing can catch SIGKILL.
+  const signals = ['SIGINT', 'SIGTERM', 'SIGHUP'];
+  const hold = () => {};
+  for (const signal of signals) process.on(signal, hold);
   try {
     const plan = planPin({ root, ...options });
-    const before = new Map(releaseFiles(root).map(file => [file, fs.readFileSync(path.join(root, file))]));
+    const outputs = releaseOutputs(root, plan.files.keys());
+    const linked = outputs.find(file => isSymlink(path.join(root, file)));
+    if (linked) throw new Error(`${linked} is a symlink; a release writes only regular files`);
+    const before = new Map(outputs.filter(file => fs.existsSync(path.join(root, file)))
+      .map(file => [file, fs.readFileSync(path.join(root, file))]));
     let step = 'writing the release files';
     try {
       for (const [file, content] of plan.files) fs.writeFileSync(path.join(root, file), content);
@@ -215,16 +225,18 @@ export function applyPin({ root = defaultRoot, docs = true, run = runScript, ...
         for (step of scripts) run(root, step);
       }
     } catch (error) {
-      for (const file of releaseFiles(root)) if (!before.has(file)) fs.rmSync(path.join(root, file));
-      for (const [file, content] of before) {
+      for (const file of outputs) {
         const full = path.join(root, file);
-        if (!fs.existsSync(full) || !fs.readFileSync(full).equals(content)) fs.writeFileSync(full, content);
+        const content = before.get(file);
+        if (!content) fs.rmSync(full, { force: true });
+        else if (!fs.existsSync(full) || !fs.readFileSync(full).equals(content)) fs.writeFileSync(full, content);
       }
       const hint = step === 'generate-tool-catalog.mjs' ? ' Check out every cell beside this repository at its pinned commit, build it, then run the same command again.' : '';
       throw new Error(`${step} failed, so all release files were restored: ${error.message}.${hint}`);
     }
     return plan;
   } finally {
+    for (const signal of signals) process.removeListener(signal, hold);
     fs.closeSync(descriptor);
     fs.unlinkSync(lock);
   }
@@ -295,6 +307,7 @@ function main() {
     process.exit(2);
   }
   const { pins: requested, flags, values } = parse(rest);
+  bumpVersion('0.0.0', values.bump); // reject a bad --bump before anything is fetched
   const pins = flags.has('--no-verify') ? requested : verifyPins({ pins: requested });
   const options = { pins, bump: values.bump, note: values.note ?? '' };
   const write = flags.has('--write');

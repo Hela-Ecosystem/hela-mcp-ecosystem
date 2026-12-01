@@ -77,7 +77,8 @@ npm run release:pin -- runtime=<40-char commit> --note "what changed" --write
 
 It fetches each commit to prove it exists and to read its package version, then rewrites the snapshot pair,
 the inventory, `package.json`, `package-lock.json`, `CHANGELOG.md` and `RELEASE_NOTES.md`, and runs
-`generate-docs.mjs` and the consistency check. If a step fails, every file is restored. Pinning a cell other than
+`generate-docs.mjs` and the consistency check. If a step fails or is interrupted, every file it writes is restored
+(after a hard kill, restore them with git and delete `.pin-release.lock`). Pinning a cell other than
 the runtime also regenerates the tool catalog, which probes real builds: first check out each cell beside this
 repository at its pinned commit and build it. It never chooses a commit: a pin stays a reviewed decision. Update
 the snapshot's `verification` block by hand if the test counts changed.

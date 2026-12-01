@@ -5,7 +5,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { applyPin, bumpVersion, parse, planPin, status, verifyCommit, verifyPins } from './pin-release.mjs';
+import { applyPin, bumpVersion, gitEnv, parse, planPin, status, verifyCommit, verifyPins } from './pin-release.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FILES = ['package.json', 'package-lock.json', 'config/inventory.json', 'config/snapshots/latest-stable.json', 'CHANGELOG.md', 'RELEASE_NOTES.md'];
@@ -142,18 +142,19 @@ test('repeated cells and malformed commits are refused before any fetch', t => {
 test('the version comes from the cell package directory, and an unreadable one is reported', t => {
   const root = scratch(t);
   const asked = [];
-  const [pin] = verifyPins({ root, pins: [{ cell: 'plastid', commit: NEW }], verify: (repo, commit, dir) => { asked.push(dir); return { serverVersion: '7.0.0' }; } });
-  assert.deepEqual(asked, ['brain']);
+  const [pin] = verifyPins({ root, pins: [{ cell: 'plastid', commit: NEW }], verify: (...args) => { asked.push(args); return { serverVersion: '7.0.0' }; } });
+  const { repo } = JSON.parse(fs.readFileSync(path.join(root, 'config/snapshots/latest-stable.json'), 'utf8')).servers['hela-plastid'];
+  assert.deepEqual(asked, [[repo, NEW, 'brain']]);
   assert.equal(pin.serverVersion, '7.0.0');
   const unreadable = () => ({ problem: 'cannot read brain/package.json' });
   assert.throws(() => verifyPins({ root, pins: [{ cell: 'plastid', commit: NEW }], verify: unreadable }), /cannot read brain\/package\.json/);
-  assert.equal(verifyPins({ root, pins: [{ cell: 'plastid', commit: NEW, serverVersion: '1.0.0' }], verify: unreadable })[0].serverVersion, '1.0.0');
+  assert.throws(() => verifyPins({ root, pins: [{ cell: 'plastid', commit: NEW, serverVersion: '1.0.0' }], verify: unreadable }), /cannot read/, 'a named version does not excuse a missing manifest');
 });
 
 test('verifyCommit reads a nested manifest from a real repository', t => {
   const source = fs.mkdtempSync(path.join(os.tmpdir(), 'pin-source-'));
   t.after(() => fs.rmSync(source, { recursive: true, force: true }));
-  const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', ...args], { cwd: source, encoding: 'utf8' }).trim();
+  const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', ...args], { cwd: source, env: gitEnv(), encoding: 'utf8' }).trim();
   git('init', '-q');
   fs.mkdirSync(path.join(source, 'brain'));
   fs.writeFileSync(path.join(source, 'brain/package.json'), '{"version":"4.5.6"}');
@@ -176,16 +177,56 @@ test('a failing step restores every file, so the same pin can be applied again',
     ran.push(script);
     if (script !== 'generate-docs.mjs') return;
     fs.mkdirSync(path.join(dir, 'docs'), { recursive: true });
-    fs.writeFileSync(path.join(dir, 'docs/generated.md'), 'partial');
+    fs.writeFileSync(path.join(dir, 'docs/generated-profile-counts.md'), 'partial');
     throw new Error('boom');
   };
   assert.throws(() => applyPin({ root, pins, now, run: failing }), /generate-docs\.mjs failed, so all release files were restored: boom/);
   assert.deepEqual(ran, ['generate-tool-catalog.mjs', 'generate-docs.mjs']);
   assert.deepEqual(read(), before);
   assert.equal(fs.existsSync(target), false);
-  assert.equal(fs.existsSync(path.join(root, 'docs/generated.md')), false);
+  assert.equal(fs.existsSync(path.join(root, 'docs/generated-profile-counts.md')), false);
   applyPin({ root, pins, now, run: () => {} });
   assert.equal(fs.existsSync(target), true);
+});
+
+test('rollback leaves files that a release does not write alone', t => {
+  const root = scratch(t);
+  const mine = path.join(root, 'docs/notes.md');
+  const run = () => {
+    fs.mkdirSync(path.dirname(mine), { recursive: true });
+    fs.writeFileSync(mine, 'written while the release ran');
+    throw new Error('boom');
+  };
+  assert.throws(() => applyPin({ root, pins: [{ cell: 'runtime', commit: NEW }], now, run }), /restored/);
+  assert.equal(fs.readFileSync(mine, 'utf8'), 'written while the release ran');
+});
+
+test('a symlinked output is refused before anything is written', t => {
+  const root = scratch(t);
+  fs.mkdirSync(path.join(root, 'docs'), { recursive: true });
+  fs.symlinkSync(path.join(root, 'elsewhere.md'), path.join(root, 'docs/current-versions.md'));
+  const before = fs.readFileSync(path.join(root, 'package.json'), 'utf8');
+  assert.throws(() => applyPin({ root, pins: [{ cell: 'runtime', commit: NEW }], now, run: () => assert.fail('no step may run') }), /is a symlink/);
+  assert.equal(fs.readFileSync(path.join(root, 'package.json'), 'utf8'), before);
+});
+
+test('an interrupt during a step restores the files and releases the lock', t => {
+  const root = scratch(t);
+  const before = fs.readFileSync(path.join(root, 'package.json'), 'utf8');
+  const listeners = process.listenerCount('SIGINT');
+  const run = () => {
+    assert.equal(process.listenerCount('SIGINT'), listeners + 1, 'the interrupt is held');
+    process.kill(process.pid, 'SIGINT');
+    throw new Error('interrupted');
+  };
+  assert.throws(() => applyPin({ root, pins: [{ cell: 'runtime', commit: NEW }], now, run }), /restored: interrupted/);
+  assert.equal(fs.readFileSync(path.join(root, 'package.json'), 'utf8'), before);
+  assert.equal(fs.existsSync(path.join(root, '.pin-release.lock')), false);
+  assert.equal(process.listenerCount('SIGINT'), listeners);
+});
+
+test('git runs without the variables that point it at another repository', () => {
+  assert.deepEqual(gitEnv({ GIT_DIR: 'a', GIT_INDEX_FILE: 'b', GIT_WORK_TREE: 'c', GIT_SSH_COMMAND: 'ssh', PATH: 'p' }), { GIT_SSH_COMMAND: 'ssh', PATH: 'p' });
 });
 
 test('only a cell other than the runtime needs a new tool catalog', t => {
