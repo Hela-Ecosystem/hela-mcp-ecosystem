@@ -205,11 +205,19 @@ if (fs.existsSync(llmsFile)) {
   // The page header, roster heading, runtime version and verification totals were retyped by hand and had
   // drifted (v1.9.5 / v1.8.0 / runtime 1.2.1 while the release was 1.11.x). Derive them like the tool counts.
   const cellToolTotal = Object.values(inventory).reduce((sum, item) => sum + (item.toolsCount ?? 0), 0);
-  nextLlms = nextLlms
-    .replace(/^# HeLa MCP Ecosystem v[\d.]+/m, `# HeLa MCP Ecosystem v${version}`)
-    .replace(/^## Server roster \(v[\d.]+ source snapshot\)/m, `## Server roster (v${version} source snapshot)`)
-    .replace(/(^Runtime )\d+\.\d+\.\d+( discovers)/m, `$1${runtimeVersion}$2`)
-    .replace(/^Verification:[\s\S]*?(?=\n\n## )/m, `Verification: the v${version} catalog contains up to ${cellToolTotal} canonical cell tools across the ${Object.keys(inventory).length} servers listed above (feature-dependent Mitosis tools included). Each profile exposes the tools of its own cells plus the runtime's \`hela.*\` tools; per-profile counts are in docs/generated-profile-counts.md in the source repository. Native Nix package builds and client configuration checks remain separate from authenticated GUI and hardware checks.`);
+  // Each derived region must exist exactly once: a renamed or duplicated heading fails here instead of keeping a
+  // stale value. The verification pattern stops at the first blank line so neighbouring prose is never touched.
+  const derived = [
+    [/^# HeLa MCP Ecosystem v[\d.]+/gm, `# HeLa MCP Ecosystem v${version}`],
+    [/^## Server roster \(v[\d.]+ source snapshot\)/gm, `## Server roster (v${version} source snapshot)`],
+    [/^Runtime \d+\.\d+\.\d+ discovers/gm, `Runtime ${runtimeVersion} discovers`],
+    [/^Verification:.*(?:\n(?!\n|#).+)*/gm, `Verification: the v${version} catalog contains up to ${cellToolTotal} canonical cell tools across the ${Object.keys(inventory).length} servers listed above (feature-dependent Mitosis tools included). Each profile exposes the tools of its own cells plus the runtime's \`hela.*\` tools; per-profile counts are in docs/generated-profile-counts.md in the source repository. Native Nix package builds and client configuration checks remain separate from authenticated GUI and hardware checks.`],
+  ];
+  for (const [pattern, replacement] of derived) {
+    const matches = nextLlms.match(pattern)?.length ?? 0;
+    if (matches !== 1) throw new Error(`docs/site/llms.txt must match ${pattern} exactly once, found ${matches}`);
+    nextLlms = nextLlms.replace(pattern, () => replacement);
+  }
   outputs.set(llmsFile, nextLlms);
 }
 for (const name of ['on-demand-runtime.md']) {

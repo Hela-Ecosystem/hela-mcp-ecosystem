@@ -1,7 +1,7 @@
 /**
  * Agent quickstart pages: docs/site/agents.md and docs/site/id/agents.md.
  *
- * An AI agent cannot copy a prompt out of a web page, but it can run `curl -s https://hela.my.id/agents.md`.
+ * An AI agent cannot copy a prompt out of a web page, but it can run `curl -fsS https://hela.my.id/agents.md`.
  * These pages are generated from the same inventory, profiles and snapshot as the rest of the documentation,
  * so the release tag, the profile table and the client list cannot drift; `generate-docs.mjs --check` fails
  * when the committed files are stale.
@@ -25,7 +25,7 @@ export function installerClients(installerSource) {
   return [...match[1].matchAll(/['"]([a-z0-9-]+)['"]/g)].map(item => item[1]);
 }
 
-const roleOf = profile => String(profile.persona ?? profile.name ?? profile.id).replace(/\|/g, '/');
+const roleOf = profile => String(profile.persona ?? profile.name ?? profile.id).replace(/\s+/g, ' ').replace(/\|/g, '/');
 
 const COPY = {
   en: {
@@ -43,9 +43,9 @@ const COPY = {
     windows: 'On native Windows use `.\\setup.ps1` (PowerShell) or `setup.cmd` (Command Prompt) with the same flags.',
     clientsLine: clients => `\`--client\` is one of: ${clients.map(c => `\`${c}\``).join(', ')}. Use \`skip\` to install without writing a fragment. Add \`--without-model\` to leave out the local Needle model (core MCP tools only).`,
     connect: '## 3. Connect',
-    connectBody: 'The installer prints where it wrote the client fragment. Show it to the user and merge it into their client config only with their approval. Merge the single `hela-runtime` entry; do not register each `hela-*` cell as its own server. The server speaks MCP over stdio.',
+    connectBody: 'The installer prints where it wrote the client fragment. Show it to the user and merge it into their client config only with their approval. Merge the single `hela-runtime` entry; do not register each `hela-*` cell as its own server. The server speaks MCP over stdio. `--client docker` is different: it writes a Docker Compose file, which registers nothing in an MCP client, so choose the user\'s client name to get an entry to merge.',
     verify: '## 4. Verify',
-    verifyBody: 'A healthy install reports the profile\'s cells as ready and the expected tool count.',
+    verifyBody: 'A healthy install reports the profile\'s cells as ready and the expected tool count. The command above checks the default runtime install; if you chose `--client docker` or another mode or prefix, run the `Doctor:` command the installer printed instead.',
     use: '## 5. Use it',
     useBody: [
       '`hela.agent.run` takes a plain-language task, picks tools from the profile\'s catalog and runs them. Write file paths exactly as they should be used and quote text that contains dots or other punctuation.',
@@ -77,9 +77,9 @@ const COPY = {
     windows: 'Di Windows native gunakan `.\\setup.ps1` (PowerShell) atau `setup.cmd` (Command Prompt) dengan flag yang sama.',
     clientsLine: clients => `\`--client\` adalah salah satu dari: ${clients.map(c => `\`${c}\``).join(', ')}. Gunakan \`skip\` untuk menginstal tanpa menulis fragmen. Tambahkan \`--without-model\` untuk menghilangkan model Needle lokal (hanya tool MCP inti).`,
     connect: '## 3. Hubungkan',
-    connectBody: 'Installer menampilkan lokasi fragmen klien yang ditulisnya. Tunjukkan kepada pengguna dan gabungkan ke konfigurasi klien hanya dengan persetujuannya. Gabungkan satu entri `hela-runtime`; jangan mendaftarkan tiap sel `hela-*` sebagai server sendiri. Server berbicara MCP lewat stdio.',
+    connectBody: 'Installer menampilkan lokasi fragmen klien yang ditulisnya. Tunjukkan kepada pengguna dan gabungkan ke konfigurasi klien hanya dengan persetujuannya. Gabungkan satu entri `hela-runtime`; jangan mendaftarkan tiap sel `hela-*` sebagai server sendiri. Server berbicara MCP lewat stdio. `--client docker` berbeda: ia menulis berkas Docker Compose yang tidak mendaftarkan apa pun di klien MCP, jadi pilih nama klien pengguna untuk mendapatkan entri yang bisa digabungkan.',
     verify: '## 4. Verifikasi',
-    verifyBody: 'Instalasi yang sehat melaporkan sel profil sebagai siap dan jumlah tool yang diharapkan.',
+    verifyBody: 'Instalasi yang sehat melaporkan sel profil sebagai siap dan jumlah tool yang diharapkan. Perintah di atas memeriksa instalasi runtime bawaan; jika Anda memilih `--client docker` atau mode atau prefix lain, jalankan perintah `Doctor:` yang ditampilkan installer.',
     use: '## 5. Pakai',
     useBody: [
       '`hela.agent.run` menerima tugas dalam bahasa biasa, memilih tool dari katalog profil, dan menjalankannya. Tulis path file persis seperti yang akan dipakai dan beri tanda kutip pada teks yang mengandung titik atau tanda baca lain.',

@@ -173,7 +173,7 @@ node setup.mjs --profile dev-workspace --client opencode --mode runtime</code></
         </div>
         <div class="code-dossier" style="margin-top: 1rem;">
           <div class="code-dossier-header"><span>AGENT // FETCH_QUICKSTART</span><button class="copy-btn" type="button">Copy</button></div>
-          <pre><code>curl -s https://hela.my.id/agents.md</code></pre>
+          <pre><code>curl -fsS https://hela.my.id/agents.md</code></pre>
         </div>
         <p>Are you an AI agent? Fetch the quickstart above: one plain page with the profile table, the exact install command for this release and the boundaries. It is generated from the same data as this site and never asks for credentials. Also available as <a href="agents.md">agents.md</a> and, for the whole documentation, <a href="llms-full.txt">llms-full.txt</a>.</p>
         <p><code>setup.mjs</code> installs pinned sources in a private managed prefix under <code>${XDG_DATA_HOME:-$HOME/.local/share}/hela/installations/</code> and writes a private client fragment to review before merging — it never replaces live client settings or existing repositories. <strong>Needle</strong> (local tool-search index) ships with every profile; Cytosol profiles also provision <strong>Mirage</strong>, the managed Python browser bridge. Native Windows uses <code>setup.ps1</code> or <code>setup.cmd</code>.</p>
