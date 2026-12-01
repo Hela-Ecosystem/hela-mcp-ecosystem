@@ -1,3 +1,17 @@
+## [1.11.28] - 2026-12-01
+
+No cell or runtime pin changes.
+
+### Added
+- Agent quickstart pages at https://hela.my.id/agents.md and https://hela.my.id/id/agents.md (#10), generated from the inventory, profiles, installer client list and latest snapshot. `docs:check` fails when they are stale.
+- `npm run release:status` compares every pin with its branch tip; `npm run release:pin` writes a release pin as one unit and restores the release files if a step fails (#9). A pin of a cell other than the runtime rebuilds the tool catalog, so each cell must be checked out at its pinned commit and built.
+
+### Fixed
+- `llms.txt` states the current release, runtime version and tool totals; they are generated instead of typed by hand.
+
+### Security
+- The Pages job pins its deploy action to a commit and no longer persists checkout credentials.
+
 ## [1.11.27] - 2026-11-27
 
 ### Added

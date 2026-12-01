@@ -1,5 +1,13 @@
 # HeLa MCP Ecosystem Release Notes
 
+## v1.11.28 — a quickstart agents can fetch
+
+An agent can now read the install steps with `curl -fsS https://hela.my.id/agents.md`:
+the profile table, the install command pinned to this release, the client list, the
+verify step and the boundaries, in English and Indonesian. For maintainers,
+`npm run release:pin` writes a release pin in one step. Cells and the runtime are the
+same as in 1.11.27, so an existing installation needs no update.
+
 ## v1.11.27 — step aside for an outside coordinator
 
 Set `MITOSIS_EXTERNAL_ORCHESTRATOR` when another system schedules the work. Mitosis 3.2.0
