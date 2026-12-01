@@ -11,6 +11,9 @@ on:
       - 'config/**'
       - 'assets/**'
       - 'scripts/generate-docs.mjs'
+      - 'scripts/agent-docs.mjs'
+      - 'scripts/installation.mjs'
+      - 'scripts/test-agent-docs.mjs'
       - 'scripts/build-site.mjs'
       - 'scripts/document-library.mjs'
       - 'scripts/test-docs.mjs'
@@ -36,6 +39,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -54,7 +58,7 @@ jobs:
         run: npm run docs:build
 
       - name: Deploy to Dedicated gh-pages Branch
-        uses: peaceiris/actions-gh-pages@v4
+        uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4.1.0
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./_site

@@ -54,13 +54,18 @@ export function buildSite({ root = defaultRoot, output = path.join(root, '_site'
     license: { en: `MIT SUITE · ${licenseBlend} CELLS · HELA ECOSYSTEM`, id: `SUITE MIT · SEL ${licenseBlend} · HELA ECOSYSTEM` } };
   const outputs = new Map();
   const sourceSite = path.join(root, 'docs/site');
+  // Markdown is published only for the generated agent quickstarts, never for stray notes.
+  const markdownPages = new Set(['agents.md', 'id/agents.md']);
   const visit = directory => {
     for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
       const full = path.join(directory, entry.name), relative = path.relative(sourceSite, full).split(path.sep).join('/');
       if (entry.isSymbolicLink()) throw new Error('Website sources cannot contain symlinks');
       if (entry.name.startsWith('.')) continue;
       if (entry.isDirectory()) visit(full);
-      else if (/\.(?:html|css|js|json|txt|xml|svg|png|jpe?g|webp|ico|woff2?)$/.test(entry.name) || entry.name === 'CNAME') outputs.set(relative, fs.readFileSync(full));
+      else if (/\.(?:html|css|js|json|txt|xml|svg|png|jpe?g|webp|ico|woff2?)$/.test(entry.name) || entry.name === 'CNAME' || markdownPages.has(relative)) {
+        if (!entry.isFile()) throw new Error(`Website source is not a regular file: ${relative}`);
+        outputs.set(relative, fs.readFileSync(full));
+      }
     }
   };
   visit(sourceSite);

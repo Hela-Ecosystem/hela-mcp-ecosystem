@@ -26,7 +26,7 @@
     "docs:build": "node scripts/build-site.mjs",
     "release:status": "node scripts/pin-release.mjs status",
     "release:pin": "node scripts/pin-release.mjs pin",
-    "test:docs": "node --test scripts/test-docs.mjs scripts/test-document-library.mjs scripts/test-prose-facts.mjs",
+    "test:docs": "node --test scripts/test-docs.mjs scripts/test-document-library.mjs scripts/test-prose-facts.mjs scripts/test-agent-docs.mjs",
     "test:install": "node --test scripts/test-installation.mjs",
     "test:install:modes": "node scripts/test-install-modes.mjs",
     "build:all": "node scripts/build-all.mjs",
