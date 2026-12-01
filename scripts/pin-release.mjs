@@ -15,7 +15,10 @@
  *                                    [--note "what changed"] [--write] [--no-verify] [--no-docs]
  *       Plan the next release with those pins. Prints the plan and writes nothing unless --write is given.
  *       Each commit is fetched from the cell's repository to prove it exists and to read its package version,
- *       unless --no-verify. After writing it runs generate-docs.mjs and check-release-consistency.mjs.
+ *       unless --no-verify. After writing it runs generate-tool-catalog.mjs (only when a cell other than the
+ *       runtime moved), generate-docs.mjs and check-release-consistency.mjs. If any of them fails, every file
+ *       is put back as it was. The catalog step probes real builds, so each cell must be checked out at its
+ *       pinned commit and built.
  *
  * The tool never picks a commit for you: a pin is a reviewed decision, so it is always named explicitly.
  * The `verification` block of the snapshot is copied from the previous release; update it by hand when the
@@ -47,9 +50,22 @@ function readJson(root, relative) {
 
 /** Resolve a user-given cell name ("runtime", "hela-runtime") to the key used in the snapshot. */
 function resolveCell(servers, name) {
-  const key = servers[name] ? name : `hela-${name}`;
-  if (!servers[key]) throw new Error(`Unknown cell ${JSON.stringify(name)}; known: ${Object.keys(servers).join(', ')}`);
+  const key = Object.hasOwn(servers, name) ? name : `hela-${name}`;
+  if (!Object.hasOwn(servers, key)) throw new Error(`Unknown cell ${JSON.stringify(name)}; known: ${Object.keys(servers).join(', ')}`);
   return key;
+}
+
+/** Reject malformed, unknown and repeated pins before anything is fetched or planned. */
+export function checkPins(servers, pins) {
+  if (!pins?.length) throw new Error('Name at least one pin, for example hela-runtime=<40-character commit>@1.5.1');
+  const seen = new Set();
+  return pins.map(pin => {
+    if (!SHA.test(pin.commit)) throw new Error(`${pin.cell}: commit must be a full 40-character lowercase hex SHA, got ${JSON.stringify(pin.commit)}`);
+    const key = resolveCell(servers, pin.cell);
+    if (seen.has(key)) throw new Error(`${key} is pinned more than once`);
+    seen.add(key);
+    return { ...pin, key };
+  });
 }
 
 /**
@@ -57,7 +73,6 @@ function resolveCell(servers, name) {
  * Nothing is written and nothing touches the network.
  */
 export function planPin({ root = defaultRoot, pins, bump = 'patch', note = '', now = new Date() }) {
-  if (!pins?.length) throw new Error('Name at least one pin, for example hela-runtime=<40-character commit>@1.5.1');
   const pkg = readJson(root, 'package.json');
   const lock = readJson(root, 'package-lock.json');
   const snapshot = readJson(root, 'config/snapshots/latest-stable.json');
@@ -68,9 +83,8 @@ export function planPin({ root = defaultRoot, pins, bump = 'patch', note = '', n
   if (fs.existsSync(path.join(root, snapshotPath))) throw new Error(`${snapshotPath} already exists`);
 
   const lines = [];
-  for (const pin of pins) {
-    if (!SHA.test(pin.commit)) throw new Error(`${pin.cell}: commit must be a full 40-character lowercase hex SHA, got ${JSON.stringify(pin.commit)}`);
-    const key = resolveCell(snapshot.servers, pin.cell);
+  for (const pin of checkPins(snapshot.servers, pins)) {
+    const { key } = pin;
     const entry = snapshot.servers[key];
     const before = `${entry.serverVersion}@${entry.commit.slice(0, 7)}`;
     if (entry.commit === pin.commit) throw new Error(`${key} is already pinned to ${pin.commit.slice(0, 7)}`);
@@ -113,54 +127,152 @@ export function planPin({ root = defaultRoot, pins, bump = 'patch', note = '', n
     ['CHANGELOG.md', insertBefore('CHANGELOG.md', /^## \[/m, changelogEntry)],
     ['RELEASE_NOTES.md', insertBefore('RELEASE_NOTES.md', /^## v/m, notesEntry)],
   ]);
-  return { version, previous, files, changes: lines.map(line => line.change) };
+  const keys = checkPins(snapshot.servers, pins).map(pin => pin.key);
+  return { version, previous, files, keys, changes: lines.map(line => line.change) };
 }
 
 /** Fetch one commit into a throwaway repository: proves it exists and reads the cell's package version. */
-export function verifyCommit(repo, commit) {
+export function verifyCommit(repo, commit, packageDir = '') {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hela-pin-'));
   const git = (...args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 120000 });
+  const reason = error => String(error.stderr || error.message).trim().split('\n').pop();
   try {
     git('init', '-q', '--bare');
-    git('fetch', '-q', '--depth=1', repo, commit);
-    let serverVersion;
-    try { serverVersion = JSON.parse(git('show', 'FETCH_HEAD:package.json')).version; } catch { /* a cell without package.json keeps its recorded version */ }
-    return { serverVersion };
-  } catch (error) {
-    throw new Error(`commit ${commit.slice(0, 7)} was not found in ${repo}: ${String(error.stderr || error.message).trim().split('\n').pop()}`);
+    try { git('fetch', '-q', '--depth=1', repo, commit); } catch (error) {
+      throw new Error(`commit ${commit.slice(0, 7)} was not found in ${repo}: ${reason(error)}`);
+    }
+    const manifest = path.posix.join(packageDir, 'package.json');
+    try {
+      return { serverVersion: JSON.parse(git('show', `FETCH_HEAD:${manifest}`)).version };
+    } catch (error) {
+      return { serverVersion: undefined, problem: `cannot read ${manifest} at ${commit.slice(0, 7)}: ${reason(error)}` };
+    }
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 }
 
-const lsRemoteTip = (repo, branch) => execFileSync('git', ['ls-remote', repo, `refs/heads/${branch}`], { encoding: 'utf8', timeout: 30000 }).split(/\s/)[0];
+/** Fill in each pin's server version from the package manifest at that commit. */
+export function verifyPins({ root = defaultRoot, pins, verify = verifyCommit }) {
+  const servers = readJson(root, 'config/snapshots/latest-stable.json').servers;
+  const inventory = readJson(root, 'config/inventory.json').inventory;
+  return checkPins(servers, pins).map(pin => {
+    // `dir` is "<repository>[/<package directory>]", for example "ll3m-mcp/brain".
+    const packageDir = inventory[pin.key]?.dir.split('/').slice(1).join('/') ?? '';
+    const found = verify(servers[pin.key].repo, pin.commit, packageDir);
+    if (!found.serverVersion) {
+      if (pin.serverVersion) return pin;
+      throw new Error(`${pin.key}: ${found.problem ?? 'the package manifest has no version'}; name it as ${pin.cell}=<commit>@<version>`);
+    }
+    if (pin.serverVersion && pin.serverVersion !== found.serverVersion) {
+      throw new Error(`${pin.key}: you said ${pin.serverVersion} but package.json at that commit says ${found.serverVersion}`);
+    }
+    return { ...pin, serverVersion: found.serverVersion };
+  });
+}
+
+/** The files a release may rewrite: the planned ones plus whatever the generators produce. */
+function releaseFiles(root) {
+  const files = ['package.json', 'package-lock.json', 'README.md', 'CHANGELOG.md', 'RELEASE_NOTES.md']
+    .filter(file => fs.existsSync(path.join(root, file)));
+  const visit = directory => {
+    if (!fs.existsSync(path.join(root, directory))) return;
+    for (const entry of fs.readdirSync(path.join(root, directory), { withFileTypes: true })) {
+      const relative = path.posix.join(directory, entry.name);
+      if (entry.isDirectory()) visit(relative);
+      else if (entry.isFile()) files.push(relative);
+    }
+  };
+  visit('config');
+  visit('docs');
+  return files;
+}
+
+function runScript(root, script) {
+  execFileSync(process.execPath, [`scripts/${script}`], { cwd: root, stdio: 'inherit' });
+}
+
+/**
+ * Plan and write one release as a unit: an exclusive lock keeps two runs from planning the same version, and a
+ * failing generator or consistency check puts every file back, so the same command can simply be run again.
+ */
+export function applyPin({ root = defaultRoot, docs = true, run = runScript, ...options }) {
+  const lock = path.join(root, '.pin-release.lock');
+  let descriptor;
+  try { descriptor = fs.openSync(lock, 'wx'); } catch (error) {
+    if (error.code !== 'EEXIST') throw error;
+    throw new Error(`Another release pin is running; if none is, delete ${lock}`);
+  }
+  try {
+    const plan = planPin({ root, ...options });
+    const before = new Map(releaseFiles(root).map(file => [file, fs.readFileSync(path.join(root, file))]));
+    let step = 'writing the release files';
+    try {
+      for (const [file, content] of plan.files) fs.writeFileSync(path.join(root, file), content);
+      if (docs) {
+        const scripts = ['generate-docs.mjs', 'check-release-consistency.mjs'];
+        if (plan.keys.some(key => key !== 'hela-runtime')) scripts.unshift('generate-tool-catalog.mjs');
+        for (step of scripts) run(root, step);
+      }
+    } catch (error) {
+      for (const file of releaseFiles(root)) if (!before.has(file)) fs.rmSync(path.join(root, file));
+      for (const [file, content] of before) {
+        const full = path.join(root, file);
+        if (!fs.existsSync(full) || !fs.readFileSync(full).equals(content)) fs.writeFileSync(full, content);
+      }
+      const hint = step === 'generate-tool-catalog.mjs' ? ' Check out every cell beside this repository at its pinned commit, build it, then run the same command again.' : '';
+      throw new Error(`${step} failed, so all release files were restored: ${error.message}.${hint}`);
+    }
+    return plan;
+  } finally {
+    fs.closeSync(descriptor);
+    fs.unlinkSync(lock);
+  }
+}
+
+const lsRemoteTip = (repo, branch) => execFileSync('git', ['ls-remote', repo, `refs/heads/${branch}`],
+  { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 30000 }).split(/\s/)[0];
 
 export function status({ root = defaultRoot, tip = lsRemoteTip } = {}) {
   const snapshot = readJson(root, 'config/snapshots/latest-stable.json');
   const inventory = readJson(root, 'config/inventory.json').inventory;
   const rows = [];
-  for (const [key, entry] of Object.entries(snapshot.servers)) {
+  for (const key of new Set([...Object.keys(snapshot.servers), ...Object.keys(inventory)])) {
+    const entry = snapshot.servers[key];
     const item = inventory[key];
+    if (!entry) {
+      rows.push({ key, pinned: '-', version: String(item.version), state: 'missing from the snapshot', ok: false });
+      continue;
+    }
     const problems = [];
     if (!item) problems.push('missing from inventory');
     else {
       if (item.revision !== entry.commit) problems.push(`inventory pins ${String(item.revision).slice(0, 7)}`);
       if (item.version !== entry.serverVersion) problems.push(`inventory version ${item.version}`);
     }
-    let branchTip = '';
-    try { branchTip = tip(entry.repo, entry.branch); } catch { problems.push('could not reach the repository'); }
-    if (branchTip && branchTip !== entry.commit) problems.push(`behind ${entry.branch} (tip ${branchTip.slice(0, 7)})`);
+    try {
+      const branchTip = tip(entry.repo, entry.branch);
+      if (!branchTip) problems.push(`branch ${entry.branch} was not found`);
+      else if (branchTip !== entry.commit) problems.push(`behind ${entry.branch} (tip ${branchTip.slice(0, 7)})`);
+    } catch { problems.push('could not reach the repository'); }
     rows.push({ key, pinned: entry.commit.slice(0, 7), version: entry.serverVersion, state: problems.join('; ') || 'up to date', ok: !problems.length });
   }
   return { snapshot: snapshot.snapshot_version, rows };
 }
 
-function parse(argv) {
+const VALUE_FLAGS = ['--bump', '--note'];
+const SWITCHES = ['--write', '--no-verify', '--no-docs'];
+
+export function parse(argv) {
   const out = { pins: [], flags: new Set(), values: {} };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
-    if (['--bump', '--note'].includes(arg)) out.values[arg.slice(2)] = argv[++i];
-    else if (arg.startsWith('--')) out.flags.add(arg);
+    if (VALUE_FLAGS.includes(arg)) {
+      const value = argv[++i];
+      if (!value || value.startsWith('--')) throw new Error(`Missing value for ${arg}`);
+      out.values[arg.slice(2)] = value;
+    } else if (SWITCHES.includes(arg)) out.flags.add(arg);
+    else if (arg.startsWith('-')) throw new Error(`Unknown option ${arg}`);
     else {
       const match = /^([\w-]+)=([0-9a-fA-F]+)(?:@([\w.+-]+))?$/.exec(arg);
       if (!match) throw new Error(`Cannot read ${JSON.stringify(arg)}; expected <cell>=<commit>[@<serverVersion>]`);
@@ -182,26 +294,15 @@ function main() {
     console.error('usage: pin-release.mjs status | pin <cell>=<commit>[@<version>] ... [--bump patch|minor|major] [--note "..."] [--write] [--no-verify] [--no-docs]');
     process.exit(2);
   }
-  const { pins, flags, values } = parse(rest);
-  const snapshot = readJson(defaultRoot, 'config/snapshots/latest-stable.json');
-  if (!flags.has('--no-verify')) {
-    for (const pin of pins) {
-      const key = resolveCell(snapshot.servers, pin.cell);
-      const found = verifyCommit(snapshot.servers[key].repo, pin.commit);
-      if (found.serverVersion && !pin.serverVersion) pin.serverVersion = found.serverVersion;
-      else if (found.serverVersion && found.serverVersion !== pin.serverVersion) throw new Error(`${key}: you said ${pin.serverVersion} but package.json at that commit says ${found.serverVersion}`);
-    }
-  }
-  const plan = planPin({ pins, bump: values.bump, note: values.note ?? '' });
-  console.log(`Next release: v${plan.version} (from v${plan.previous})`);
+  const { pins: requested, flags, values } = parse(rest);
+  const pins = flags.has('--no-verify') ? requested : verifyPins({ pins: requested });
+  const options = { pins, bump: values.bump, note: values.note ?? '' };
+  const write = flags.has('--write');
+  const plan = write ? applyPin({ ...options, docs: !flags.has('--no-docs') }) : planPin(options);
+  console.log(`${write ? 'Release' : 'Next release:'} v${plan.version} (from v${plan.previous})`);
   for (const change of plan.changes) console.log(`  pin ${change}`);
-  for (const file of plan.files.keys()) console.log(`  ${flags.has('--write') ? 'write' : 'would write'} ${file}`);
-  if (!flags.has('--write')) { console.log('Dry run. Re-run with --write to apply.'); return; }
-  for (const [file, content] of plan.files) fs.writeFileSync(path.join(defaultRoot, file), content);
-  if (!flags.has('--no-docs')) {
-    execFileSync('node', ['scripts/generate-docs.mjs'], { cwd: defaultRoot, stdio: 'inherit' });
-    execFileSync('node', ['scripts/check-release-consistency.mjs'], { cwd: defaultRoot, stdio: 'inherit' });
-  }
+  for (const file of plan.files.keys()) console.log(`  ${write ? 'wrote' : 'would write'} ${file}`);
+  if (!write) { console.log('Dry run. Re-run with --write to apply.'); return; }
   console.log('Done. Review the diff, update the snapshot `verification` block if test counts changed, then commit.');
 }
 
