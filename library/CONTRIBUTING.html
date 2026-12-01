@@ -122,6 +122,20 @@ this is enforced rather than remembered:</p>
 </tr>
 </tbody>
 </table></div>
+<p>Pinning a cell to a new commit also has to land in <code>config/inventory.json</code> (<code>revision</code> and <code>version</code>),
+which must agree with the snapshot. <code>scripts/pin-release.mjs</code> does all of it in one step:</p>
+<div class="code-dossier library-code"><button class="copy-btn library-copy" type="button">Copy code</button><pre><code class="language-bash">npm run release:status                                   # which pins are behind their branch, read only
+npm run release:pin -- runtime=&lt;40-char commit&gt; --note &quot;what changed&quot;        # dry run
+npm run release:pin -- runtime=&lt;40-char commit&gt; --note &quot;what changed&quot; --write
+</code></pre>
+</div>
+<p>It fetches each commit to prove it exists and to read its package version, then rewrites the snapshot pair,
+the inventory, <code>package.json</code>, <code>package-lock.json</code>, <code>CHANGELOG.md</code> and <code>RELEASE_NOTES.md</code>, and runs
+<code>generate-docs.mjs</code> and the consistency check. If a step fails or is interrupted, every file it writes is restored
+(after a hard kill, restore them with git and delete <code>.pin-release.lock</code>). Pinning a cell other than
+the runtime also regenerates the tool catalog, which probes real builds: first check out each cell beside this
+repository at its pinned commit and build it. It never chooses a commit: a pin stays a reviewed decision. Update
+the snapshot's <code>verification</code> block by hand if the test counts changed.</p>
 <p>The snapshot pair is the one people forget, and forgetting it is not cosmetic: docs then
 advertise <code>--snapshot v&lt;version&gt;</code>, and the installer has nothing to resolve. Regenerate the
 rest rather than editing by hand:</p>
@@ -166,7 +180,7 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory _site
   </div>
   <div class="cmd-backdrop" id="cmdPalette" role="dialog" aria-label="Search documentation and tools" aria-modal="true"><div class="cmd-modal"><div class="cmd-input-row"><label class="visually-hidden" for="cmdInput">Search documentation and tools</label><input class="cmd-input" id="cmdInput" placeholder="Search documentation and tools" type="search"><button class="btn cmd-close" type="button">Close</button></div><div class="cmd-results" id="cmdResults"></div></div></div>
   <script src="../release-data.js?v=1.11.27"></script>
-  <script src="../library-data.js?v=1.11.27&amp;rev=834104af4add"></script>
+  <script src="../library-data.js?v=1.11.27&amp;rev=478ff1613c8c"></script>
   <script src="../library.js?v=1.11.27&amp;rev=e4e7b2f0ebad"></script>
   <script src="../app.js?v=1.11.27&amp;rev=2dfe17383063"></script>
 </body>
