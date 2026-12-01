@@ -1,6 +1,20 @@
 # Source: CHANGELOG.md
 URL: https://hela.my.id/library/CHANGELOG.html
 
+## [1.11.28] - 2026-12-01
+
+No cell or runtime pin changes.
+
+### Added
+- Agent quickstart pages at https://hela.my.id/agents.md and https://hela.my.id/id/agents.md (#10), generated from the inventory, profiles, installer client list and latest snapshot. `docs:check` fails when they are stale.
+- `npm run release:status` compares every pin with its branch tip; `npm run release:pin` writes a release pin as one unit and restores the release files if a step fails (#9). A pin of a cell other than the runtime rebuilds the tool catalog, so each cell must be checked out at its pinned commit and built.
+
+### Fixed
+- `llms.txt` states the current release, runtime version and tool totals; they are generated instead of typed by hand.
+
+### Security
+- The Pages job pins its deploy action to a commit and no longer persists checkout credentials.
+
 ## [1.11.27] - 2026-11-27
 
 ### Added
@@ -724,7 +738,7 @@ A modular, immortal cellular AI tooling ecosystem built on the Model Context Pro
 
 **Read all documentation on the website:** [Document library](https://hela.my.id/library.html) · [Navigasi Bahasa Indonesia](https://hela.my.id/id/library.html). Guides, release history, contribution rules, and verification reports are published in full, with search and source downloads. Documents retain their source language.
 
-Current source snapshot: **v1.11.27**, with runtime **1.5.0**. True first-call startup, fingerprinted discovery caches, canonical inventory tooling, profile-aware local capabilities, and managed snapshot updates are implemented; see [on-demand runtime](docs/on-demand-runtime.md) and [installation updates](docs/installation.md#updates-and-automatic-checks). Authenticated Zed/Codex ACP sessions, hardware integrations, and live vault conflict resolution remain separate; see [release notes](RELEASE_NOTES.md).
+Current source snapshot: **v1.11.28**, with runtime **1.5.0**. True first-call startup, fingerprinted discovery caches, canonical inventory tooling, profile-aware local capabilities, and managed snapshot updates are implemented; see [on-demand runtime](docs/on-demand-runtime.md) and [installation updates](docs/installation.md#updates-and-automatic-checks). Authenticated Zed/Codex ACP sessions, hardware integrations, and live vault conflict resolution remain separate; see [release notes](RELEASE_NOTES.md).
 
 ![Blotcat plugging MCP server cables into the central AI Hub](assets/blotcat-hero.jpg)
 
@@ -860,7 +874,7 @@ node setup.mjs --profile headless-server --client claude --non-interactive
 
 **Pinned Immutable Release Snapshot:**
 ```bash
-node setup.mjs --profile dev-workspace --client cursor --snapshot v1.11.27 --non-interactive
+node setup.mjs --profile dev-workspace --client cursor --snapshot v1.11.28 --non-interactive
 ```
 
 **Single-endpoint Runtime (one MCP connection for the selected profile):**
@@ -1010,6 +1024,14 @@ The HeLa project respectfully recognizes **Henrietta Lacks** and the enduring sc
 URL: https://hela.my.id/library/RELEASE_NOTES.html
 
 # HeLa MCP Ecosystem Release Notes
+
+## v1.11.28 — a quickstart agents can fetch
+
+An agent can now read the install steps with `curl -fsS https://hela.my.id/agents.md`:
+the profile table, the install command pinned to this release, the client list, the
+verify step and the boundaries, in English and Indonesian. For maintainers,
+`npm run release:pin` writes a release pin in one step. Cells and the runtime are the
+same as in 1.11.27, so an existing installation needs no update.
 
 ## v1.11.27 — step aside for an outside coordinator
 
@@ -2142,7 +2164,7 @@ URL: https://hela.my.id/library/docs/current-versions.html
 
 # Current versions and tool surfaces
 
-Generated from package metadata, inventory, and the schema catalog. Ecosystem **1.11.27**; runtime **1.5.0**.
+Generated from package metadata, inventory, and the schema catalog. Ecosystem **1.11.28**; runtime **1.5.0**.
 
 - **HeLa Mitosis** (`hela-mitosis`): server **3.2.0**, GPL-3.0-or-later, 24–29 canonical tools; [source](https://github.com/Hela-Ecosystem/chaining-mcp).
 - **HeLa Genome** (`hela-genome`): server **3.3.0**, GPL-3.0-or-later, 31 canonical tools; [source](https://github.com/Hela-Ecosystem/project-mcp).

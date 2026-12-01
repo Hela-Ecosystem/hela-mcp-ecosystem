@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "snapshot_version": "1.11.27",
-  "created_at": "2026-11-27T14:00:00Z",
-  "description": "Mitosis 3.2.0 and runtime 1.5.0 add a passive mode for external DAG coordinators: with MITOSIS_EXTERNAL_ORCHESTRATOR set, orchestration tools are hidden and refused, no agent or engine starts, and Mitosis keeps no state in the coordinator workspace.",
+  "snapshot_version": "1.11.28",
+  "created_at": "2026-12-01T10:09:00Z",
+  "description": "Tooling release with the same cell and runtime pins as 1.11.27: an agent quickstart generated from the release data and a tool that writes a release pin in one step.",
   "environment": {
     "node_minimum": ">=22.0.0",
     "recommended_node": "22 LTS (validated 22.23.4)",
