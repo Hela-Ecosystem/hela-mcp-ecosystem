@@ -6,7 +6,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { installerClients, pageHash } from './agent-docs.mjs';
 import { buildSite } from './build-site.mjs';
-import { clients, parseOptions } from './installation.mjs';
+import { clients, installationPlan, parseOptions } from './installation.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = relative => fs.readFileSync(path.join(root, relative), 'utf8');
@@ -26,10 +26,10 @@ function codeLines(text) {
   for (const line of text.split('\n')) {
     const marker = /^\s*(`{3,}|~{3,})/.exec(line)?.[1];
     if (fence) {
-      if (marker && marker.startsWith(fence)) fence = null;
+      if (marker?.startsWith(fence) && line.trim() === marker) fence = null;
       else if (line.trim()) lines.push(line.trim());
     } else if (marker) fence = marker;
-    else if (blank && /^(?: {4}|\t)\S/.test(line)) lines.push(line.trim());
+    else if (blank && /^(?: {4}|\t)\s*\S/.test(line)) lines.push(line.trim());
     blank = !line.trim() || (blank && /^(?: {4}|\t)/.test(line));
   }
   return lines;
@@ -53,7 +53,8 @@ test('installerClients reads the installer list and refuses a source without one
 });
 
 test('the helpers see what they are meant to catch', () => {
-  assert.deepEqual(codeLines('```\na\n```\n~~~sh\nb\n~~~\n\n    c\n'), ['a', 'b', 'c']);
+  assert.deepEqual(codeLines('```\na\n```\n~~~sh\nb\n~~~\n\n    c\n\n      d\n'), ['a', 'b', 'c', 'd']);
+  assert.deepEqual(codeLines('```\n``` e\nf\n```\n'), ['``` e', 'f']);
   for (const link of ['[x](//evil.example/a)', '[x](https://github.com/Hela-Ecosystem/../evil/repo)', 'http://hela.my.id/']) {
     assert.ok(destinations(link).some(url => !ownHost(url)), link);
   }
@@ -67,6 +68,7 @@ test('the helpers see what they are meant to catch', () => {
 
 for (const [lang, text] of Object.entries(pages)) {
   test(`${lang}: the page names the release, every profile and every client`, () => {
+    assert.match(text, new RegExp(`^(?:Release|Rilis) ${json('package.json').version.replaceAll('.', '\\.')} `, 'm'));
     for (const profile of profiles) assert.ok(text.includes(`\`${profile.id}\``), `profile ${profile.id}`);
     for (const client of clients) assert.ok(text.includes(`\`${client}\``), `client ${client}`);
   });
@@ -93,11 +95,11 @@ for (const [lang, text] of Object.entries(pages)) {
   });
 }
 
-test('the installer accepts the install command for every profile and client', () => {
+test('the installer accepts and can plan the install command for every profile and client', () => {
   for (const profile of profiles) {
     for (const client of clients) {
       const argv = INSTALL.replace('node setup.mjs ', '').replace('<profile>', profile.id).replace('<client>', client).split(' ');
-      assert.doesNotThrow(() => parseOptions(argv, root), `${profile.id} ${client}`);
+      assert.doesNotThrow(() => installationPlan(parseOptions(argv, root)), `${profile.id} ${client}`);
     }
   }
 });
@@ -108,7 +110,9 @@ test('llms.txt points at both quickstarts and no longer carries a stale release'
   const entry = llms.split('\n').find(line => line.startsWith('- Agent quickstart:'));
   assert.deepEqual(destinations(entry).map(String).sort(), [
     'https://hela.my.id/agents.md', 'https://hela.my.id/agents.md', 'https://hela.my.id/id/agents.md']);
-  assert.ok(llms.startsWith(`# HeLa MCP Ecosystem v${version}`));
+  assert.equal(llms.split('\n')[0], `# HeLa MCP Ecosystem v${version}`);
+  assert.ok(llms.includes(`\nRuntime ${json('config/inventory.json').inventory['hela-runtime'].version} discovers`));
+  assert.ok(llms.includes(`\nVerification: the v${version} catalog`));
   assert.ok(llms.includes(`## Server roster (v${version} source snapshot)`));
 });
 
