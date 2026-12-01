@@ -148,6 +148,7 @@ test('the version comes from the cell package directory, and an unreadable one i
   assert.equal(pin.serverVersion, '7.0.0');
   const unreadable = () => ({ problem: 'cannot read brain/package.json' });
   assert.throws(() => verifyPins({ root, pins: [{ cell: 'plastid', commit: NEW }], verify: unreadable }), /cannot read brain\/package\.json/);
+  assert.throws(() => verifyPins({ root, pins: [{ cell: 'plastid', commit: NEW }], verify: () => ({ serverVersion: 3 }) }), /no version/);
   assert.throws(() => verifyPins({ root, pins: [{ cell: 'plastid', commit: NEW, serverVersion: '1.0.0' }], verify: unreadable }), /cannot read/, 'a named version does not excuse a missing manifest');
 });
 
@@ -192,13 +193,26 @@ test('a failing step restores every file, so the same pin can be applied again',
 test('rollback leaves files that a release does not write alone', t => {
   const root = scratch(t);
   const mine = path.join(root, 'docs/notes.md');
+  const handWritten = ['docs/site/library.js', 'docs/site/robots.txt'].map(file => path.join(root, file));
+  fs.mkdirSync(path.join(root, 'docs/site'), { recursive: true });
+  for (const file of handWritten) fs.writeFileSync(file, 'before');
+  const generated = path.join(root, 'docs/site/release-data.js');
   const run = () => {
-    fs.mkdirSync(path.dirname(mine), { recursive: true });
-    fs.writeFileSync(mine, 'written while the release ran');
+    for (const file of [mine, ...handWritten, generated]) fs.writeFileSync(file, 'written while the release ran');
     throw new Error('boom');
   };
   assert.throws(() => applyPin({ root, pins: [{ cell: 'runtime', commit: NEW }], now, run }), /restored/);
-  assert.equal(fs.readFileSync(mine, 'utf8'), 'written while the release ran');
+  for (const file of [mine, ...handWritten]) assert.equal(fs.readFileSync(file, 'utf8'), 'written while the release ran');
+  assert.equal(fs.existsSync(generated), false);
+});
+
+test('an output directory that links outside the checkout is refused', t => {
+  const root = scratch(t);
+  const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), 'pin-elsewhere-'));
+  t.after(() => fs.rmSync(elsewhere, { recursive: true, force: true }));
+  fs.mkdirSync(path.join(root, 'docs'), { recursive: true });
+  fs.symlinkSync(elsewhere, path.join(root, 'docs/site'));
+  assert.throws(() => applyPin({ root, pins: [{ cell: 'runtime', commit: NEW }], now, run: () => assert.fail('no step may run') }), /goes through a symlink/);
 });
 
 test('a symlinked output is refused before anything is written', t => {
@@ -206,7 +220,7 @@ test('a symlinked output is refused before anything is written', t => {
   fs.mkdirSync(path.join(root, 'docs'), { recursive: true });
   fs.symlinkSync(path.join(root, 'elsewhere.md'), path.join(root, 'docs/current-versions.md'));
   const before = fs.readFileSync(path.join(root, 'package.json'), 'utf8');
-  assert.throws(() => applyPin({ root, pins: [{ cell: 'runtime', commit: NEW }], now, run: () => assert.fail('no step may run') }), /is a symlink/);
+  assert.throws(() => applyPin({ root, pins: [{ cell: 'runtime', commit: NEW }], now, run: () => assert.fail('no step may run') }), /goes through a symlink/);
   assert.equal(fs.readFileSync(path.join(root, 'package.json'), 'utf8'), before);
 });
 

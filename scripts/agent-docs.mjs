@@ -22,7 +22,9 @@ const HASH_LINE = /^Content hash .*\n/m;
 export function installerClients(installerSource) {
   const match = installerSource.match(/export const clients = \[([^\]]*)\]/);
   if (!match) throw new Error('Unable to read the installer client list');
-  return [...match[1].matchAll(/['"]([a-z0-9-]+)['"]/g)].map(item => item[1]);
+  const names = [...match[1].matchAll(/['"]([a-z0-9-]+)['"]/g)].map(item => item[1]);
+  if (!names.length) throw new Error('The installer client list is empty');
+  return names;
 }
 
 const roleOf = profile => String(profile.persona ?? profile.name ?? profile.id).replace(/\s+/g, ' ').replace(/\|/g, '/');

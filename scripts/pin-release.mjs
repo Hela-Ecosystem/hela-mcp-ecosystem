@@ -165,7 +165,7 @@ export function verifyPins({ root = defaultRoot, pins, verify = verifyCommit }) 
     const packageDir = inventory[pin.key]?.dir?.split('/').slice(1).join('/') ?? '';
     const found = verify(servers[pin.key].repo, pin.commit, packageDir);
     // The installer reads this manifest and compares its version, so a pin without one cannot be installed.
-    if (!found.serverVersion) throw new Error(`${pin.key}: ${found.problem ?? 'the package manifest has no version'}`);
+    if (typeof found.serverVersion !== 'string' || !found.serverVersion) throw new Error(`${pin.key}: ${found.problem ?? 'the package manifest has no version'}`);
     if (pin.serverVersion && pin.serverVersion !== found.serverVersion) {
       throw new Error(`${pin.key}: you said ${pin.serverVersion} but package.json at that commit says ${found.serverVersion}`);
     }
@@ -176,18 +176,19 @@ export function verifyPins({ root = defaultRoot, pins, verify = verifyCommit }) 
 /** Generator outputs with fixed names; rollback may also delete one of these if the failed run created it. */
 const GENERATED = ['README.md', 'config/tool-catalog.json', 'docs/installation.md', 'docs/current-versions.md',
   'docs/on-demand-runtime.md', 'docs/generated-profile-counts.md', 'docs/site/data/tool-counts.json',
-  'docs/site/agents.md', 'docs/site/id/agents.md'];
+  'docs/site/agents.md', 'docs/site/id/agents.md', 'docs/site/app.js', 'docs/site/release-data.js', 'docs/site/llms.txt'];
 
 /** The only files a release may rewrite. Nothing else is ever restored or removed. */
 function releaseOutputs(root, planned) {
-  const pages = [['docs/site', /\.(html|js|txt)$/], ['docs/site/id', /\.html$/]].flatMap(([directory, pattern]) =>
-    fs.existsSync(path.join(root, directory))
-      ? fs.readdirSync(path.join(root, directory)).filter(name => pattern.test(name)).map(name => `${directory}/${name}`)
-      : []);
+  const pages = ['docs/site', 'docs/site/id'].flatMap(directory => fs.existsSync(path.join(root, directory))
+    ? fs.readdirSync(path.join(root, directory)).filter(name => name.endsWith('.html')).map(name => `${directory}/${name}`)
+    : []);
   return [...new Set([...planned, ...GENERATED, ...pages])];
 }
 
-const isSymlink = file => fs.lstatSync(file, { throwIfNoEntry: false })?.isSymbolicLink() ?? false;
+/** Whether the file, or any directory between it and the repository root, is a symlink. */
+const isLinked = (root, file) => file.split('/').some((part, index, parts) =>
+  fs.lstatSync(path.join(root, ...parts.slice(0, index + 1)), { throwIfNoEntry: false })?.isSymbolicLink());
 
 function runScript(root, script) {
   execFileSync(process.execPath, [`scripts/${script}`], { cwd: root, stdio: 'inherit' });
@@ -212,8 +213,8 @@ export function applyPin({ root = defaultRoot, docs = true, run = runScript, ...
   try {
     const plan = planPin({ root, ...options });
     const outputs = releaseOutputs(root, plan.files.keys());
-    const linked = outputs.find(file => isSymlink(path.join(root, file)));
-    if (linked) throw new Error(`${linked} is a symlink; a release writes only regular files`);
+    const linked = outputs.find(file => isLinked(root, file));
+    if (linked) throw new Error(`${linked} goes through a symlink; a release writes only inside this checkout`);
     const before = new Map(outputs.filter(file => fs.existsSync(path.join(root, file)))
       .map(file => [file, fs.readFileSync(path.join(root, file))]));
     let step = 'writing the release files';

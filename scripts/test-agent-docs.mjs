@@ -50,6 +50,7 @@ const SECRET_REQUEST = /(?<!\b(?:never|not|don't|jangan|tidak|jangan pernah|tida
 test('installerClients reads the installer list and refuses a source without one', () => {
   assert.deepEqual(installerClients(read('scripts/installation.mjs')), clients);
   assert.throws(() => installerClients('const nothing = 1;'), /client list/);
+  assert.throws(() => installerClients('export const clients = [];'), /empty/);
 });
 
 test('the helpers see what they are meant to catch', () => {
