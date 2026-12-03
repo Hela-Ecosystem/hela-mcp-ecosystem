@@ -1,5 +1,9 @@
 # HeLa MCP Ecosystem Release Notes
 
+## v1.11.29 — Runtime 1.5.1: the native agent runs no model-written shell command un
+
+Runtime 1.5.1: the native agent runs no model-written shell command unless the task opens with a run order, refuses to overwrite an existing path when the task protects its original input, and extracts paths and search terms correctly (hela-runtime#14, #11, #12).
+
 ## v1.11.28 — a quickstart agents can fetch
 
 An agent can now read the install steps with `curl -fsS https://hela.my.id/agents.md`:

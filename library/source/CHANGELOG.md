@@ -1,3 +1,9 @@
+## [1.11.29] - 2026-12-03
+
+### Changed
+- Runtime 1.5.1: the native agent runs no model-written shell command unless the task opens with a run order, refuses to overwrite an existing path when the task protects its original input, and extracts paths and search terms correctly (hela-runtime#14, #11, #12).
+- Pins: hela-runtime 1.5.1 (2344c7d).
+
 ## [1.11.28] - 2026-12-01
 
 No cell or runtime pin changes.
