@@ -1,3 +1,9 @@
+## [1.11.30] - 2026-12-03
+
+### Changed
+- Runtime 1.5.2 and Enzyme 4.3.5: hela.pipe fails a step whose tool the cell does not expose, or whose cell is unavailable, instead of reporting ok; a cell-local name on a namespaced endpoint is refused with the advertised name in the error; unknown names are logged; the cell loader reads every tools/list page; Enzyme marks unknown-tool and failure replies as errors (hela-mcp-ecosystem#11).
+- Pins: hela-runtime 1.5.2 (7e5cb1e); hela-enzyme 4.3.5 (bfb4adb).
+
 ## [1.11.29] - 2026-12-03
 
 ### Changed

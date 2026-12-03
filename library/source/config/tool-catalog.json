@@ -6076,10 +6076,10 @@
       ]
     },
     "hela-enzyme": {
-      "revision": "a75b48623627a7dccbcb716342b029bfaec5bf4c",
-      "version": "4.3.4",
+      "revision": "bfb4adb665edefd99bc65c00871fab4e87d97464",
+      "version": "4.3.5",
       "digests": [
-        "7c6c8d7d2034f72e1694ccfa16da281df4165fa8d9d442736d0809ee55dffe83"
+        "d3fac91a549f430e21accaff529365efe2abc92479a04eeee2f8e61a5208bb5c"
       ],
       "variants": [
         {
