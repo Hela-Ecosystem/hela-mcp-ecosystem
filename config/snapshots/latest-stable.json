@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "snapshot_version": "1.11.28",
-  "created_at": "2026-12-01T10:09:00Z",
-  "description": "Tooling release with the same cell and runtime pins as 1.11.27: an agent quickstart generated from the release data and a tool that writes a release pin in one step.",
+  "snapshot_version": "1.11.29",
+  "created_at": "2026-12-03T07:53:45Z",
+  "description": "Runtime 1.5.1: the native agent runs no model-written shell command unless the task opens with a run order, refuses to overwrite an existing path when the task protects its original input, and extracts paths and search terms correctly (hela-runtime#14, #11, #12).",
   "environment": {
     "node_minimum": ">=22.0.0",
     "recommended_node": "22 LTS (validated 22.23.4)",
@@ -82,10 +82,10 @@
     },
     "hela-runtime": {
       "repo": "https://github.com/Hela-Ecosystem/hela-runtime.git",
-      "commit": "70045a17e8e933fd05b48619d0692a16576cd0d8",
+      "commit": "2344c7da895a7a84f9496efd763122376b99ee63",
       "branch": "master",
       "entry": "dist/index.js",
-      "serverVersion": "1.5.0"
+      "serverVersion": "1.5.1"
     }
   },
   "verified_profiles": [
