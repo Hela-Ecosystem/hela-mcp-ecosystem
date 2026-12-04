@@ -217,7 +217,7 @@
       "build": "build",
       "needsGui": false,
       "needsDevice": false,
-      "revision": "bfb4adb665edefd99bc65c00871fab4e87d97464",
+      "revision": "04b41a743e1f644c824eb3cee91c781a14904cc7",
       "env": [
         "GOOGLE_API_KEY",
         "GOOGLE_CSE_ID",
@@ -226,7 +226,7 @@
         "WIKIPEDIA_DEFAULT_LANGUAGE"
       ],
       "description": "Unified research platform: zero-key dual-tier web search + arXiv + Google News RSS + Wikipedia with content analysis and persistent sessions.",
-      "version": "4.3.5"
+      "version": "4.3.6"
     },
     "hela-cytosol": {
       "id": "hela-cytosol",
@@ -362,8 +362,8 @@
       "build": "build",
       "needsGui": false,
       "needsDevice": false,
-      "revision": "7e5cb1e8bb3675338d6e829cccb9ef889043ad8c",
-      "version": "1.5.2",
+      "revision": "3be1006c9e27367b8058e5242ab8e10e66c228e9",
+      "version": "1.5.3",
       "env": [
         "HELA_ECOSYSTEM_ROOT",
         "HELA_PROFILE",

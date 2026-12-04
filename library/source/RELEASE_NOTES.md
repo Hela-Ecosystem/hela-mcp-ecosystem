@@ -1,5 +1,9 @@
 # HeLa MCP Ecosystem Release Notes
 
+## v1.11.31 — Runtime 1.5.3: memory_edit deletes only what the task orders deleted, 
+
+Runtime 1.5.3: memory_edit deletes only what the task orders deleted, and every entity it touches must be named in the task; "Remember …" never deletes (RT-19, hela-runtime#16). Enzyme 4.3.6: cross-spawn 7.1.2 (researcher-mcp#47).
+
 ## v1.11.30 — Runtime 1.5.2 and Enzyme 4.3.5: hela.pipe fails a step whose tool the 
 
 Runtime 1.5.2 and Enzyme 4.3.5: hela.pipe fails a step whose tool the cell does not expose, or whose cell is unavailable, instead of reporting ok; a cell-local name on a namespaced endpoint is refused with the advertised name in the error; unknown names are logged; the cell loader reads every tools/list page; Enzyme marks unknown-tool and failure replies as errors (hela-mcp-ecosystem#11).

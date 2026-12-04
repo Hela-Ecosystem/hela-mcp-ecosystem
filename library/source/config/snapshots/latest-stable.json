@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "snapshot_version": "1.11.30",
-  "created_at": "2026-12-03T09:16:00Z",
-  "description": "Runtime 1.5.2 and Enzyme 4.3.5: hela.pipe fails a step whose tool the cell does not expose, or whose cell is unavailable, instead of reporting ok; a cell-local name on a namespaced endpoint is refused with the advertised name in the error; unknown names are logged; the cell loader reads every tools/list page; Enzyme marks unknown-tool and failure replies as errors (hela-mcp-ecosystem#11).",
+  "snapshot_version": "1.11.31",
+  "created_at": "2026-12-04T11:32:22Z",
+  "description": "Runtime 1.5.3: memory_edit deletes only what the task orders deleted, and every entity it touches must be named in the task; \"Remember …\" never deletes (RT-19, hela-runtime#16). Enzyme 4.3.6: cross-spawn 7.1.2 (researcher-mcp#47).",
   "environment": {
     "node_minimum": ">=22.0.0",
     "recommended_node": "22 LTS (validated 22.23.4)",
@@ -47,10 +47,10 @@
     },
     "hela-enzyme": {
       "repo": "https://github.com/Hela-Ecosystem/researcher-mcp.git",
-      "commit": "bfb4adb665edefd99bc65c00871fab4e87d97464",
+      "commit": "04b41a743e1f644c824eb3cee91c781a14904cc7",
       "branch": "master",
       "entry": "dist/index.js",
-      "serverVersion": "4.3.5"
+      "serverVersion": "4.3.6"
     },
     "hela-cytosol": {
       "repo": "https://github.com/Hela-Ecosystem/browser-mcp.git",
@@ -82,10 +82,10 @@
     },
     "hela-runtime": {
       "repo": "https://github.com/Hela-Ecosystem/hela-runtime.git",
-      "commit": "7e5cb1e8bb3675338d6e829cccb9ef889043ad8c",
+      "commit": "3be1006c9e27367b8058e5242ab8e10e66c228e9",
       "branch": "master",
       "entry": "dist/index.js",
-      "serverVersion": "1.5.2"
+      "serverVersion": "1.5.3"
     }
   },
   "verified_profiles": [
