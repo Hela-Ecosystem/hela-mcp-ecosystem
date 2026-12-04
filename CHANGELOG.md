@@ -1,3 +1,9 @@
+## [1.11.31] - 2026-12-04
+
+### Changed
+- Runtime 1.5.3: memory_edit deletes only what the task orders deleted, and every entity it touches must be named in the task; "Remember …" never deletes (RT-19, hela-runtime#16). Enzyme 4.3.6: cross-spawn 7.1.2 (researcher-mcp#47).
+- Pins: hela-runtime 1.5.3 (3be1006); hela-enzyme 4.3.6 (04b41a7).
+
 ## [1.11.30] - 2026-12-03
 
 ### Changed
