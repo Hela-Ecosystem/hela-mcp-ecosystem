@@ -9,7 +9,7 @@ import { provisionNeedle } from './provision-needle.mjs';
 import { provisionMirage } from './provision-mirage.mjs';
 import { provisionSystemDeps } from './provision-system-deps.mjs';
 import { scaffoldPersonaIfMissing } from './scaffold-persona.mjs';
-import { cellNpmEnvironment, unreviewedInstallScripts } from './install-scripts.mjs';
+import { cellNpmEnvironment, npmMajor, unreviewedInstallScripts } from './install-scripts.mjs';
 import { modes, clients, parseOptions, installationPlan, readInstallation, run, atomicJson, isolatedBuildEnvironment,
   artifactDigest, composeConfiguration, modeFamily, profileCapabilities } from './installation.mjs';
 
@@ -82,6 +82,7 @@ async function installSources(options, plan, { reuseBuilt = false } = {}) {
   const env = isolatedBuildEnvironment(home), verified = [];
   let needle;
   let mirage;
+  let npm;
   const capabilities = profileCapabilities(plan.profile);
   if (capabilities.needle) log(`Capability Needle: selected by profile ${plan.profile.id}`);
   if (capabilities.mirage) log(`Capability Mirage: selected by profile ${plan.profile.id}`);
@@ -127,7 +128,8 @@ async function installSources(options, plan, { reuseBuilt = false } = {}) {
     else {
       const unreviewed = unreviewedInstallScripts(directory, spec.installScripts);
       if (unreviewed.length) throw new Error(`Unreviewed dependency install scripts in ${id}: ${unreviewed.join(', ')}. Review them, then list them under installScripts in config/inventory.json`);
-      const cellEnvironment = cellNpmEnvironment(env, { id, directory, home, allowScripts: spec.installScripts ?? [], withoutModel: options.withoutModel });
+      npm ??= npmMajor(env, options.prefix);
+      const cellEnvironment = cellNpmEnvironment(env, { id, home, allowScripts: spec.installScripts ?? [], withoutModel: options.withoutModel, major: npm });
       if (cellEnvironment.npm_config_build_from_source) log(`Building native dependencies from source for glibc ${process.report.getReport().header.glibcVersionRuntime}`);
       if (cellEnvironment.npm_config_userconfig) log(`npm install-script policy: ${spec.installScripts?.length ? spec.installScripts.join(', ') : 'none allowed'} (strict)`);
       run('npm', ['ci', '--no-audit', '--no-fund'], { cwd: directory, env: cellEnvironment, stdio: ['ignore', 'inherit', 'inherit'] });

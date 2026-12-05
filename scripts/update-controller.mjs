@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { readInstallation, run, atomicJson, isolatedBuildEnvironment } from './installation.mjs';
-import { cellNpmEnvironment, lockfileInstallScripts, npmCommand, npmShell } from './install-scripts.mjs';
+import { cellNpmEnvironment, lockfileInstallScripts, npmCommand, npmMajor, npmShell } from './install-scripts.mjs';
 import { probeMcp } from './mcp-probe.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -297,6 +297,7 @@ export function restoreSources(prefix, manifest) {
   if (manifest.mode.startsWith('docker')) return;
   const home = path.join(prefix, '.build-home');
   const env = isolatedBuildEnvironment(home);
+  const major = npmMajor(env, prefix);
   for (const server of manifest.servers) {
     const repository = path.join(prefix, server.dir.split(/[\\/]/)[0]);
     const directory = path.join(prefix, server.dir);
@@ -307,8 +308,8 @@ export function restoreSources(prefix, manifest) {
       run('git', ['checkout', '--detach', server.revision], { cwd: repository, stdio: 'inherit' });
     }
     const pkg = JSON.parse(fs.readFileSync(path.join(directory, 'package.json'), 'utf8'));
-    const cellEnvironment = cellNpmEnvironment(env, { id: server.id, directory, home,
-      allowScripts: lockfileInstallScripts(directory), withoutModel: manifest.withoutModel });
+    const cellEnvironment = cellNpmEnvironment(env, { id: server.id, home,
+      allowScripts: lockfileInstallScripts(directory), withoutModel: manifest.withoutModel, major });
     run(npmCommand, ['ci', '--no-audit', '--no-fund'], { cwd: directory, env: cellEnvironment, stdio: 'inherit', shell: npmShell });
     if (pkg.scripts?.build) run(npmCommand, ['run', 'build'], { cwd: directory, env: cellEnvironment, stdio: 'inherit', shell: npmShell });
   }
