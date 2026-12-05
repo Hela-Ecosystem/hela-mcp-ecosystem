@@ -9,6 +9,7 @@ import { provisionNeedle } from './provision-needle.mjs';
 import { provisionMirage } from './provision-mirage.mjs';
 import { provisionSystemDeps } from './provision-system-deps.mjs';
 import { scaffoldPersonaIfMissing } from './scaffold-persona.mjs';
+import { cellNpmEnvironment, unreviewedInstallScripts } from './install-scripts.mjs';
 import { modes, clients, parseOptions, installationPlan, readInstallation, run, atomicJson, isolatedBuildEnvironment,
   artifactDigest, composeConfiguration, modeFamily, profileCapabilities } from './installation.mjs';
 
@@ -124,15 +125,11 @@ async function installSources(options, plan, { reuseBuilt = false } = {}) {
     const built = fs.existsSync(path.join(directory, spec.entry));
     if (reuseBuilt && built) log(`Reusing verified build: ${id}`);
     else {
-      const cellEnvironment = { ...env };
-      if (options.withoutModel && id === 'hela-mitosis') cellEnvironment.npm_config_ignore_scripts = 'true';
-      const glibc = process.report?.getReport().header.glibcVersionRuntime?.split('.').map(Number);
-      if (id === 'hela-genome' && glibc && (glibc[0] < 2 || glibc[0] === 2 && glibc[1] < 38)) {
-        log(`Building native dependencies from source for glibc ${glibc.join('.')}`);
-        cellEnvironment.npm_config_build_from_source = 'true';
-        const nodeRoot = path.resolve(path.dirname(process.execPath), '..');
-        if (fs.existsSync(path.join(nodeRoot, 'include/node/node.h'))) cellEnvironment.npm_config_nodedir = nodeRoot;
-      }
+      const unreviewed = unreviewedInstallScripts(directory, spec.installScripts);
+      if (unreviewed.length) throw new Error(`Unreviewed dependency install scripts in ${id}: ${unreviewed.join(', ')}. Review them, then list them under installScripts in config/inventory.json`);
+      const cellEnvironment = cellNpmEnvironment(env, { id, directory, home, allowScripts: spec.installScripts ?? [], withoutModel: options.withoutModel });
+      if (cellEnvironment.npm_config_build_from_source) log(`Building native dependencies from source for glibc ${process.report.getReport().header.glibcVersionRuntime}`);
+      if (cellEnvironment.npm_config_userconfig) log(`npm install-script policy: ${spec.installScripts?.length ? spec.installScripts.join(', ') : 'none allowed'} (strict)`);
       run('npm', ['ci', '--no-audit', '--no-fund'], { cwd: directory, env: cellEnvironment, stdio: ['ignore', 'inherit', 'inherit'] });
       if (spec.build) {
         if (!pkg.scripts?.[spec.build]) throw new Error(`Missing declared build script: ${id}`);

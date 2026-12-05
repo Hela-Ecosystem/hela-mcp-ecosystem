@@ -91,6 +91,12 @@
       "runtime": "node",
       "entry": "dist/index.js",
       "build": "build",
+      "installScripts": [
+        "esbuild",
+        "fsevents",
+        "protobufjs",
+        "sqlite3"
+      ],
       "needsGui": false,
       "needsDevice": false,
       "revision": "c0e3e107546ad2e6a989fbccc9956b6906ae883c",
@@ -146,6 +152,9 @@
       "runtime": "node",
       "entry": "dist/index.js",
       "build": "build",
+      "installScripts": [
+        "fsevents"
+      ],
       "needsGui": false,
       "needsDevice": false,
       "revision": "64afffccda2b2ff01ec68e5af6e8d10975318174",
@@ -167,6 +176,10 @@
       "runtime": "node",
       "entry": "build/index.js",
       "build": "build",
+      "installScripts": [
+        "cpu-features",
+        "ssh2"
+      ],
       "needsGui": false,
       "needsDevice": false,
       "systemDeps": {
@@ -191,6 +204,9 @@
       "runtime": "node",
       "entry": "build/index.js",
       "build": "build",
+      "installScripts": [
+        "node-pty"
+      ],
       "needsGui": false,
       "needsDevice": false,
       "systemDeps": {
@@ -215,6 +231,9 @@
       "runtime": "node",
       "entry": "dist/index.js",
       "build": "build",
+      "installScripts": [
+        "fsevents"
+      ],
       "needsGui": false,
       "needsDevice": false,
       "revision": "04b41a743e1f644c824eb3cee91c781a14904cc7",
@@ -242,6 +261,10 @@
       "runtime": "node",
       "entry": "src/server.js",
       "build": null,
+      "installScripts": [
+        "fsevents",
+        "tesseract.js"
+      ],
       "needsGui": false,
       "needsDevice": false,
       "revision": "9a468c64e571ee76964e2096db034c250730a784",
@@ -316,6 +339,11 @@
       "runtime": "node",
       "entry": "dist/server.js",
       "build": "build",
+      "installScripts": [
+        "esbuild",
+        "ffmpeg-static",
+        "fsevents"
+      ],
       "needsGui": true,
       "needsDevice": true,
       "revision": "85f422dd00b32dcc42490c111b8f3df59321db9b",

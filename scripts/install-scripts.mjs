@@ -1,0 +1,57 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+
+const packageName = /^(?:@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/;
+
+export const npmCommand = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+
+export function validInstallScripts(list) {
+  return Array.isArray(list) && list.every(name => typeof name === 'string' && name.length <= 214 && packageName.test(name));
+}
+
+export function installScriptsFromLock(lock) {
+  const names = new Set();
+  for (const [key, entry] of Object.entries(lock?.packages ?? {})) {
+    const at = key.lastIndexOf('node_modules/');
+    if (at < 0 || !entry?.hasInstallScript) continue;
+    names.add(key.slice(at + 'node_modules/'.length));
+  }
+  return [...names].sort();
+}
+
+export function lockfileInstallScripts(directory) {
+  return installScriptsFromLock(JSON.parse(fs.readFileSync(path.join(directory, 'package-lock.json'), 'utf8')));
+}
+
+export function unreviewedInstallScripts(directory, reviewed) {
+  const allowed = new Set(reviewed ?? []);
+  return lockfileInstallScripts(directory).filter(name => !allowed.has(name));
+}
+
+export function npmMajor(env, cwd) {
+  const result = spawnSync(npmCommand, ['--version'], { cwd, env, encoding: 'utf8', timeout: 60000 });
+  const major = Number.parseInt(result.stdout?.trim().split('.')[0] ?? '', 10);
+  return result.status === 0 && Number.isInteger(major) ? major : null;
+}
+
+export function cellNpmEnvironment(baseEnv, { id, directory, home, allowScripts, withoutModel = false, major = npmMajor(baseEnv, directory) }) {
+  if (!validInstallScripts(allowScripts)) throw new Error(`Invalid install-script allow-list: ${id}`);
+  const env = { ...baseEnv };
+  if (withoutModel && id === 'hela-mitosis') env.npm_config_ignore_scripts = 'true';
+  const glibc = process.report?.getReport().header.glibcVersionRuntime?.split('.').map(Number);
+  if (id === 'hela-genome' && glibc && (glibc[0] < 2 || glibc[0] === 2 && glibc[1] < 38)) {
+    env.npm_config_build_from_source = 'true';
+    const nodeRoot = path.resolve(path.dirname(process.execPath), '..');
+    if (fs.existsSync(path.join(nodeRoot, 'include/node/node.h'))) env.npm_config_nodedir = nodeRoot;
+  }
+  if (major !== null && major >= 12) {
+    const userconfig = path.join(home, `npmrc-${id}`);
+    const lines = ['strict-allow-scripts=true'];
+    if (allowScripts.length) lines.push(`allow-scripts=${allowScripts.join(',')}`);
+    fs.mkdirSync(home, { recursive: true, mode: 0o700 });
+    fs.writeFileSync(userconfig, `${lines.join('\n')}\n`, { mode: 0o600 });
+    env.npm_config_userconfig = userconfig;
+  }
+  return env;
+}

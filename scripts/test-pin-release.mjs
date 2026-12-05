@@ -142,7 +142,7 @@ test('repeated cells and malformed commits are refused before any fetch', t => {
 test('the version comes from the cell package directory, and an unreadable one is reported', t => {
   const root = scratch(t);
   const asked = [];
-  const [pin] = verifyPins({ root, pins: [{ cell: 'plastid', commit: NEW }], verify: (...args) => { asked.push(args); return { serverVersion: '7.0.0' }; } });
+  const [pin] = verifyPins({ root, pins: [{ cell: 'plastid', commit: NEW }], verify: (...args) => { asked.push(args); return { serverVersion: '7.0.0', installScripts: [] }; } });
   const { repo } = JSON.parse(fs.readFileSync(path.join(root, 'config/snapshots/latest-stable.json'), 'utf8')).servers['hela-plastid'];
   assert.deepEqual(asked, [[repo, NEW, 'brain']]);
   assert.equal(pin.serverVersion, '7.0.0');
@@ -150,6 +150,18 @@ test('the version comes from the cell package directory, and an unreadable one i
   assert.throws(() => verifyPins({ root, pins: [{ cell: 'plastid', commit: NEW }], verify: unreadable }), /cannot read brain\/package\.json/);
   assert.throws(() => verifyPins({ root, pins: [{ cell: 'plastid', commit: NEW }], verify: () => ({ serverVersion: 3 }) }), /no version/);
   assert.throws(() => verifyPins({ root, pins: [{ cell: 'plastid', commit: NEW, serverVersion: '1.0.0' }], verify: unreadable }), /cannot read/, 'a named version does not excuse a missing manifest');
+  const noLockfile = () => ({ serverVersion: '7.0.0', problem: 'cannot read brain/package-lock.json' });
+  assert.throws(() => verifyPins({ root, pins: [{ cell: 'plastid', commit: NEW }], verify: noLockfile }), /cannot read brain\/package-lock\.json/);
+});
+
+test('a pin whose lockfile adds an unreviewed install script is refused', t => {
+  const root = scratch(t);
+  const verify = installScripts => () => ({ serverVersion: '9.0.0', installScripts });
+  const [pin] = verifyPins({ root, pins: [{ cell: 'ribosome', commit: NEW }], verify: verify(['node-pty']) });
+  assert.equal(pin.serverVersion, '9.0.0');
+  assert.throws(() => verifyPins({ root, pins: [{ cell: 'ribosome', commit: NEW }], verify: verify(['node-pty', 'evil-postinstall']) }),
+    /hela-ribosome: unreviewed dependency install scripts evil-postinstall/);
+  assert.throws(() => verifyPins({ root, pins: [{ cell: 'plastid', commit: NEW }], verify: verify(['sqlite3']) }), /hela-plastid: unreviewed .* sqlite3/);
 });
 
 test('verifyCommit reads a nested manifest from a real repository', t => {
@@ -159,10 +171,12 @@ test('verifyCommit reads a nested manifest from a real repository', t => {
   git('init', '-q');
   fs.mkdirSync(path.join(source, 'brain'));
   fs.writeFileSync(path.join(source, 'brain/package.json'), '{"version":"4.5.6"}');
+  fs.writeFileSync(path.join(source, 'brain/package-lock.json'), JSON.stringify({ packages: { '': {}, 'node_modules/a': {},
+    'node_modules/sqlite3': { hasInstallScript: true }, 'node_modules/x/node_modules/@s/b': { hasInstallScript: true } } }));
   git('add', '.');
   git('commit', '-q', '-m', 'fixture');
   const commit = git('rev-parse', 'HEAD');
-  assert.equal(verifyCommit(source, commit, 'brain').serverVersion, '4.5.6');
+  assert.deepEqual(verifyCommit(source, commit, 'brain'), { serverVersion: '4.5.6', installScripts: ['@s/b', 'sqlite3'] });
   assert.match(verifyCommit(source, commit).problem, /cannot read package\.json/);
   assert.throws(() => verifyCommit(source, NEW), /was not found/);
 });
