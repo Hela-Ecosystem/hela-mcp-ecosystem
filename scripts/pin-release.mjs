@@ -29,6 +29,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { installScriptsFromLock } from './install-scripts.mjs';
 
 const defaultRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SHA = /^[0-9a-f]{40}$/;
@@ -146,10 +147,17 @@ export function verifyCommit(repo, commit, packageDir = '') {
       throw new Error(`commit ${commit.slice(0, 7)} was not found in ${repo}: ${reason(error)}`);
     }
     const manifest = path.posix.join(packageDir, 'package.json');
+    let serverVersion;
     try {
-      return { serverVersion: JSON.parse(git('show', `FETCH_HEAD:${manifest}`)).version };
+      serverVersion = JSON.parse(git('show', `FETCH_HEAD:${manifest}`)).version;
     } catch (error) {
       return { serverVersion: undefined, problem: `cannot read ${manifest} at ${commit.slice(0, 7)}: ${reason(error)}` };
+    }
+    const lockfile = path.posix.join(packageDir, 'package-lock.json');
+    try {
+      return { serverVersion, installScripts: installScriptsFromLock(JSON.parse(git('show', `FETCH_HEAD:${lockfile}`))) };
+    } catch (error) {
+      return { serverVersion, problem: `cannot read ${lockfile} at ${commit.slice(0, 7)}: ${reason(error)}` };
     }
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
@@ -166,6 +174,11 @@ export function verifyPins({ root = defaultRoot, pins, verify = verifyCommit }) 
     const found = verify(servers[pin.key].repo, pin.commit, packageDir);
     // The installer reads this manifest and compares its version, so a pin without one cannot be installed.
     if (typeof found.serverVersion !== 'string' || !found.serverVersion) throw new Error(`${pin.key}: ${found.problem ?? 'the package manifest has no version'}`);
+    // The installer refuses dependency install scripts that config/inventory.json has not reviewed, so catch them before release.
+    if (!Array.isArray(found.installScripts)) throw new Error(`${pin.key}: ${found.problem ?? 'the lockfile at that commit was not read'}`);
+    const reviewed = new Set(inventory[pin.key]?.installScripts ?? []);
+    const unreviewed = found.installScripts.filter(name => !reviewed.has(name));
+    if (unreviewed.length) throw new Error(`${pin.key}: unreviewed dependency install scripts ${unreviewed.join(', ')}; review them, then add them to installScripts in config/inventory.json`);
     if (pin.serverVersion && pin.serverVersion !== found.serverVersion) {
       throw new Error(`${pin.key}: you said ${pin.serverVersion} but package.json at that commit says ${found.serverVersion}`);
     }

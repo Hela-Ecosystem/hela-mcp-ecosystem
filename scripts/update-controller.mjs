@@ -5,7 +5,9 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { readInstallation, run, atomicJson } from './installation.mjs';
+import { readInstallation, run, atomicJson, isolatedBuildEnvironment } from './installation.mjs';
+import { cellNpmEnvironment, lockfileInstallScripts, npmCommand } from './install-scripts.mjs';
+import { probeMcp } from './mcp-probe.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_REPOSITORY = 'https://github.com/Hela-Ecosystem/hela-mcp-ecosystem.git';
@@ -291,8 +293,10 @@ function backupPath(prefix) {
   return dir;
 }
 
-function restoreSources(prefix, manifest) {
+export function restoreSources(prefix, manifest) {
   if (manifest.mode.startsWith('docker')) return;
+  const home = path.join(prefix, '.build-home');
+  const env = isolatedBuildEnvironment(home);
   for (const server of manifest.servers) {
     const repository = path.join(prefix, server.dir.split(/[\\/]/)[0]);
     const directory = path.join(prefix, server.dir);
@@ -303,8 +307,19 @@ function restoreSources(prefix, manifest) {
       run('git', ['checkout', '--detach', server.revision], { cwd: repository, stdio: 'inherit' });
     }
     const pkg = JSON.parse(fs.readFileSync(path.join(directory, 'package.json'), 'utf8'));
-    run(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['ci', '--no-audit', '--no-fund'], { cwd: directory, stdio: 'inherit' });
-    if (pkg.scripts?.build) run(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['run', 'build'], { cwd: directory, stdio: 'inherit' });
+    const cellEnvironment = cellNpmEnvironment(env, { id: server.id, directory, home,
+      allowScripts: lockfileInstallScripts(directory), withoutModel: manifest.withoutModel });
+    run(npmCommand, ['ci', '--no-audit', '--no-fund'], { cwd: directory, env: cellEnvironment, stdio: 'inherit' });
+    if (pkg.scripts?.build) run(npmCommand, ['run', 'build'], { cwd: directory, env: cellEnvironment, stdio: 'inherit' });
+  }
+}
+
+export async function verifyRestored(prefix, manifest, probe = probeMcp) {
+  if (manifest.mode.startsWith('docker')) return;
+  const ecosystemRoot = path.join(prefix, 'hela-mcp-ecosystem');
+  for (const server of manifest.servers) {
+    const result = await probe(path.join(prefix, server.dir, server.entry), { ecosystemRoot, profile: manifest.profile, runtime: server.id === 'hela-runtime' });
+    if (result?.serverInfo?.version !== server.version) throw new Error(`Restored ${server.id} reports ${result?.serverInfo?.version ?? 'no version'}, expected ${server.version}`);
   }
 }
 
@@ -347,6 +362,7 @@ async function applyUpdate(options) {
       if (fs.existsSync(path.join(backup, 'compose.json'))) fs.copyFileSync(path.join(backup, 'compose.json'), composeFile);
       else if (fs.existsSync(composeFile)) fs.unlinkSync(composeFile);
       atomicJson(manifestFile, manifest);
+      await verifyRestored(prefix, manifest);
       if (fs.existsSync(pending)) fs.unlinkSync(pending);
       return { ok: false, status: 'rolled-back', prefix, backup, error: error instanceof Error ? error.message : String(error) };
     } catch (rollbackError) {

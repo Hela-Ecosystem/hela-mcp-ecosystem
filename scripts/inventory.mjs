@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { validInstallScripts } from './install-scripts.mjs';
 
 export function loadInventory(root) {
   const data = JSON.parse(fs.readFileSync(path.join(root, 'config/inventory.json'), 'utf8'));
@@ -9,6 +10,7 @@ export function loadInventory(root) {
     if (spec.id !== id || !/^hela-[a-z-]+$/.test(id) || typeof spec.dir !== 'string' || !spec.dir
         || typeof spec.entry !== 'string' || !spec.entry || typeof spec.version !== 'string') throw new Error(`Invalid inventory entry: ${id}`);
     if (spec.env && (!Array.isArray(spec.env) || !spec.env.every(key => typeof key === 'string'))) throw new Error(`Invalid environment declaration: ${id}`);
+    if (spec.installScripts !== undefined && !validInstallScripts(spec.installScripts)) throw new Error(`Invalid install-script declaration: ${id}`);
     if (spec.systemDeps && (typeof spec.systemDeps !== 'object' || Array.isArray(spec.systemDeps)
       || Object.entries(spec.systemDeps).some(([name, requirement]) => !/^[a-z][a-z0-9-]*$/.test(name)
         || !['required', 'optional'].includes(requirement)))) throw new Error(`Invalid system dependency declaration: ${id}`);

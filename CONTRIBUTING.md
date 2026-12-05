@@ -83,6 +83,15 @@ the runtime also regenerates the tool catalog, which probes real builds: first c
 repository at its pinned commit and build it. It never chooses a commit: a pin stays a reviewed decision. Update
 the snapshot's `verification` block by hand if the test counts changed.
 
+The pin tool also reads the cell's `package-lock.json` at that commit and refuses the pin if a dependency
+has an install script that the cell's `installScripts` list in `config/inventory.json` does not name. Read
+what the new script does before adding it. The installer applies the same check before `npm ci`. Under
+npm 12, which blocks dependency install scripts by default, it allows exactly that list through an npmrc in
+the isolated build home and sets `strict-allow-scripts`, so a missing entry fails the install instead of
+leaving a native module without its binary. A cell's own `package.json` `allowScripts` field takes precedence over
+that npmrc as a whole rather than merging with it, so if a cell ever declares one, it must list every
+package its lockfile marks with `hasInstallScript`.
+
 The snapshot pair is the one people forget, and forgetting it is not cosmetic: docs then
 advertise `--snapshot v<version>`, and the installer has nothing to resolve. Regenerate the
 rest rather than editing by hand:
