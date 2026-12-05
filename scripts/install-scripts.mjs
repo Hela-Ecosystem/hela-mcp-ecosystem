@@ -15,7 +15,7 @@ export function installScriptsFromLock(lock) {
   for (const [key, entry] of Object.entries(lock?.packages ?? {})) {
     const at = key.lastIndexOf('node_modules/');
     if (at < 0 || !entry?.hasInstallScript) continue;
-    names.add(key.slice(at + 'node_modules/'.length));
+    names.add(typeof entry.name === 'string' && entry.name ? entry.name : key.slice(at + 'node_modules/'.length));
   }
   return [...names].sort();
 }
@@ -40,7 +40,8 @@ export function npmMajor(env, cwd) {
   return major;
 }
 
-export function cellNpmEnvironment(baseEnv, { id, directory, home, allowScripts, withoutModel = false, major = npmMajor(baseEnv, directory) }) {
+export function cellNpmEnvironment(baseEnv, { id, home, allowScripts, withoutModel = false, major }) {
+  if (!Number.isInteger(major)) throw new Error(`npm major version required: ${id}`);
   if (!validInstallScripts(allowScripts)) throw new Error(`Invalid install-script allow-list: ${id}`);
   const env = { ...baseEnv };
   if (withoutModel && id === 'hela-mitosis') env.npm_config_ignore_scripts = 'true';
@@ -50,7 +51,7 @@ export function cellNpmEnvironment(baseEnv, { id, directory, home, allowScripts,
     const nodeRoot = path.resolve(path.dirname(process.execPath), '..');
     if (fs.existsSync(path.join(nodeRoot, 'include/node/node.h'))) env.npm_config_nodedir = nodeRoot;
   }
-  if (major !== null && major >= 12) {
+  if (major >= 12) {
     const userconfig = path.join(home, `npmrc-${id}`);
     const lines = ['strict-allow-scripts=true'];
     if (allowScripts.length) lines.push(`allow-scripts=${allowScripts.join(',')}`);
