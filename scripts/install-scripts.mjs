@@ -29,10 +29,15 @@ export function unreviewedInstallScripts(directory, reviewed) {
   return lockfileInstallScripts(directory).filter(name => !allowed.has(name));
 }
 
+export const npmShell = process.platform === 'win32';
+
 export function npmMajor(env, cwd) {
-  const result = spawnSync(npmCommand, ['--version'], { cwd, env, encoding: 'utf8', timeout: 60000 });
+  const result = spawnSync(npmCommand, ['--version'], { cwd, env, encoding: 'utf8', timeout: 60000, shell: npmShell });
   const major = Number.parseInt(result.stdout?.trim().split('.')[0] ?? '', 10);
-  return result.status === 0 && Number.isInteger(major) ? major : null;
+  if (result.error || result.status !== 0 || !Number.isInteger(major)) {
+    throw new Error(`Cannot read the npm version: ${result.error?.message ?? (result.stderr?.trim() || `exit ${result.status}`)}`);
+  }
+  return major;
 }
 
 export function cellNpmEnvironment(baseEnv, { id, directory, home, allowScripts, withoutModel = false, major = npmMajor(baseEnv, directory) }) {

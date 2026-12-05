@@ -114,7 +114,7 @@ export function planPin({ root = defaultRoot, pins, bump = 'patch', note = '', n
   const pinList = lines.map(line => line.text).join('; ');
   snapshot.description = note || `Pins ${pinList}.`;
   const changelogEntry = `## [${version}] - ${date}\n\n### Changed\n${note ? `- ${note}\n` : ''}- Pins: ${pinList}.\n\n`;
-  const title = (note.split(/(?<=\.)\s/)[0] || 'pin update').replace(/\.$/, '').slice(0, 70);
+  const title = (note.split(/(?<=\.)\s/)[0] || 'pin update').replace(/\.$/, '').slice(0, 70).trimEnd();
   const notesEntry = `## v${version} — ${title}\n\n${note || `Pins ${pinList}.`}\n\n`;
   const insertBefore = (file, pattern, entry) => {
     const original = fs.readFileSync(path.join(root, file), 'utf8');

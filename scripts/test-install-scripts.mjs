@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { cellNpmEnvironment, installScriptsFromLock, unreviewedInstallScripts, validInstallScripts } from './install-scripts.mjs';
+import { cellNpmEnvironment, installScriptsFromLock, npmMajor, unreviewedInstallScripts, validInstallScripts } from './install-scripts.mjs';
 import { verifyRestored } from './update-controller.mjs';
 
 function scratch(t) {
@@ -83,4 +83,10 @@ test('a rollback is reported only after every restored cell answers with its rec
   await assert.rejects(verifyRestored('/p', manifest, async () => { throw new Error('Cannot find module sqlite3'); }), /sqlite3/);
   await assert.rejects(verifyRestored('/p', manifest, async () => ({ serverInfo: { version: '0.0.1' } })), /Restored hela-genome reports 0\.0\.1, expected 3\.3\.0/);
   await verifyRestored('/p', { ...manifest, mode: 'docker-runtime' }, () => assert.fail('docker installs are not probed'));
+});
+
+test('an npm that cannot report its version stops the install instead of skipping the policy', t => {
+  const empty = scratch(t);
+  assert.throws(() => npmMajor({ PATH: empty }, empty), /Cannot read the npm version/);
+  assert.equal(Number.isInteger(npmMajor(process.env, empty)), true);
 });
