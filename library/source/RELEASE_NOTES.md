@@ -1,10 +1,14 @@
 # HeLa MCP Ecosystem Release Notes
 
-## v1.11.31 — Runtime 1.5.3: memory_edit deletes only what the task orders deleted, 
+## v1.11.32 — Installs and rollbacks work under npm 12
+
+Same cell and runtime pins as 1.11.31. npm 12 blocks dependency install scripts by default, which left sqlite3, node-pty, ssh2 and ffmpeg-static without binaries. The installer now allows the per-cell list reviewed in `config/inventory.json` and fails on any other, a rollback is reported only after every restored cell answers, and `release:pin` refuses unreviewed install scripts (INS-32, #12). Run the first update to 1.11.32 from an npm 11 shell: the rollback that runs is still the installed one.
+
+## v1.11.31 — Runtime 1.5.3: memory_edit deletes only what the task orders deleted,
 
 Runtime 1.5.3: memory_edit deletes only what the task orders deleted, and every entity it touches must be named in the task; "Remember …" never deletes (RT-19, hela-runtime#16). Enzyme 4.3.6: cross-spawn 7.1.2 (researcher-mcp#47).
 
-## v1.11.30 — Runtime 1.5.2 and Enzyme 4.3.5: hela.pipe fails a step whose tool the 
+## v1.11.30 — Runtime 1.5.2 and Enzyme 4.3.5: hela.pipe fails a step whose tool the
 
 Runtime 1.5.2 and Enzyme 4.3.5: hela.pipe fails a step whose tool the cell does not expose, or whose cell is unavailable, instead of reporting ok; a cell-local name on a namespaced endpoint is refused with the advertised name in the error; unknown names are logged; the cell loader reads every tools/list page; Enzyme marks unknown-tool and failure replies as errors (hela-mcp-ecosystem#11).
 

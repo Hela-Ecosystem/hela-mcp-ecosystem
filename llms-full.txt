@@ -1,6 +1,18 @@
 # Source: CHANGELOG.md
 URL: https://hela.my.id/library/CHANGELOG.html
 
+## [1.11.32] - 2026-12-05
+
+No cell or runtime pin changes.
+
+### Fixed
+- Installs and rollbacks work under npm 12, which blocks dependency install scripts by default and left `sqlite3` (genome), `node-pty` (ribosome), `ssh2` (nucleus) and `ffmpeg-static` (receptor) without binaries (INS-32, #12). `config/inventory.json` lists the reviewed install-script packages per cell (`installScripts`). The installer refuses unreviewed ones on any npm version, and under npm 12 allows exactly that list through an npmrc in the isolated build home, with `strict-allow-scripts` set.
+- Rollback uses the installer's isolated build environment and probes every restored cell before it reports `rolled-back`; a failed probe reports `rollback-failed`.
+- `release:pin` refuses a pin whose lockfile adds an unreviewed install script, and trims cut release-note titles.
+
+### Upgrade note
+- `update-controller apply` runs the rollback code already installed, so the first update to 1.11.32 still has the old rollback. Run it from an npm 11 shell.
+
 ## [1.11.31] - 2026-12-04
 
 ### Changed
@@ -663,6 +675,15 @@ the runtime also regenerates the tool catalog, which probes real builds: first c
 repository at its pinned commit and build it. It never chooses a commit: a pin stays a reviewed decision. Update
 the snapshot's `verification` block by hand if the test counts changed.
 
+The pin tool also reads the cell's `package-lock.json` at that commit and refuses the pin if a dependency
+has an install script that the cell's `installScripts` list in `config/inventory.json` does not name. Read
+what the new script does before adding it. The installer applies the same check before `npm ci`. Under
+npm 12, which blocks dependency install scripts by default, it allows exactly that list through an npmrc in
+the isolated build home and sets `strict-allow-scripts`, so a missing entry fails the install instead of
+leaving a native module without its binary. A cell's own `package.json` `allowScripts` field takes precedence over
+that npmrc as a whole rather than merging with it, so if a cell ever declares one, it must list every
+package its lockfile marks with `hasInstallScript`.
+
 The snapshot pair is the one people forget, and forgetting it is not cosmetic: docs then
 advertise `--snapshot v<version>`, and the installer has nothing to resolve. Regenerate the
 rest rather than editing by hand:
@@ -756,7 +777,7 @@ A modular, immortal cellular AI tooling ecosystem built on the Model Context Pro
 
 **Read all documentation on the website:** [Document library](https://hela.my.id/library.html) · [Navigasi Bahasa Indonesia](https://hela.my.id/id/library.html). Guides, release history, contribution rules, and verification reports are published in full, with search and source downloads. Documents retain their source language.
 
-Current source snapshot: **v1.11.31**, with runtime **1.5.3**. True first-call startup, fingerprinted discovery caches, canonical inventory tooling, profile-aware local capabilities, and managed snapshot updates are implemented; see [on-demand runtime](docs/on-demand-runtime.md) and [installation updates](docs/installation.md#updates-and-automatic-checks). Authenticated Zed/Codex ACP sessions, hardware integrations, and live vault conflict resolution remain separate; see [release notes](RELEASE_NOTES.md).
+Current source snapshot: **v1.11.32**, with runtime **1.5.3**. True first-call startup, fingerprinted discovery caches, canonical inventory tooling, profile-aware local capabilities, and managed snapshot updates are implemented; see [on-demand runtime](docs/on-demand-runtime.md) and [installation updates](docs/installation.md#updates-and-automatic-checks). Authenticated Zed/Codex ACP sessions, hardware integrations, and live vault conflict resolution remain separate; see [release notes](RELEASE_NOTES.md).
 
 ![Blotcat plugging MCP server cables into the central AI Hub](assets/blotcat-hero.jpg)
 
@@ -892,7 +913,7 @@ node setup.mjs --profile headless-server --client claude --non-interactive
 
 **Pinned Immutable Release Snapshot:**
 ```bash
-node setup.mjs --profile dev-workspace --client cursor --snapshot v1.11.31 --non-interactive
+node setup.mjs --profile dev-workspace --client cursor --snapshot v1.11.32 --non-interactive
 ```
 
 **Single-endpoint Runtime (one MCP connection for the selected profile):**
@@ -1043,11 +1064,15 @@ URL: https://hela.my.id/library/RELEASE_NOTES.html
 
 # HeLa MCP Ecosystem Release Notes
 
-## v1.11.31 — Runtime 1.5.3: memory_edit deletes only what the task orders deleted, 
+## v1.11.32 — Installs and rollbacks work under npm 12
+
+Same cell and runtime pins as 1.11.31. npm 12 blocks dependency install scripts by default, which left sqlite3, node-pty, ssh2 and ffmpeg-static without binaries. The installer now allows the per-cell list reviewed in `config/inventory.json` and fails on any other, a rollback is reported only after every restored cell answers, and `release:pin` refuses unreviewed install scripts (INS-32, #12). Run the first update to 1.11.32 from an npm 11 shell: the rollback that runs is still the installed one.
+
+## v1.11.31 — Runtime 1.5.3: memory_edit deletes only what the task orders deleted,
 
 Runtime 1.5.3: memory_edit deletes only what the task orders deleted, and every entity it touches must be named in the task; "Remember …" never deletes (RT-19, hela-runtime#16). Enzyme 4.3.6: cross-spawn 7.1.2 (researcher-mcp#47).
 
-## v1.11.30 — Runtime 1.5.2 and Enzyme 4.3.5: hela.pipe fails a step whose tool the 
+## v1.11.30 — Runtime 1.5.2 and Enzyme 4.3.5: hela.pipe fails a step whose tool the
 
 Runtime 1.5.2 and Enzyme 4.3.5: hela.pipe fails a step whose tool the cell does not expose, or whose cell is unavailable, instead of reporting ok; a cell-local name on a namespaced endpoint is refused with the advertised name in the error; unknown names are logged; the cell loader reads every tools/list page; Enzyme marks unknown-tool and failure replies as errors (hela-mcp-ecosystem#11).
 
@@ -2194,7 +2219,7 @@ URL: https://hela.my.id/library/docs/current-versions.html
 
 # Current versions and tool surfaces
 
-Generated from package metadata, inventory, and the schema catalog. Ecosystem **1.11.31**; runtime **1.5.3**.
+Generated from package metadata, inventory, and the schema catalog. Ecosystem **1.11.32**; runtime **1.5.3**.
 
 - **HeLa Mitosis** (`hela-mitosis`): server **3.2.0**, GPL-3.0-or-later, 24–29 canonical tools; [source](https://github.com/Hela-Ecosystem/chaining-mcp).
 - **HeLa Genome** (`hela-genome`): server **3.3.0**, GPL-3.0-or-later, 31 canonical tools; [source](https://github.com/Hela-Ecosystem/project-mcp).
