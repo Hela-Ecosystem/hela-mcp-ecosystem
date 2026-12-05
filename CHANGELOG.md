@@ -1,3 +1,15 @@
+## [1.11.32] - 2026-12-05
+
+No cell or runtime pin changes.
+
+### Fixed
+- Installs and rollbacks work under npm 12, which blocks dependency install scripts by default and left `sqlite3` (genome), `node-pty` (ribosome), `ssh2` (nucleus) and `ffmpeg-static` (receptor) without binaries (INS-32, #12). `config/inventory.json` lists the reviewed install-script packages per cell (`installScripts`). The installer refuses unreviewed ones on any npm version, and under npm 12 allows exactly that list through an npmrc in the isolated build home, with `strict-allow-scripts` set.
+- Rollback uses the installer's isolated build environment and probes every restored cell before it reports `rolled-back`; a failed probe reports `rollback-failed`.
+- `release:pin` refuses a pin whose lockfile adds an unreviewed install script, and trims cut release-note titles.
+
+### Upgrade note
+- `update-controller apply` runs the rollback code already installed, so the first update to 1.11.32 still has the old rollback. Run it from an npm 11 shell.
+
 ## [1.11.31] - 2026-12-04
 
 ### Changed
