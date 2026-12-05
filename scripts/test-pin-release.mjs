@@ -132,6 +132,14 @@ test('status fails a missing branch and a cell that has no snapshot pin', t => {
   assert.match(byKey['hela-membrane'].state, /branch .* was not found/);
 });
 
+test('a release-notes title cut at 70 characters has no trailing space', t => {
+  const root = scratch(t);
+  const note = 'Runtime 1.5.3: memory_edit deletes only what the task orders deleted, and every entity it touches must be named.';
+  const plan = planPin({ root, pins: [{ cell: 'runtime', commit: NEW, serverVersion: '9.9.9' }], note, now });
+  const heading = plan.files.get('RELEASE_NOTES.md').split('\n').find(line => line.startsWith('## v'));
+  assert.match(heading, /deleted,$/);
+});
+
 test('repeated cells and malformed commits are refused before any fetch', t => {
   const root = scratch(t);
   const never = () => assert.fail('nothing may be fetched');

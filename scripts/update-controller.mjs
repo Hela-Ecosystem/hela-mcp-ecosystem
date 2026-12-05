@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { readInstallation, run, atomicJson, isolatedBuildEnvironment } from './installation.mjs';
-import { cellNpmEnvironment, lockfileInstallScripts, npmCommand } from './install-scripts.mjs';
+import { cellNpmEnvironment, lockfileInstallScripts, npmCommand, npmShell } from './install-scripts.mjs';
 import { probeMcp } from './mcp-probe.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -309,8 +309,8 @@ export function restoreSources(prefix, manifest) {
     const pkg = JSON.parse(fs.readFileSync(path.join(directory, 'package.json'), 'utf8'));
     const cellEnvironment = cellNpmEnvironment(env, { id: server.id, directory, home,
       allowScripts: lockfileInstallScripts(directory), withoutModel: manifest.withoutModel });
-    run(npmCommand, ['ci', '--no-audit', '--no-fund'], { cwd: directory, env: cellEnvironment, stdio: 'inherit' });
-    if (pkg.scripts?.build) run(npmCommand, ['run', 'build'], { cwd: directory, env: cellEnvironment, stdio: 'inherit' });
+    run(npmCommand, ['ci', '--no-audit', '--no-fund'], { cwd: directory, env: cellEnvironment, stdio: 'inherit', shell: npmShell });
+    if (pkg.scripts?.build) run(npmCommand, ['run', 'build'], { cwd: directory, env: cellEnvironment, stdio: 'inherit', shell: npmShell });
   }
 }
 
