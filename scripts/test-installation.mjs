@@ -12,6 +12,7 @@ import { downloadVerified } from './provision-needle.mjs';
 import { createHash } from 'node:crypto';
 import { probeHttpEndpoint } from './http-probe.mjs';
 import { provisionSystemDeps } from './provision-system-deps.mjs';
+import { inspectRtk, provisionRtk } from './provision-rtk.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'hela-install-test-'));
@@ -139,7 +140,10 @@ test('profile capability plan installs Needle and Mirage only when selected', ()
   for (const capabilities of Object.values(byId)) assert.equal(capabilities.needle, true);
   assert.equal(byId.minimal.mirage, false);
   assert.equal(byId.minimal.tmux, false);
+  assert.equal(byId.minimal.rtk, false);
   assert.equal(byId.all.tmux, true);
+  assert.equal(byId.all.rtk, true);
+  assert.equal(byId['headless-server'].rtk, true, 'a Nucleus profile bootstraps RTK even without Ribosome');
   assert.equal(byId['headless-server'].mirage, false);
   assert.equal(byId['android-testing'].mirage, false);
   assert.equal(byId['3d-modeling'].mirage, false);
@@ -199,6 +203,73 @@ test('apt installation runs only after explicit consent and verifies the install
   assert.match(fs.readFileSync(commandLog, 'utf8'), /apt-get install -y tmux/);
 });
 
+test('RTK provisioning runs the pinned cell bootstrap and records what it found', async () => {
+  const directory = path.join(scratch, 'rtk-cell');
+  fs.mkdirSync(path.join(directory, 'build'), { recursive: true });
+  fs.writeFileSync(path.join(directory, 'package.json'), JSON.stringify({ name: 'terminal-mcp-server', type: 'module' }));
+  fs.writeFileSync(path.join(directory, 'build', 'rtk.js'), `import fs from 'node:fs';import path from 'node:path';
+const managed = path.join(${JSON.stringify(directory)}, 'managed', 'rtk');
+function writeManaged(body, mode) { fs.mkdirSync(path.dirname(managed), { recursive: true }); fs.writeFileSync(managed, body, { mode }); return managed; }
+export function getManagedRtkPath() { return managed; }
+export async function getRtkBinary() {
+  const mode = process.env.HELA_TEST_RTK_MODE ?? 'path';
+  if (mode === 'none') return null;
+  if (mode === 'garbage') return writeManaged('not an executable\\n', 0o600);
+  if (mode === 'managed') return writeManaged('#!/bin/sh\\nprintf "rtk 1.2.0\\\\n"\\n', 0o755);
+  return process.execPath;
+}`);
+  const env = { ...process.env, CI: '', HELA_RTK_INSTALL: '' };
+  const onStatus = () => {};
+  const withCellMode = async mode => {
+    try {
+      process.env.HELA_TEST_RTK_MODE = mode;
+      return await provisionRtk({ directory, env, onStatus });
+    } finally { delete process.env.HELA_TEST_RTK_MODE; }
+  };
+
+  const found = await withCellMode('path');
+  assert.equal(found.status, 'present');
+  assert.equal(found.path, process.execPath);
+  assert.equal(found.method, 'path');
+  assert.match(found.version, /^\d+\.\d+\.\d+$/);
+
+  if (process.platform !== 'win32') {
+    const installed = await withCellMode('managed');
+    assert.equal(installed.status, 'installed');
+    assert.equal(installed.version, '1.2.0');
+    assert.equal(installed.path, path.join(directory, 'managed', 'rtk'));
+    assert.equal(installed.method, 'managed');
+
+    const reused = await withCellMode('managed');
+    assert.equal(reused.status, 'present', 'a managed binary that already existed is not reported as newly installed');
+  }
+
+  const broken = await withCellMode('garbage');
+  assert.equal(broken.status, 'incompatible', 'a binary that cannot answer --version is reported, not trusted');
+  assert.equal(broken.method, 'managed');
+
+  assert.deepEqual(await withCellMode('none'),
+    { status: 'skipped', version: null, path: null, method: 'install-failed' });
+  assert.deepEqual(await provisionRtk({ directory, enabled: false, env, onStatus }), { status: 'skipped', version: null, path: null, method: 'flag' });
+  assert.deepEqual(await provisionRtk({ directory, env: { ...env, CI: 'true' }, onStatus }), { status: 'skipped', version: null, path: null, method: 'ci' });
+  assert.equal((await provisionRtk({ directory, env: { ...env, CI: 'true', HELA_RTK_INSTALL: '1' }, onStatus })).status, 'present');
+
+  const bare = path.join(scratch, 'rtk-cell-bare');
+  fs.mkdirSync(bare, { recursive: true });
+  const missing = await provisionRtk({ directory: bare, env, onStatus });
+  assert.equal(missing.status, 'skipped');
+  assert.equal(missing.method, 'build');
+});
+
+test('RTK drift is reported from the recorded binary, then RTK_BIN and PATH', () => {
+  const emptyPath = { PATH: '' };
+  const missing = inspectRtk({ path: path.join(scratch, 'vanished-rtk'), version: '9.9.9' }, emptyPath);
+  assert.deepEqual(missing, { ready: false, version: null, path: path.join(scratch, 'vanished-rtk') });
+  const node = inspectRtk({ path: process.execPath, version: '0.0.1' }, emptyPath);
+  assert.equal(node.ready, true);
+  assert.equal(node.path, process.execPath);
+  assert.notEqual(node.version, '0.0.1');
+});
 test('Homebrew installation uses the user package manager without sudo', async () => {
   fs.writeFileSync(commandLog, '');
   const presence = path.join(scratch, 'brew-tmux-installed');
@@ -286,10 +357,14 @@ test('clean all-cell individual install, nested package, private fragment and re
     const manifest = readInstallation(prefix);
     assert.equal(manifest.servers.length, 10);
     assert.equal(manifest.persona.created, attempt === 0);
+    assert.equal(manifest.rtk.status, 'skipped', 'a cell build without rtk.js degrades instead of failing the install');
+    assert.equal(manifest.rtk.method, 'build');
     assert.equal(fs.existsSync(path.join(prefix, 'workspace', 'agent_persona', 'SOUL.md')), true);
     assert.equal(fs.existsSync(path.join(prefix, 'workspace', 'AGENTS.md')), true);
     const report = await checkInstallation(prefix);
     assert.equal(report.status, 'READY', JSON.stringify(report));
+    assert.equal(report.dependencies.rtk.severity, 'warn');
+    assert.equal(report.dependencies.rtk.installStatus, 'skipped');
   }
   assert.equal(fs.readFileSync(live, 'utf8'), '{"unrelated":true}');
   const fragments = fs.readdirSync(prefix).filter(name => name.startsWith('client-zed-'));

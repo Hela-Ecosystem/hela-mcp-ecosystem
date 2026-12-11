@@ -3,6 +3,7 @@ import path from 'node:path';
 import { randomUUID, createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { readInstallation, run, containerArgs, artifactDigest } from './installation.mjs';
+import { inspectRtk } from './provision-rtk.mjs';
 import { probeMcp } from './mcp-probe.mjs';
 
 function inspectTmux() {
@@ -36,7 +37,9 @@ export function missingFromRuntimeCatalog(servers, discoveries, actual) {
 export async function checkContainerInstallation(manifest) {
   const report = { mode: manifest.mode, profile: manifest.profile, status: 'READY', isolated: true, servers: [],
     dependencies: { tmux: { ready: manifest.systemDeps?.status === 'present', version: manifest.systemDeps?.version ?? null,
-      severity: 'warn', installStatus: manifest.systemDeps?.status ?? 'unknown', drift: false } },
+      severity: 'warn', installStatus: manifest.systemDeps?.status ?? 'unknown', drift: false },
+    rtk: { ready: false, version: null, severity: 'warn', installStatus: 'deferred', drift: false,
+      note: 'A container provisions RTK inside its own filesystem on first use' } },
     integrations: 'Browser engines, Android/Blender bridges, providers and workspace mounts require separate verification.' };
   try {
     const actualId = run('docker', ['image', 'inspect', '--format', '{{.Id}}', manifest.imageId]);
@@ -110,6 +113,14 @@ export async function checkInstallation(prefix) {
     const drift = recorded.version ? recorded.version !== current.version
       : ['skipped', 'declined'].includes(recorded.status) && current.ready;
     report.dependencies = { ...report.dependencies, tmux: { ...current, severity: 'warn', installStatus: recorded.status, drift } };
+  }
+  if (manifest.servers.some(server => server.id === 'hela-nucleus')) {
+    const current = inspectRtk(manifest.rtk ?? null), recorded = manifest.rtk ?? { status: 'unknown', version: null };
+    // RTK is user-local and optional: a skipped bootstrap is not a downgrade, but a
+    // binary that vanished (or changed version) after install is drift worth naming.
+    const drift = recorded.version ? recorded.version !== current.version
+      : ['installed', 'present'].includes(recorded.status) && !current.ready;
+    report.dependencies = { ...report.dependencies, rtk: { ...current, severity: 'warn', installStatus: recorded.status, drift } };
   }
   if (manifest.needle?.ready) {
     for (const kind of ['engine', 'model']) {

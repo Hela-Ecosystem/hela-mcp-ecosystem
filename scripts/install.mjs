@@ -8,6 +8,7 @@ import { probeMcp } from './mcp-probe.mjs';
 import { provisionNeedle } from './provision-needle.mjs';
 import { provisionMirage } from './provision-mirage.mjs';
 import { provisionSystemDeps } from './provision-system-deps.mjs';
+import { provisionRtk } from './provision-rtk.mjs';
 import { scaffoldPersonaIfMissing } from './scaffold-persona.mjs';
 import { cellNpmEnvironment, npmMajor, unreviewedInstallScripts } from './install-scripts.mjs';
 import { modes, clients, parseOptions, installationPlan, readInstallation, run, runNpm, atomicJson, isolatedBuildEnvironment,
@@ -25,7 +26,7 @@ const help = `Usage: node setup.mjs [doctor|mode|update] [OPTIONS]
   --runtime             Alias for runtime, or docker-runtime with --mode docker
   --with-runtime        Also build runtime with an individual installation
   --without-model       Explicitly omit the local Needle engine/model (core MCP only)
-  --without-system-deps Skip tmux probing and installation
+  --without-system-deps Skip tmux probing/installation and the RTK bootstrap
   --transport stdio|http Runtime transport (HTTP is loopback-only; listener started explicitly)
   --port PORT           HTTP listener port (default 8080)
   --dev                 Explicitly follow each snapshot's branch instead of its pin
@@ -39,7 +40,7 @@ Doctor accepts --prefix/--mode/--profile/--runtime/--json, or --url URL for a ru
 Mode switching reuses an existing managed prefix and preserves its data directories:
   node setup.mjs mode --prefix PATH --mode individual|runtime|docker|docker-runtime|nix [--client NAME]
 Hardware/providers are separate checks.
-Profile capabilities are automatic: every canonical profile includes Needle through Mitosis; profiles containing Cytosol (dev-workspace, research, web-devops, all) also install the managed Mirage Python bridge. Profiles containing Nucleus or Ribosome check for tmux. Set HELA_SYSTEM_DEPS_INSTALL=1 to allow noninteractive installation after the sudo check; CI and --without-system-deps always skip it. .
+Profile capabilities are automatic: every canonical profile includes Needle through Mitosis; profiles containing Cytosol (dev-workspace, research, web-devops, all) also install the managed Mirage Python bridge. Profiles containing Nucleus or Ribosome check for tmux. Set HELA_SYSTEM_DEPS_INSTALL=1 to allow noninteractive installation after the sudo check; CI and --without-system-deps always skip it. Profiles containing Nucleus also bootstrap RTK into the user-local managed directory through the pinned cell, using HELA_RTK_INSTALL=1 to run it under CI and --without-system-deps to skip it.
 Node 22+ required; --mode nix bootstraps the pinned Nix development environment.
 Optional provider keys are read from environment, never CLI arguments. Client settings are merged manually.`;
 
@@ -83,6 +84,7 @@ async function installSources(options, plan, { reuseBuilt = false } = {}) {
   let needle;
   let mirage;
   let npm;
+  let rtk;
   const capabilities = profileCapabilities(plan.profile);
   if (capabilities.needle) log(`Capability Needle: selected by profile ${plan.profile.id}`);
   if (capabilities.mirage) log(`Capability Mirage: selected by profile ${plan.profile.id}`);
@@ -139,6 +141,10 @@ async function installSources(options, plan, { reuseBuilt = false } = {}) {
       }
     }
     verified.push({ id, revision, version: pkg.version, dir: spec.dir, entry: spec.entry, env: spec.env ?? [], digest: artifactDigest(directory, spec.entry) });
+    if (id === 'hela-nucleus') {
+      rtk = await provisionRtk({ directory, enabled: !options.withoutSystemDeps, onStatus: message => log(message) });
+      log(`Capability rtk: ${rtk.status}${rtk.version ? ` (${rtk.version})` : ''}${rtk.path ? ` at ${rtk.path}` : ''}`);
+    }
   }
   if (options.dev) {
     for (const server of verified) Object.assign(plan.snapshot.servers[server.id], { commit: server.revision, serverVersion: server.version });
@@ -170,7 +176,7 @@ async function installSources(options, plan, { reuseBuilt = false } = {}) {
     server.tools = result.tools.length;
     log(`Verified ${server.id}: ${server.tools} tools`);
   }
-  return { servers: verified, runtimeExecutable, needle, mirage, systemDeps };
+  return { servers: verified, runtimeExecutable, needle, mirage, rtk, systemDeps };
 }
 
 async function installDocker(options, plan) {

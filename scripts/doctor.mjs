@@ -24,6 +24,7 @@ import { probeMcp } from './mcp-probe.mjs';
 import { loadInventory, resolveServerDir, selectProfile } from './inventory.mjs';
 import { parseOptions, readInstallation } from './installation.mjs';
 import { checkInstallation } from './doctor-installation.mjs';
+import { inspectRtk } from './provision-rtk.mjs';
 import { probeHttpEndpoint } from './http-probe.mjs';
 import { runHostDoctor } from './host-layer.mjs';
 
@@ -126,6 +127,11 @@ async function runDoctor(options = {}) {
         const state = dependency.ready ? `Ready${dependency.version ? ` (${dependency.version})` : ''}` : 'Optional tmux is unavailable';
         console.log(`tmux [warn]: ${state}${dependency.drift ? ` (install-time state ${dependency.installStatus} has changed)` : ''}`);
       }
+      if (report.dependencies?.rtk) {
+        const dependency = report.dependencies.rtk;
+        const state = dependency.ready ? `Ready${dependency.version ? ` (${dependency.version})` : ''}` : `Optional RTK is unavailable (install-time ${dependency.installStatus})`;
+        console.log(`rtk [warn]: ${state}${dependency.drift ? ' (install-time state has changed)' : ''}`);
+      }
       if (report.error) console.log(report.error);
       if (report.integrations) console.log(report.integrations);
     }
@@ -206,6 +212,8 @@ async function runDoctor(options = {}) {
   const tmuxReady = !tmuxProbe.error && tmuxProbe.status === 0 && Boolean(tmuxVersion)
     && (Number(tmuxVersion[1]) > 1 || Number(tmuxVersion[1]) === 1 && Number(tmuxVersion[2]) >= 8);
 
+  const rtk = inspectRtk();
+
   report.dependencies = {
     playwright: { ready: playwrightReady, note: playwrightReady ? 'Playwright installed' : 'Optional (needed for HeLa Cytosol)' },
     adb: { ready: adbReady, devices: adbDevices, note: adbReady ? `${adbDevices.length} device(s) connected` : 'Optional (needed for HeLa Receptor)' },
@@ -213,6 +221,7 @@ async function runDoctor(options = {}) {
     pty: { ready: process.platform !== 'win32', note: process.platform !== 'win32' ? 'POSIX PTY supported' : 'Windows ConPTY' },
     tmux: { ready: tmuxReady, version: tmuxVersion ? `${tmuxVersion[1]}.${tmuxVersion[2]}${tmuxVersion[3] ? `.${tmuxVersion[3]}` : ''}` : null,
       severity: 'warn', note: tmuxReady ? 'tmux available' : 'Optional (needed for durable tmux sessions)' },
+    rtk: { ...rtk, severity: 'warn', note: rtk.ready ? 'RTK available' : 'Optional (Nucleus bootstraps it on first use)' },
   };
 
   // 3. Secrets / API Keys (Safe Checks)
@@ -319,6 +328,7 @@ async function runDoctor(options = {}) {
   console.log(`Blender CLI: ${blenderReady ? colors.green + '✓ Ready (' + blenderVer + ')' : colors.yellow + '○ Optional (blender not found; needed for HeLa Plastid)'}${colors.reset}`);
   console.log(`PTY Support: ${report.dependencies.pty.ready ? colors.green + '✓ Ready' : colors.yellow + '○ Emulated'}${colors.reset}`);
   console.log(`tmux:        ${tmuxReady ? colors.green + '✓ Ready (' + report.dependencies.tmux.version + ')' : colors.yellow + '○ Optional (tmux not found or older than 1.8)'}${colors.reset}`);
+  console.log(`rtk:         ${rtk.ready ? colors.green + '✓ Ready (' + rtk.version + ')' : colors.yellow + '○ Optional (Nucleus bootstraps RTK on first use)'}${colors.reset}`);
 
   logHeader('Optional API Keys & Graceful Fallbacks');
   for (const [k, v] of Object.entries(report.secrets)) {

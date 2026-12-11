@@ -1,3 +1,15 @@
+## [1.12.0] - 2026-12-12
+
+No cell or runtime pin changes.
+
+### Added
+- Profiles containing Nucleus bootstrap RTK during installation, for the same reason tmux is checked: `READY` used to mean the persona told the agent to prefix commands with a binary that only appeared on the first rewritten command. The installer imports the pinned cell's own `build/rtk.js`, so the RTK version, checksums, managed directory (`$XDG_DATA_HOME/hela/rtk/bin`, `%LOCALAPPDATA%\Hela\rtk\bin` on Windows) and `RTK_BIN`/`RTK_INSTALL_DIR`/`RTK_EDITION` handling stay owned by `terminal-mcp` instead of being copied into the ecosystem. The result is recorded as `rtk` in the installation manifest.
+- `doctor` reports the RTK row for host installations and names drift when a binary recorded at install time disappears or changes version. A failed download never fails the install: it is recorded as `skipped` and commands stay unoptimised.
+- `HELA_RTK_INSTALL=1` runs the bootstrap under CI; `--without-system-deps` skips it, since RTK writes to the user's data directory rather than the prefix.
+
+### Changed
+- `docs/installation.md` documents the RTK capability and states the single npm mapping the installer, rollback, build, test, clean and update runners share.
+
 ## [1.11.33] - 2026-12-12
 
 No cell or runtime pin changes.

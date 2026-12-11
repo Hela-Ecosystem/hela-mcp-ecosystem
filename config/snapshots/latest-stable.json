@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "snapshot_version": "1.11.33",
-  "created_at": "2026-12-11T21:08:16Z",
-  "description": "Installer release with the same cell and runtime pins as 1.11.32: fresh installs work on Windows, where npm is a .cmd shim that Node refuses to spawn without a shell.",
+  "snapshot_version": "1.12.0",
+  "created_at": "2026-12-11T21:38:28Z",
+  "description": "Installer release with the same cell and runtime pins as 1.11.33: Nucleus profiles bootstrap the pinned RTK release while the installer still owns the checkout, and doctor reports the binary it finds.",
   "environment": {
     "node_minimum": ">=22.0.0",
     "recommended_node": "22 LTS (validated 22.23.4)",

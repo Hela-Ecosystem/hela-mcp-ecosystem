@@ -17,6 +17,7 @@ export function profileCapabilities(profile) {
     needle: servers.has('hela-mitosis'),
     mirage: servers.has('hela-cytosol'),
     tmux: servers.has('hela-nucleus') || servers.has('hela-ribosome'),
+    rtk: servers.has('hela-nucleus'),
   };
 }
 
