@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { cellNpmEnvironment, installScriptsFromLock, npmMajor, unreviewedInstallScripts, validInstallScripts } from './install-scripts.mjs';
+import { cellNpmEnvironment, installScriptsFromLock, npmInvocation, npmMajor, unreviewedInstallScripts, validInstallScripts } from './install-scripts.mjs';
 import { verifyRestored } from './update-controller.mjs';
 
 function scratch(t) {
@@ -91,4 +91,11 @@ test('an npm that cannot report its version stops the install instead of skippin
   const empty = scratch(t);
   assert.throws(() => npmMajor({ PATH: empty }, empty), /Cannot read the npm version/);
   assert.equal(Number.isInteger(npmMajor(process.env, empty)), true);
+});
+
+test('npm is spawned through a shell on Windows, where npm is a .cmd shim', () => {
+  assert.deepEqual(npmInvocation('win32'), { command: 'npm.cmd', shell: true });
+  assert.deepEqual(npmInvocation('linux'), { command: 'npm', shell: false });
+  assert.deepEqual(npmInvocation('darwin'), { command: 'npm', shell: false });
+  assert.deepEqual(npmInvocation(), npmInvocation(process.platform));
 });

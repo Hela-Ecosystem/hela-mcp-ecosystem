@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import os from 'node:os';
 import { loadInventory, selectProfile } from './inventory.mjs';
+import { npmCommand, npmShell } from './install-scripts.mjs';
 
 export const modes = ['individual', 'runtime', 'docker', 'docker-runtime', 'nix'];
 export const clients = ['cursor', 'claude', 'gemini', 'antigravity', 'opencode', 'kilo', 'zed', 'codex', 'docker', 'skip'];
@@ -25,6 +26,10 @@ export function run(command, args, options = {}) {
     throw new Error(`${command} failed${result.error ? `: ${result.error.code}` : ` (exit ${result.status})`}${result.stderr ? `\n${result.stderr.slice(-3000)}` : ''}`);
   }
   return result.stdout?.trim() ?? '';
+}
+
+export function runNpm(args, options = {}) {
+  return run(npmCommand, args, { shell: npmShell, ...options });
 }
 
 export function atomicJson(file, value) {

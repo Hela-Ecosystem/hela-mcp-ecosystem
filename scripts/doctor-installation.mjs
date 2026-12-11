@@ -109,7 +109,7 @@ export async function checkInstallation(prefix) {
     const current = inspectTmux(), recorded = manifest.systemDeps ?? { status: 'unknown', version: null };
     const drift = recorded.version ? recorded.version !== current.version
       : ['skipped', 'declined'].includes(recorded.status) && current.ready;
-    report.dependencies = { tmux: { ...current, severity: 'warn', installStatus: recorded.status, drift } };
+    report.dependencies = { ...report.dependencies, tmux: { ...current, severity: 'warn', installStatus: recorded.status, drift } };
   }
   if (manifest.needle?.ready) {
     for (const kind of ['engine', 'model']) {

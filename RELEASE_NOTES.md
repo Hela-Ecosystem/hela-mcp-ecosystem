@@ -1,5 +1,9 @@
 # HeLa MCP Ecosystem Release Notes
 
+## v1.11.33 — Windows installs spawn npm through the shell
+
+Same cell and runtime pins as 1.11.32. npm on Windows is only `npm.cmd`, and Node refuses to spawn a `.cmd` file without a shell (`EINVAL`), so a fresh install failed at the first cell. Every npm call now goes through one mapping — `npm.cmd` through the shell on Windows, `npm` directly elsewhere — used by the installer, `build:all`, `clean:all`, `test:all`, `update:cells` and the rollback, with a regression test for the Windows case.
+
 ## v1.11.32 — Installs and rollbacks work under npm 12
 
 Same cell and runtime pins as 1.11.31. npm 12 blocks dependency install scripts by default, which left sqlite3, node-pty, ssh2 and ffmpeg-static without binaries. The installer now allows the per-cell list reviewed in `config/inventory.json` and fails on any other, a rollback is reported only after every restored cell answers, and `release:pin` refuses unreviewed install scripts (INS-32, #12). Run the first update to 1.11.32 from an npm 11 shell: the rollback that runs is still the installed one.

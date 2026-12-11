@@ -1,3 +1,10 @@
+## [1.11.33] - 2026-12-12
+
+No cell or runtime pin changes.
+
+### Fixed
+- A fresh install works on Windows. npm there is only `npm.cmd`, and Node refuses to spawn a `.cmd` file without a shell (`EINVAL` since 18.20.2/20.12.2), so the installer failed at the first cell's `npm ci`. Every npm call now goes through `runNpm`, which runs `npm.cmd` through the shell on Windows and `npm` directly elsewhere; the same missing shell also broke `build:all`, `clean:all`, `test:all` and `update:cells`. A regression test pins the Windows mapping.
+
 ## [1.11.32] - 2026-12-05
 
 No cell or runtime pin changes.

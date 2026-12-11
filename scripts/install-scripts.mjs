@@ -4,7 +4,13 @@ import { spawnSync } from 'node:child_process';
 
 const packageName = /^(?:@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/;
 
-export const npmCommand = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+// npm on Windows is a .cmd shim, and Node refuses to spawn .cmd without a shell
+// (EINVAL since 18.20.2/20.12.2), so every npm call site goes through this mapping.
+export function npmInvocation(platform = process.platform) {
+  return platform === 'win32' ? { command: 'npm.cmd', shell: true } : { command: 'npm', shell: false };
+}
+
+export const npmCommand = npmInvocation().command;
 
 export function validInstallScripts(list) {
   return Array.isArray(list) && list.every(name => typeof name === 'string' && name.length <= 214 && packageName.test(name));
@@ -29,7 +35,7 @@ export function unreviewedInstallScripts(directory, reviewed) {
   return lockfileInstallScripts(directory).filter(name => !allowed.has(name));
 }
 
-export const npmShell = process.platform === 'win32';
+export const npmShell = npmInvocation().shell;
 
 export function npmMajor(env, cwd) {
   const result = spawnSync(npmCommand, ['--version'], { cwd, env, encoding: 'utf8', timeout: 60000, shell: npmShell });

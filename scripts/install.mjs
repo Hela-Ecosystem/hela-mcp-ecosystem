@@ -10,7 +10,7 @@ import { provisionMirage } from './provision-mirage.mjs';
 import { provisionSystemDeps } from './provision-system-deps.mjs';
 import { scaffoldPersonaIfMissing } from './scaffold-persona.mjs';
 import { cellNpmEnvironment, npmMajor, unreviewedInstallScripts } from './install-scripts.mjs';
-import { modes, clients, parseOptions, installationPlan, readInstallation, run, atomicJson, isolatedBuildEnvironment,
+import { modes, clients, parseOptions, installationPlan, readInstallation, run, runNpm, atomicJson, isolatedBuildEnvironment,
   artifactDigest, composeConfiguration, modeFamily, profileCapabilities } from './installation.mjs';
 
 const sourceRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -39,7 +39,7 @@ Doctor accepts --prefix/--mode/--profile/--runtime/--json, or --url URL for a ru
 Mode switching reuses an existing managed prefix and preserves its data directories:
   node setup.mjs mode --prefix PATH --mode individual|runtime|docker|docker-runtime|nix [--client NAME]
 Hardware/providers are separate checks.
-Profile capabilities are automatic: every canonical profile includes Needle through Mitosis; profiles containing Cytosol (dev-workspace, research, web-devops, all) also install the managed Mirage Python bridge. Profiles containing Nucleus or Ribosome check for tmux. Set HELA_SYSTEM_DEPS_INSTALL=1 to allow noninteractive installation after the sudo check; CI and --without-system-deps always skip it.
+Profile capabilities are automatic: every canonical profile includes Needle through Mitosis; profiles containing Cytosol (dev-workspace, research, web-devops, all) also install the managed Mirage Python bridge. Profiles containing Nucleus or Ribosome check for tmux. Set HELA_SYSTEM_DEPS_INSTALL=1 to allow noninteractive installation after the sudo check; CI and --without-system-deps always skip it. .
 Node 22+ required; --mode nix bootstraps the pinned Nix development environment.
 Optional provider keys are read from environment, never CLI arguments. Client settings are merged manually.`;
 
@@ -132,10 +132,10 @@ async function installSources(options, plan, { reuseBuilt = false } = {}) {
       const cellEnvironment = cellNpmEnvironment(env, { id, home, allowScripts: spec.installScripts ?? [], withoutModel: options.withoutModel, major: npm });
       if (cellEnvironment.npm_config_build_from_source) log(`Building native dependencies from source for glibc ${process.report.getReport().header.glibcVersionRuntime}`);
       if (cellEnvironment.npm_config_userconfig) log(`npm install-script policy: ${spec.installScripts?.length ? spec.installScripts.join(', ') : 'none allowed'} (strict)`);
-      run('npm', ['ci', '--no-audit', '--no-fund'], { cwd: directory, env: cellEnvironment, stdio: ['ignore', 'inherit', 'inherit'] });
+      runNpm(['ci', '--no-audit', '--no-fund'], { cwd: directory, env: cellEnvironment, stdio: ['ignore', 'inherit', 'inherit'] });
       if (spec.build) {
         if (!pkg.scripts?.[spec.build]) throw new Error(`Missing declared build script: ${id}`);
-        run('npm', ['run', spec.build], { cwd: directory, env: cellEnvironment, stdio: ['ignore', 'inherit', 'inherit'] });
+        runNpm(['run', spec.build], { cwd: directory, env: cellEnvironment, stdio: ['ignore', 'inherit', 'inherit'] });
       }
     }
     verified.push({ id, revision, version: pkg.version, dir: spec.dir, entry: spec.entry, env: spec.env ?? [], digest: artifactDigest(directory, spec.entry) });

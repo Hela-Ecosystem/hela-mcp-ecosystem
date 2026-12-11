@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { run } from './installation.mjs';
+import { run, runNpm } from './installation.mjs';
 import { parseScopeArgs, selectedServers, packageScripts } from './scope.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -39,10 +39,10 @@ for (const server of servers) {
       run('git', ['pull', '--quiet', 'origin', 'master'], { cwd: server.dir, stdio: 'inherit' });
     }
     if (fs.existsSync(path.join(server.dir, 'package.json'))) {
-      run(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['install', '--silent'], { cwd: server.dir, stdio: 'inherit' });
+      runNpm(['install', '--silent'], { cwd: server.dir, stdio: 'inherit' });
       const build = server.spec.build;
       if (build && packageScripts(server.dir)[build]) {
-        run(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['run', build], { cwd: server.dir, stdio: 'inherit' });
+        runNpm(['run', build], { cwd: server.dir, stdio: 'inherit' });
       }
     }
     console.log(`[hela-update] Updated ${server.alias}`);

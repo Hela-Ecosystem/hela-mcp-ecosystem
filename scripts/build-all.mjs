@@ -2,7 +2,7 @@
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { run } from './installation.mjs';
+import { run, runNpm } from './installation.mjs';
 import { parseScopeArgs, selectedServers } from './scope.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -27,7 +27,7 @@ for (const server of servers) {
   }
   console.log(`[hela-build] Building ${server.alias} (${server.key}) ...`);
   try {
-    run(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['run', 'build'], { cwd: server.dir, stdio: 'inherit' });
+    runNpm(['run', 'build'], { cwd: server.dir, stdio: 'inherit' });
     console.log(`[hela-build] Built ${server.alias}`);
   } catch (error) {
     console.error(`[hela-build] Failed ${server.alias}: ${error.message}`);

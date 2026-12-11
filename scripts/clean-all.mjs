@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { run } from './installation.mjs';
+import { run, runNpm } from './installation.mjs';
 import { parseScopeArgs, selectedServers, packageScripts } from './scope.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -21,7 +21,7 @@ for (const server of servers) {
   const scripts = packageScripts(server.dir);
   if (scripts.clean) {
     try {
-      run(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['run', 'clean', '--silent'], { cwd: server.dir, stdio: 'inherit' });
+      runNpm(['run', 'clean', '--silent'], { cwd: server.dir, stdio: 'inherit' });
     } catch (error) {
       if (full) throw error;
       console.warn(`[hela-clean] ${server.key} clean script failed: ${error.message}`);
