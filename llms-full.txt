@@ -1,6 +1,25 @@
 # Source: CHANGELOG.md
 URL: https://hela.my.id/library/CHANGELOG.html
 
+## [1.12.0] - 2026-12-12
+
+No cell or runtime pin changes.
+
+### Added
+- Profiles containing Nucleus bootstrap RTK during installation, for the same reason tmux is checked: `READY` used to mean the persona told the agent to prefix commands with a binary that only appeared on the first rewritten command. The installer imports the pinned cell's own `build/rtk.js`, so the RTK version, checksums, managed directory (`$XDG_DATA_HOME/hela/rtk/bin`, `%LOCALAPPDATA%\Hela\rtk\bin` on Windows) and `RTK_BIN`/`RTK_INSTALL_DIR`/`RTK_EDITION` handling stay owned by `terminal-mcp` instead of being copied into the ecosystem. The result is recorded as `rtk` in the installation manifest.
+- `doctor` reports the RTK row for host installations and names drift when a binary recorded at install time disappears or changes version. A failed download never fails the install: it is recorded as `skipped` and commands stay unoptimised.
+- `HELA_RTK_INSTALL=1` runs the bootstrap under CI; `--without-system-deps` skips it, since RTK writes to the user's data directory rather than the prefix.
+
+### Changed
+- `docs/installation.md` documents the RTK capability and states the single npm mapping the installer, rollback, build, test, clean and update runners share.
+
+## [1.11.33] - 2026-12-12
+
+No cell or runtime pin changes.
+
+### Fixed
+- A fresh install works on Windows. npm there is only `npm.cmd`, and Node refuses to spawn a `.cmd` file without a shell (`EINVAL` since 18.20.2/20.12.2), so the installer failed at the first cell's `npm ci`. Every npm call now goes through `runNpm`, which runs `npm.cmd` through the shell on Windows and `npm` directly elsewhere; the same missing shell also broke `build:all`, `clean:all`, `test:all` and `update:cells`. A regression test pins the Windows mapping.
+
 ## [1.11.32] - 2026-12-05
 
 No cell or runtime pin changes.
@@ -777,7 +796,7 @@ A modular, immortal cellular AI tooling ecosystem built on the Model Context Pro
 
 **Read all documentation on the website:** [Document library](https://hela.my.id/library.html) · [Navigasi Bahasa Indonesia](https://hela.my.id/id/library.html). Guides, release history, contribution rules, and verification reports are published in full, with search and source downloads. Documents retain their source language.
 
-Current source snapshot: **v1.11.32**, with runtime **1.5.3**. True first-call startup, fingerprinted discovery caches, canonical inventory tooling, profile-aware local capabilities, and managed snapshot updates are implemented; see [on-demand runtime](docs/on-demand-runtime.md) and [installation updates](docs/installation.md#updates-and-automatic-checks). Authenticated Zed/Codex ACP sessions, hardware integrations, and live vault conflict resolution remain separate; see [release notes](RELEASE_NOTES.md).
+Current source snapshot: **v1.12.0**, with runtime **1.5.3**. True first-call startup, fingerprinted discovery caches, canonical inventory tooling, profile-aware local capabilities, and managed snapshot updates are implemented; see [on-demand runtime](docs/on-demand-runtime.md) and [installation updates](docs/installation.md#updates-and-automatic-checks). Authenticated Zed/Codex ACP sessions, hardware integrations, and live vault conflict resolution remain separate; see [release notes](RELEASE_NOTES.md).
 
 ![Blotcat plugging MCP server cables into the central AI Hub](assets/blotcat-hero.jpg)
 
@@ -913,7 +932,7 @@ node setup.mjs --profile headless-server --client claude --non-interactive
 
 **Pinned Immutable Release Snapshot:**
 ```bash
-node setup.mjs --profile dev-workspace --client cursor --snapshot v1.11.32 --non-interactive
+node setup.mjs --profile dev-workspace --client cursor --snapshot v1.12.0 --non-interactive
 ```
 
 **Single-endpoint Runtime (one MCP connection for the selected profile):**
@@ -1063,6 +1082,14 @@ The HeLa project respectfully recognizes **Henrietta Lacks** and the enduring sc
 URL: https://hela.my.id/library/RELEASE_NOTES.html
 
 # HeLa MCP Ecosystem Release Notes
+
+## v1.12.0 — Nucleus profiles install RTK during setup
+
+Same cell and runtime pins as 1.11.33. A Nucleus profile now provisions RTK while the installer still owns the checkout, so a `READY` installation no longer hands the agent a persona that says "prefix commands with rtk" before the binary exists. The installer imports the pinned cell's own `build/rtk.js`, so the version, checksums and managed directory stay owned by `terminal-mcp`; the outcome lands in the manifest as `rtk`, `doctor` prints the row and names drift, `HELA_RTK_INSTALL=1` runs it under CI, `--without-system-deps` skips it, and a failed download degrades to unoptimised commands instead of failing the install.
+
+## v1.11.33 — Windows installs spawn npm through the shell
+
+Same cell and runtime pins as 1.11.32. npm on Windows is only `npm.cmd`, and Node refuses to spawn a `.cmd` file without a shell (`EINVAL`), so a fresh install failed at the first cell. Every npm call now goes through one mapping — `npm.cmd` through the shell on Windows, `npm` directly elsewhere — used by the installer, `build:all`, `clean:all`, `test:all`, `update:cells` and the rollback, with a regression test for the Windows case.
 
 ## v1.11.32 — Installs and rollbacks work under npm 12
 
@@ -2219,7 +2246,7 @@ URL: https://hela.my.id/library/docs/current-versions.html
 
 # Current versions and tool surfaces
 
-Generated from package metadata, inventory, and the schema catalog. Ecosystem **1.11.32**; runtime **1.5.3**.
+Generated from package metadata, inventory, and the schema catalog. Ecosystem **1.12.0**; runtime **1.5.3**.
 
 - **HeLa Mitosis** (`hela-mitosis`): server **3.2.0**, GPL-3.0-or-later, 24–29 canonical tools; [source](https://github.com/Hela-Ecosystem/chaining-mcp).
 - **HeLa Genome** (`hela-genome`): server **3.3.0**, GPL-3.0-or-later, 31 canonical tools; [source](https://github.com/Hela-Ecosystem/project-mcp).
@@ -2519,6 +2546,8 @@ On a clean selected workspace, installation creates a profile-aware HeLa persona
 
 Capability setup follows the selected profile. Every canonical profile includes Mitosis, so Needle 3 is provisioned unless `--without-model` is explicitly passed. Profiles containing Cytosol (`dev-workspace`, `research`, `web-devops`, and `all`) also provision the managed Mirage Python bridge and its `cactus-compute[vision]` dependency. Profiles containing Nucleus or Ribosome check for tmux; when missing, the installer asks before installing it through the platform package manager. `HELA_SYSTEM_DEPS_INSTALL=1` opts into that install without a prompt, including with `--non-interactive`, after the sudo availability check. CI always skips system dependency installation, and `--without-system-deps` overrides the opt-in. Existing tmux versions are never upgraded; versions older than 1.8 are reported as incompatible. Docker images and the Nix devShell provide tmux themselves.
 
+Profiles containing Nucleus also bootstrap RTK during installation, instead of waiting for the first command that Nucleus would rewrite. The installer imports the pinned cell's own `build/rtk.js`, so the version, checksums, and managed directory stay owned by that cell: `terminal-mcp` pins one RTK release per platform, verifies its SHA-256, and installs it under `$XDG_DATA_HOME/hela/rtk/bin` on POSIX or `%LOCALAPPDATA%\Hela\rtk\bin` on Windows. `RTK_BIN` and `RTK_INSTALL_DIR` are honoured, `HELA_RTK_INSTALL=1` runs the bootstrap under CI, and `--without-system-deps` skips it. A failed download never fails the installation: it is recorded as `skipped`, commands stay unoptimised, and `doctor` reports the state it found.
+
 See [local acceptance evidence](installation-acceptance.md) for the tested mechanisms, real client connections, persistence checks, and platform/integration boundaries.
 
 ## Requirements and boundaries
@@ -2526,12 +2555,12 @@ See [local acceptance evidence](installation-acceptance.md) for the tested mecha
 - Use Node 22+ and Git. Native modules need Python, make, a C/C++ compiler, and platform headers. `--mode nix` supplies a pinned development toolchain and packages the runtime with Nix.
 - Docker modes require a working Docker daemon and Compose v2. Their images build the selected cells from pinned source; they do not require host npm dependencies or per-cell Dockerfiles.
 - The installer and maintenance commands are Node-first and run on Linux, macOS, and native Windows. Use `node setup.mjs` on Unix-like systems, `.\setup.ps1` in PowerShell, or `setup.cmd` in Command Prompt. The Bash files remain compatibility shims; Nix mode still requires a Unix-compatible Nix environment such as WSL.
-- The repository build, test, clean, and update runners use Node scripts, including the Windows `npm.cmd` executable where required. Native Windows cold-install acceptance is still a separate verification boundary; optional browser, Android, Blender, provider, and client integrations remain platform-specific.
+- The repository build, test, clean, and update runners use Node scripts, including the Windows `npm.cmd` executable where required. The installer, its rollback, and those runners share one mapping: `npm.cmd` through the shell on Windows, `npm` directly elsewhere, because Node refuses to spawn a `.cmd` file without a shell. Native Windows cold-install acceptance is still a separate verification boundary; optional browser, Android, Blender, provider, and client integrations remain platform-specific.
 - The pinned local Needle engine/model is installed by default on Linux x86_64/ARM64, macOS ARM64, and Windows x64/ARM64. `--without-model` explicitly selects core MCP without that integration; it remains available for platforms without a pinned engine. Assets are fetched from an immutable upstream revision, checksum-verified, and accompanied by their license.
 - Mirage profiles require Python 3.9+ and network access during installation so the installer can create `browser-mcp/user_data/mirage/.venv` and install `cactus-compute[vision]`. The generated launcher passes the managed Mirage Python path to Cytosol and to the runtime when Cytosol is part of the selected profile. Mirage weights are downloaded and cached by Cactus on first image analysis.
 - Chromium/browser services, Android devices/ADB, Blender/its bridge, provider credentials, and GUI client authentication remain separate integration requirements. `READY` does not certify those operations or provide an OS sandbox.
 
-Installation does not start a persistent service, replace existing repositories, or rewrite live client settings. For profiles containing Nucleus or Ribosome, tmux installation requires interactive consent or the explicit environment opt-in above. Endpoint security and credential rotation are not changed by this installer.
+Installation does not start a persistent service, replace existing repositories, or rewrite live client settings. For profiles containing Nucleus or Ribosome, tmux installation requires interactive consent or the explicit environment opt-in above. The RTK bootstrap needs no privilege and writes only to the user-local managed directory. Endpoint security and credential rotation are not changed by this installer.
 
 <!-- hela:installer-flags:start -->
 <!-- Generated by scripts/generate-docs.mjs from scripts/installation.mjs. -->
@@ -2559,7 +2588,7 @@ Installation does not start a persistent service, replace existing repositories,
 | `--help` | Show help |
 | `-h` | Alias for `--help`. |
 | `--without-model` | Explicitly omit the local Needle engine/model (core MCP only) |
-| `--without-system-deps` | Skip tmux probing and installation. |
+| `--without-system-deps` | Skip tmux probing/installation and the RTK bootstrap. |
 | `--nix` | Alias for `--mode nix`. |
 <!-- hela:installer-flags:end -->
 

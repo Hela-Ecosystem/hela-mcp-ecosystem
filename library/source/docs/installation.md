@@ -8,6 +8,8 @@ On a clean selected workspace, installation creates a profile-aware HeLa persona
 
 Capability setup follows the selected profile. Every canonical profile includes Mitosis, so Needle 3 is provisioned unless `--without-model` is explicitly passed. Profiles containing Cytosol (`dev-workspace`, `research`, `web-devops`, and `all`) also provision the managed Mirage Python bridge and its `cactus-compute[vision]` dependency. Profiles containing Nucleus or Ribosome check for tmux; when missing, the installer asks before installing it through the platform package manager. `HELA_SYSTEM_DEPS_INSTALL=1` opts into that install without a prompt, including with `--non-interactive`, after the sudo availability check. CI always skips system dependency installation, and `--without-system-deps` overrides the opt-in. Existing tmux versions are never upgraded; versions older than 1.8 are reported as incompatible. Docker images and the Nix devShell provide tmux themselves.
 
+Profiles containing Nucleus also bootstrap RTK during installation, instead of waiting for the first command that Nucleus would rewrite. The installer imports the pinned cell's own `build/rtk.js`, so the version, checksums, and managed directory stay owned by that cell: `terminal-mcp` pins one RTK release per platform, verifies its SHA-256, and installs it under `$XDG_DATA_HOME/hela/rtk/bin` on POSIX or `%LOCALAPPDATA%\Hela\rtk\bin` on Windows. `RTK_BIN` and `RTK_INSTALL_DIR` are honoured, `HELA_RTK_INSTALL=1` runs the bootstrap under CI, and `--without-system-deps` skips it. A failed download never fails the installation: it is recorded as `skipped`, commands stay unoptimised, and `doctor` reports the state it found.
+
 See [local acceptance evidence](installation-acceptance.md) for the tested mechanisms, real client connections, persistence checks, and platform/integration boundaries.
 
 ## Requirements and boundaries
@@ -15,12 +17,12 @@ See [local acceptance evidence](installation-acceptance.md) for the tested mecha
 - Use Node 22+ and Git. Native modules need Python, make, a C/C++ compiler, and platform headers. `--mode nix` supplies a pinned development toolchain and packages the runtime with Nix.
 - Docker modes require a working Docker daemon and Compose v2. Their images build the selected cells from pinned source; they do not require host npm dependencies or per-cell Dockerfiles.
 - The installer and maintenance commands are Node-first and run on Linux, macOS, and native Windows. Use `node setup.mjs` on Unix-like systems, `.\setup.ps1` in PowerShell, or `setup.cmd` in Command Prompt. The Bash files remain compatibility shims; Nix mode still requires a Unix-compatible Nix environment such as WSL.
-- The repository build, test, clean, and update runners use Node scripts, including the Windows `npm.cmd` executable where required. Native Windows cold-install acceptance is still a separate verification boundary; optional browser, Android, Blender, provider, and client integrations remain platform-specific.
+- The repository build, test, clean, and update runners use Node scripts, including the Windows `npm.cmd` executable where required. The installer, its rollback, and those runners share one mapping: `npm.cmd` through the shell on Windows, `npm` directly elsewhere, because Node refuses to spawn a `.cmd` file without a shell. Native Windows cold-install acceptance is still a separate verification boundary; optional browser, Android, Blender, provider, and client integrations remain platform-specific.
 - The pinned local Needle engine/model is installed by default on Linux x86_64/ARM64, macOS ARM64, and Windows x64/ARM64. `--without-model` explicitly selects core MCP without that integration; it remains available for platforms without a pinned engine. Assets are fetched from an immutable upstream revision, checksum-verified, and accompanied by their license.
 - Mirage profiles require Python 3.9+ and network access during installation so the installer can create `browser-mcp/user_data/mirage/.venv` and install `cactus-compute[vision]`. The generated launcher passes the managed Mirage Python path to Cytosol and to the runtime when Cytosol is part of the selected profile. Mirage weights are downloaded and cached by Cactus on first image analysis.
 - Chromium/browser services, Android devices/ADB, Blender/its bridge, provider credentials, and GUI client authentication remain separate integration requirements. `READY` does not certify those operations or provide an OS sandbox.
 
-Installation does not start a persistent service, replace existing repositories, or rewrite live client settings. For profiles containing Nucleus or Ribosome, tmux installation requires interactive consent or the explicit environment opt-in above. Endpoint security and credential rotation are not changed by this installer.
+Installation does not start a persistent service, replace existing repositories, or rewrite live client settings. For profiles containing Nucleus or Ribosome, tmux installation requires interactive consent or the explicit environment opt-in above. The RTK bootstrap needs no privilege and writes only to the user-local managed directory. Endpoint security and credential rotation are not changed by this installer.
 
 <!-- hela:installer-flags:start -->
 <!-- Generated by scripts/generate-docs.mjs from scripts/installation.mjs. -->
@@ -48,7 +50,7 @@ Installation does not start a persistent service, replace existing repositories,
 | `--help` | Show help |
 | `-h` | Alias for `--help`. |
 | `--without-model` | Explicitly omit the local Needle engine/model (core MCP only) |
-| `--without-system-deps` | Skip tmux probing and installation. |
+| `--without-system-deps` | Skip tmux probing/installation and the RTK bootstrap. |
 | `--nix` | Alias for `--mode nix`. |
 <!-- hela:installer-flags:end -->
 

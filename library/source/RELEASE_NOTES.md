@@ -1,5 +1,13 @@
 # HeLa MCP Ecosystem Release Notes
 
+## v1.12.0 — Nucleus profiles install RTK during setup
+
+Same cell and runtime pins as 1.11.33. A Nucleus profile now provisions RTK while the installer still owns the checkout, so a `READY` installation no longer hands the agent a persona that says "prefix commands with rtk" before the binary exists. The installer imports the pinned cell's own `build/rtk.js`, so the version, checksums and managed directory stay owned by `terminal-mcp`; the outcome lands in the manifest as `rtk`, `doctor` prints the row and names drift, `HELA_RTK_INSTALL=1` runs it under CI, `--without-system-deps` skips it, and a failed download degrades to unoptimised commands instead of failing the install.
+
+## v1.11.33 — Windows installs spawn npm through the shell
+
+Same cell and runtime pins as 1.11.32. npm on Windows is only `npm.cmd`, and Node refuses to spawn a `.cmd` file without a shell (`EINVAL`), so a fresh install failed at the first cell. Every npm call now goes through one mapping — `npm.cmd` through the shell on Windows, `npm` directly elsewhere — used by the installer, `build:all`, `clean:all`, `test:all`, `update:cells` and the rollback, with a regression test for the Windows case.
+
 ## v1.11.32 — Installs and rollbacks work under npm 12
 
 Same cell and runtime pins as 1.11.31. npm 12 blocks dependency install scripts by default, which left sqlite3, node-pty, ssh2 and ffmpeg-static without binaries. The installer now allows the per-cell list reviewed in `config/inventory.json` and fails on any other, a rollback is reported only after every restored cell answers, and `release:pin` refuses unreviewed install scripts (INS-32, #12). Run the first update to 1.11.32 from an npm 11 shell: the rollback that runs is still the installed one.

@@ -13,13 +13,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../../style.css">
-  <link rel="stylesheet" href="../../../library.css?v=1.11.32&amp;rev=f4fb3976fbca">
+  <link rel="stylesheet" href="../../../library.css?v=1.12.0&amp;rev=f4fb3976fbca">
 </head>
 <body class="library-page" data-page-prefix="../../">
   <a href="#main-content" class="skip-link">Langsung ke isi</a>
   <div class="doc-shell">
     <aside class="doc-sidebar" aria-label="Bagian dokumentasi">
-      <div class="doc-brand"><a href="../../index.html" class="doc-brand-title">Ekosistem HeLa MCP</a><div class="doc-brand-meta">v1.11.32 · Runtime 1.5.3 · 10 SEL</div></div>
+      <div class="doc-brand"><a href="../../index.html" class="doc-brand-title">Ekosistem HeLa MCP</a><div class="doc-brand-meta">v1.12.0 · Runtime 1.5.3 · 10 SEL</div></div>
       <nav aria-label="Dokumentasi"><details class="doc-mobile-nav" open><summary>Jelajahi dokumentasi</summary><ol class="doc-nav" start="0"><li><a href="../../library.html" aria-current="page"><span class="doc-nav-num">00</span> <span>Pustaka dokumentasi</span></a></li></ol>
 <div class="doc-nav-section">MEMULAI</div><ol class="doc-nav" start="1"><li><a href="../../index.html"><span class="doc-nav-num">01</span> <span>Ikhtisar</span></a></li>
 <li><a href="../../index.html#installation"><span class="doc-nav-num">02</span> <span>Instalasi</span></a></li>
@@ -39,18 +39,19 @@
 <p>The installer supports eight profiles through five modes: <code>individual</code>, <code>runtime</code>, <code>docker</code>, <code>docker-runtime</code>, and <code>nix</code>. Runtime-based modes support stdio and Streamable HTTP. A mode selects the execution mechanism; a profile selects eligible cells.</p>
 <p>On a clean selected workspace, installation creates a profile-aware HeLa persona under <code>agent_persona/</code> and links <code>AGENTS.md</code>, <code>CLAUDE.md</code>, and <code>GEMINI.md</code> to its session entrypoint. Frea and Mema are Azzar's personal AI assistant personas: Frea contributes autonomous technical execution and adaptive judgment, while Mema contributes security, credential boundaries, reproducibility, and continuity. HeLa is a distributable synthesis of those operating principles; it does not copy their private persona files, memories, biography, credentials, paths, or identifiers. Existing <code>agent_persona/</code>, <code>AGENTS.md</code>, <code>CLAUDE.md</code>, or <code>GEMINI.md</code> files are preserved and never overwritten automatically.</p>
 <p>Capability setup follows the selected profile. Every canonical profile includes Mitosis, so Needle 3 is provisioned unless <code>--without-model</code> is explicitly passed. Profiles containing Cytosol (<code>dev-workspace</code>, <code>research</code>, <code>web-devops</code>, and <code>all</code>) also provision the managed Mirage Python bridge and its <code>cactus-compute[vision]</code> dependency. Profiles containing Nucleus or Ribosome check for tmux; when missing, the installer asks before installing it through the platform package manager. <code>HELA_SYSTEM_DEPS_INSTALL=1</code> opts into that install without a prompt, including with <code>--non-interactive</code>, after the sudo availability check. CI always skips system dependency installation, and <code>--without-system-deps</code> overrides the opt-in. Existing tmux versions are never upgraded; versions older than 1.8 are reported as incompatible. Docker images and the Nix devShell provide tmux themselves.</p>
+<p>Profiles containing Nucleus also bootstrap RTK during installation, instead of waiting for the first command that Nucleus would rewrite. The installer imports the pinned cell's own <code>build/rtk.js</code>, so the version, checksums, and managed directory stay owned by that cell: <code>terminal-mcp</code> pins one RTK release per platform, verifies its SHA-256, and installs it under <code>$XDG_DATA_HOME/hela/rtk/bin</code> on POSIX or <code>%LOCALAPPDATA%\Hela\rtk\bin</code> on Windows. <code>RTK_BIN</code> and <code>RTK_INSTALL_DIR</code> are honoured, <code>HELA_RTK_INSTALL=1</code> runs the bootstrap under CI, and <code>--without-system-deps</code> skips it. A failed download never fails the installation: it is recorded as <code>skipped</code>, commands stay unoptimised, and <code>doctor</code> reports the state it found.</p>
 <p>See <a href="installation-acceptance.html">local acceptance evidence</a> for the tested mechanisms, real client connections, persistence checks, and platform/integration boundaries.</p>
 <h2 id="requirements-and-boundaries">Requirements and boundaries</h2>
 <ul>
 <li>Use Node 22+ and Git. Native modules need Python, make, a C/C++ compiler, and platform headers. <code>--mode nix</code> supplies a pinned development toolchain and packages the runtime with Nix.</li>
 <li>Docker modes require a working Docker daemon and Compose v2. Their images build the selected cells from pinned source; they do not require host npm dependencies or per-cell Dockerfiles.</li>
 <li>The installer and maintenance commands are Node-first and run on Linux, macOS, and native Windows. Use <code>node setup.mjs</code> on Unix-like systems, <code>.\setup.ps1</code> in PowerShell, or <code>setup.cmd</code> in Command Prompt. The Bash files remain compatibility shims; Nix mode still requires a Unix-compatible Nix environment such as WSL.</li>
-<li>The repository build, test, clean, and update runners use Node scripts, including the Windows <code>npm.cmd</code> executable where required. Native Windows cold-install acceptance is still a separate verification boundary; optional browser, Android, Blender, provider, and client integrations remain platform-specific.</li>
+<li>The repository build, test, clean, and update runners use Node scripts, including the Windows <code>npm.cmd</code> executable where required. The installer, its rollback, and those runners share one mapping: <code>npm.cmd</code> through the shell on Windows, <code>npm</code> directly elsewhere, because Node refuses to spawn a <code>.cmd</code> file without a shell. Native Windows cold-install acceptance is still a separate verification boundary; optional browser, Android, Blender, provider, and client integrations remain platform-specific.</li>
 <li>The pinned local Needle engine/model is installed by default on Linux x86_64/ARM64, macOS ARM64, and Windows x64/ARM64. <code>--without-model</code> explicitly selects core MCP without that integration; it remains available for platforms without a pinned engine. Assets are fetched from an immutable upstream revision, checksum-verified, and accompanied by their license.</li>
 <li>Mirage profiles require Python 3.9+ and network access during installation so the installer can create <code>browser-mcp/user_data/mirage/.venv</code> and install <code>cactus-compute[vision]</code>. The generated launcher passes the managed Mirage Python path to Cytosol and to the runtime when Cytosol is part of the selected profile. Mirage weights are downloaded and cached by Cactus on first image analysis.</li>
 <li>Chromium/browser services, Android devices/ADB, Blender/its bridge, provider credentials, and GUI client authentication remain separate integration requirements. <code>READY</code> does not certify those operations or provide an OS sandbox.</li>
 </ul>
-<p>Installation does not start a persistent service, replace existing repositories, or rewrite live client settings. For profiles containing Nucleus or Ribosome, tmux installation requires interactive consent or the explicit environment opt-in above. Endpoint security and credential rotation are not changed by this installer.</p>
+<p>Installation does not start a persistent service, replace existing repositories, or rewrite live client settings. For profiles containing Nucleus or Ribosome, tmux installation requires interactive consent or the explicit environment opt-in above. The RTK bootstrap needs no privilege and writes only to the user-local managed directory. Endpoint security and credential rotation are not changed by this installer.</p>
 <p>&lt;!-- hela:installer-flags:start --&gt;
 &lt;!-- Generated by scripts/generate-docs.mjs from scripts/installation.mjs. --&gt;</p>
 <div class="doc-table-wrap"><table class="doc-table"><caption class="visually-hidden">Installation modes and doctor — tabel 1</caption>
@@ -151,7 +152,7 @@
 </tr>
 <tr>
 <td><code>--without-system-deps</code></td>
-<td>Skip tmux probing and installation.</td>
+<td>Skip tmux probing/installation and the RTK bootstrap.</td>
 </tr>
 <tr>
 <td><code>--nix</code></td>
@@ -253,9 +254,9 @@ node setup.mjs mode --prefix /path/to/existing/prefix --mode docker-runtime --cl
     </div>
   </div>
   <div class="cmd-backdrop" id="cmdPalette" role="dialog" aria-label="Cari dokumentasi dan alat" aria-modal="true"><div class="cmd-modal"><div class="cmd-input-row"><label class="visually-hidden" for="cmdInput">Cari dokumentasi dan alat</label><input class="cmd-input" id="cmdInput" placeholder="Cari dokumentasi dan alat" type="search"><button class="btn cmd-close" type="button">Tutup</button></div><div class="cmd-results" id="cmdResults"></div></div></div>
-  <script src="../../../release-data.js?v=1.11.32"></script>
-  <script src="../../../library-data.js?v=1.11.32&amp;rev=faf697f39112"></script>
-  <script src="../../../library.js?v=1.11.32&amp;rev=e4e7b2f0ebad"></script>
-  <script src="../../../app.js?v=1.11.32&amp;rev=2dfe17383063"></script>
+  <script src="../../../release-data.js?v=1.12.0"></script>
+  <script src="../../../library-data.js?v=1.12.0&amp;rev=5c06d4e56a44"></script>
+  <script src="../../../library.js?v=1.12.0&amp;rev=e4e7b2f0ebad"></script>
+  <script src="../../../app.js?v=1.12.0&amp;rev=2dfe17383063"></script>
 </body>
 </html>
