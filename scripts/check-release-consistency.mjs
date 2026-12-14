@@ -57,7 +57,11 @@ const currentVersions = /Ecosystem \*\*([\d.]+)\*\*/.exec(read('docs/current-ver
 if (!currentVersions) problems.push('docs/current-versions.md has no ecosystem version');
 else expect('docs/current-versions.md', currentVersions[1]);
 
-// 7. the library shell footers are regenerated
+// 7. inventory metadata carries the same ecosystem version (it supplies the standalone Docker tag)
+const inventoryVersion = json('config/inventory.json').version;
+expect('config/inventory.json version', inventoryVersion);
+
+// 8. the library shell footers are regenerated
 const shell = read('docs/site/index.html');
 if (!shell.includes(`v${version}`)) problems.push(`docs/site/index.html does not show v${version}; run npm run docs:generate`);
 

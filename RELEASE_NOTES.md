@@ -1,5 +1,9 @@
 # HeLa MCP Ecosystem Release Notes
 
+## v1.15.1 — inventory version caught up, missing releases published
+
+Same cell and runtime pins as 1.15.0. `config/inventory.json` was still stamped `1.9.0`; it now follows `package.json` and `check-release-consistency` rejects any drift, closing the gap that mislabelled standalone Docker fallback tags. The GitHub tags and releases for `v1.11.33`, `v1.12.0`, `v1.13.0`, `v1.14.0` and `v1.15.0` are published alongside this one, so the Releases page is no longer stuck at `v1.11.32`.
+
 ## v1.15.0 — one install, every local agent
 
 Same cell and runtime pins as 1.14.0. `--client` now takes a comma list, repeated flags, or `auto` to expand to every client detected on the machine, and one run writes a fragment per client. `--register` follows the selection for all of them: native CLI writers for Hermes, OpenClaw, Claude (`mcp add -s user`) and Codex (`mcp add`), and strict-JSON merges for Cursor, Gemini, Antigravity, OpenCode, Kilo and Zed that preserve unrelated keys, back up the file, read the entry back, and fall back to the printed fragment when the file is commented JSONC. `doctor --hosts` now reads nine host applications and ten config files plus the two harness CLI rows. `--register` still writes the single managed runtime entry in runtime/nix mode; provider keys never reach argv.
