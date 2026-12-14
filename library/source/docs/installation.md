@@ -51,6 +51,7 @@ Installation does not start a persistent service, replace existing repositories,
 | `-h` | Alias for `--help`. |
 | `--without-model` | Explicitly omit the local Needle engine/model (core MCP only) |
 | `--without-system-deps` | Skip tmux probing/installation and the RTK bootstrap. |
+| `--register` | Register hela-runtime with the harness CLI (hermes, openclaw) |
 | `--nix` | Alias for `--mode nix`. |
 <!-- hela:installer-flags:end -->
 
@@ -101,6 +102,8 @@ node setup.mjs --mode runtime --profile dev-workspace --client openclaw --non-in
 
 Merge one `hela-runtime` entry, not one server per cell; keep the generated fragment private because it can contain supplied provider keys.
 
+`--register` turns the merge into one opt-in step for these two clients. The installer asks the harness's own writer (`hermes mcp add …` with its prompts answered on stdin, `openclaw mcp set hela-runtime …`), copies the existing config to a `*.hela-<timestamp>.bak` file first, and then reads the entry back (`hermes mcp get` or `hermes config get`, `openclaw mcp show`). Do not use `hermes config set mcp_servers.<name> '<json>'` by hand: the live CLI stores the payload as a YAML string and cannot start the server from it. It reports `registered` only when the read-back names the managed launcher, `unverified` when the harness wrote but did not confirm, and fails the command when the harness rejects the entry. It registers the single runtime entry, so it requires `--mode runtime` or `--mode nix`; provider keys are not passed on the command line and stay in the harness environment or vault. Native Windows harness CLIs are `.cmd` shims with unsafe argument quoting, so `--register` skips there and prints the command to run instead. `doctor --hosts` asks the same CLIs and reports an advisory row; a missing registration is never treated as an unhealthy core installation.
+
 ## Docker: separate cells or runtime
 
 ```bash
@@ -139,7 +142,7 @@ node setup.mjs doctor --url http://127.0.0.1:8080/mcp --json
 
 The same transport flags work with `--mode nix` and `--mode docker-runtime`. HTTP listeners bind to loopback on the host. Docker publishes only `127.0.0.1:<port>`; `compose.json` includes the HTTP command and port mapping. Explicitly start it with Compose `up -d` if desired.
 
-HTTP fragments are supported for OpenCode, Kilo, Codex, and Cursor. Other client backends fail clearly rather than emit unverified HTTP syntax; use `--client skip` and configure their MCP URL manually. No listener is auto-started during installation. Doctor's private HTTP probe does not substitute for checking the running URL.
+HTTP fragments are supported for OpenCode, Kilo, Codex, Cursor, Hermes, and OpenClaw. Hermes takes a bare `url` entry (Streamable HTTP is its default); OpenClaw needs `url` plus `transport: "streamable-http"`, because a bare `url` there means SSE. Other client backends fail clearly rather than emit unverified HTTP syntax; use `--client skip` and configure their MCP URL manually. No listener is auto-started during installation. Doctor's private HTTP probe does not substitute for checking the running URL.
 
 ## Updates and automatic checks
 

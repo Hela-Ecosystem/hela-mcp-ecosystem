@@ -1,6 +1,20 @@
 # Source: CHANGELOG.md
 URL: https://hela.my.id/library/CHANGELOG.html
 
+## [1.14.0] - 2026-12-15
+
+No cell or runtime pin changes.
+
+### Added
+- HTTP fragments for Hermes Agent and OpenClaw. Hermes gets a bare `url` entry (Streamable HTTP is its default); OpenClaw gets `url` plus `transport: "streamable-http"` because a bare `url` there selects SSE. `--transport http --client hermes|openclaw` is accepted; the other unverified HTTP backends still fail clearly.
+- `--register` (Hermes and OpenClaw, `--mode runtime` or `--mode nix`): the installer asks the harness's own writer (`hermes mcp add …` with its prompts answered on stdin, `openclaw mcp set hela-runtime …`), copies the existing config to a 0600 `*.hela-<timestamp>.bak`, and verifies the entry by reading it back (`hermes mcp get` / `hermes config get`, `openclaw mcp show`). It reports `registered`, `unverified` (including when the harness saved the entry disabled after a failed probe), or fails the command when the harness rejects the entry. `hermes config set mcp_servers.<name> '<json>'` looked like the obvious writer but stores the payload as a YAML string; the live CLI then cannot start the server, so it is not used. No config is edited directly, no provider key reaches the command line, and the HTTP prompt is answered "no authentication" so no bearer token is invented from stdin. Native Windows harness CLIs are `.cmd` shims with unsafe argument quoting, so `--register` skips there and prints the command.
+- Live acceptance on 2026-12-15 replaced the documented-only claim: OpenClaw 2026.12.11 (Node 24) and Hermes Agent 0.19 with its MCP extra registered the managed launcher through their real CLIs, read it back, and completed an `initialize`/`tools/list` probe for both stdio and Streamable HTTP (`openclaw mcp doctor --probe`, `hermes mcp test`), against a fixture MCP server behind the installed launcher. The full HeLa runtime is not part of that fixture; it is exercised separately by doctor.
+- `doctor --hosts` gains advisory `harness:hermes` / `harness:openclaw` rows: it asks each CLI whether `hela-runtime` is registered and reports `WARN` (never a core failure) when the CLI is missing or does not confirm. The host doctor still does not parse either harness config itself.
+
+### Changed
+- `docs/installation.md`, `docs/integration.md`, `docs/reliability.md`, the troubleshooting entry, README, `llms.txt`, the site install prompts and the generated quickstarts describe registration, the read-back contract and the two HTTP shapes.
+- Tests: a new `test-register-client` suite covers stdio/HTTP payloads, backups, read-back, rejection, an unverified read-back, a missing CLI and native Windows; `test:install` now includes an end-to-end `--register` install against a fake harness CLI and asserts the HTTP fragment shapes.
+
 ## [1.13.0] - 2026-12-14
 
 No cell or runtime pin changes.
@@ -809,7 +823,7 @@ A modular, immortal cellular AI tooling ecosystem built on the Model Context Pro
 
 **Read all documentation on the website:** [Document library](https://hela.my.id/library.html) · [Navigasi Bahasa Indonesia](https://hela.my.id/id/library.html). Guides, release history, contribution rules, and verification reports are published in full, with search and source downloads. Documents retain their source language.
 
-Current source snapshot: **v1.13.0**, with runtime **1.5.3**. True first-call startup, fingerprinted discovery caches, canonical inventory tooling, profile-aware local capabilities, and managed snapshot updates are implemented; see [on-demand runtime](docs/on-demand-runtime.md) and [installation updates](docs/installation.md#updates-and-automatic-checks). Authenticated Zed/Codex ACP sessions, hardware integrations, and live vault conflict resolution remain separate; see [release notes](RELEASE_NOTES.md).
+Current source snapshot: **v1.14.0**, with runtime **1.5.3**. True first-call startup, fingerprinted discovery caches, canonical inventory tooling, profile-aware local capabilities, and managed snapshot updates are implemented; see [on-demand runtime](docs/on-demand-runtime.md) and [installation updates](docs/installation.md#updates-and-automatic-checks). Authenticated Zed/Codex ACP sessions, hardware integrations, and live vault conflict resolution remain separate; see [release notes](RELEASE_NOTES.md).
 
 ![Blotcat plugging MCP server cables into the central AI Hub](assets/blotcat-hero.jpg)
 
@@ -945,7 +959,7 @@ node setup.mjs --profile headless-server --client claude --non-interactive
 
 **Pinned Immutable Release Snapshot:**
 ```bash
-node setup.mjs --profile dev-workspace --client cursor --snapshot v1.13.0 --non-interactive
+node setup.mjs --profile dev-workspace --client cursor --snapshot v1.14.0 --non-interactive
 ```
 
 **Single-endpoint Runtime (one MCP connection for the selected profile):**
@@ -979,6 +993,7 @@ The installer writes private fragments inside its prefix, never directly into li
 - Codex: `[mcp_servers.*]` TOML, with a launcher or HTTP URL.
 - Hermes Agent: YAML `mcp_servers` for `$HERMES_HOME/config.yaml` (default `~/.hermes/config.yaml`).
 - OpenClaw: `mcp.servers` JSON for `$OPENCLAW_CONFIG_PATH` (default `~/.openclaw/openclaw.json`).
+- `--register` (Hermes and OpenClaw, runtime/nix modes) asks the harness CLI to write the single runtime entry, backs up the config, and verifies it by reading it back; provider keys never reach the command line.
 - Docker: functional `compose.json` for the built image, not speculative per-cell Dockerfiles or stdio port mappings.
 
 Hermes and OpenClaw spawn MCP servers themselves, so their fragment is only a registration candidate: merge it into the config the harness host reads, and keep the prefix and workspace on a volume that survives the session. `--client skip` installs without generating a client fragment. Client authentication and GUI acceptance remain separate.
@@ -1097,6 +1112,10 @@ The HeLa project respectfully recognizes **Henrietta Lacks** and the enduring sc
 URL: https://hela.my.id/library/RELEASE_NOTES.html
 
 # HeLa MCP Ecosystem Release Notes
+
+## v1.14.0 — Hermes/OpenClaw HTTP, opt-in registration, host checks
+
+Same cell and runtime pins as 1.13.0. `--client hermes` and `--client openclaw` now also emit HTTP fragments — a bare `url` for Hermes, `url` plus `transport: "streamable-http"` for OpenClaw, which otherwise assumes SSE. The new `--register` (runtime or nix mode) takes the merge step: it asks the harness CLI to write the single `hela-runtime` entry (`hermes mcp add`, `openclaw mcp set`), backs the config up to 0600, reads the entry back, and reports `registered`, `unverified`, or fails when the harness rejects it; provider keys never reach argv, a failed probe that leaves the entry disabled is reported rather than hidden, and native Windows skips with the command to run. Verified live against OpenClaw 2026.12.11 and Hermes Agent 0.19: both harnesses registered the launcher, read it back and completed an `initialize`/`tools/list` probe over stdio and Streamable HTTP. `doctor --hosts` asks the same CLIs and adds advisory `harness:hermes` / `harness:openclaw` rows so a missing registration is visible without making a healthy core install look broken.
 
 ## v1.13.0 — Hermes and OpenClaw clients, plus a persistence contract
 
@@ -2265,7 +2284,7 @@ URL: https://hela.my.id/library/docs/current-versions.html
 
 # Current versions and tool surfaces
 
-Generated from package metadata, inventory, and the schema catalog. Ecosystem **1.13.0**; runtime **1.5.3**.
+Generated from package metadata, inventory, and the schema catalog. Ecosystem **1.14.0**; runtime **1.5.3**.
 
 - **HeLa Mitosis** (`hela-mitosis`): server **3.2.0**, GPL-3.0-or-later, 24–29 canonical tools; [source](https://github.com/Hela-Ecosystem/chaining-mcp).
 - **HeLa Genome** (`hela-genome`): server **3.3.0**, GPL-3.0-or-later, 31 canonical tools; [source](https://github.com/Hela-Ecosystem/project-mcp).
@@ -2608,6 +2627,7 @@ Installation does not start a persistent service, replace existing repositories,
 | `-h` | Alias for `--help`. |
 | `--without-model` | Explicitly omit the local Needle engine/model (core MCP only) |
 | `--without-system-deps` | Skip tmux probing/installation and the RTK bootstrap. |
+| `--register` | Register hela-runtime with the harness CLI (hermes, openclaw) |
 | `--nix` | Alias for `--mode nix`. |
 <!-- hela:installer-flags:end -->
 
@@ -2658,6 +2678,8 @@ node setup.mjs --mode runtime --profile dev-workspace --client openclaw --non-in
 
 Merge one `hela-runtime` entry, not one server per cell; keep the generated fragment private because it can contain supplied provider keys.
 
+`--register` turns the merge into one opt-in step for these two clients. The installer asks the harness's own writer (`hermes mcp add …` with its prompts answered on stdin, `openclaw mcp set hela-runtime …`), copies the existing config to a `*.hela-<timestamp>.bak` file first, and then reads the entry back (`hermes mcp get` or `hermes config get`, `openclaw mcp show`). Do not use `hermes config set mcp_servers.<name> '<json>'` by hand: the live CLI stores the payload as a YAML string and cannot start the server from it. It reports `registered` only when the read-back names the managed launcher, `unverified` when the harness wrote but did not confirm, and fails the command when the harness rejects the entry. It registers the single runtime entry, so it requires `--mode runtime` or `--mode nix`; provider keys are not passed on the command line and stay in the harness environment or vault. Native Windows harness CLIs are `.cmd` shims with unsafe argument quoting, so `--register` skips there and prints the command to run instead. `doctor --hosts` asks the same CLIs and reports an advisory row; a missing registration is never treated as an unhealthy core installation.
+
 ## Docker: separate cells or runtime
 
 ```bash
@@ -2696,7 +2718,7 @@ node setup.mjs doctor --url http://127.0.0.1:8080/mcp --json
 
 The same transport flags work with `--mode nix` and `--mode docker-runtime`. HTTP listeners bind to loopback on the host. Docker publishes only `127.0.0.1:<port>`; `compose.json` includes the HTTP command and port mapping. Explicitly start it with Compose `up -d` if desired.
 
-HTTP fragments are supported for OpenCode, Kilo, Codex, and Cursor. Other client backends fail clearly rather than emit unverified HTTP syntax; use `--client skip` and configure their MCP URL manually. No listener is auto-started during installation. Doctor's private HTTP probe does not substitute for checking the running URL.
+HTTP fragments are supported for OpenCode, Kilo, Codex, Cursor, Hermes, and OpenClaw. Hermes takes a bare `url` entry (Streamable HTTP is its default); OpenClaw needs `url` plus `transport: "streamable-http"`, because a bare `url` there means SSE. Other client backends fail clearly rather than emit unverified HTTP syntax; use `--client skip` and configure their MCP URL manually. No listener is auto-started during installation. Doctor's private HTTP probe does not substitute for checking the running URL.
 
 ## Updates and automatic checks
 
@@ -2802,7 +2824,7 @@ Output may contain credentials supplied through environment variables or options
 - **Hermes Agent:** YAML under **`mcp_servers.<name>`** in `$HERMES_HOME/config.yaml` (default `~/.hermes/config.yaml`; profiles use their own home).
 - **OpenClaw:** JSON/JSON5 under **`mcp.servers.<name>`** in `$OPENCLAW_CONFIG_PATH` (default `~/.openclaw/openclaw.json`; `--profile`/`OPENCLAW_PROFILE` and `OPENCLAW_HOME` change it).
 
-Generate a private output file with `--out <path>` and review/merge it instead of replacing an existing client configuration blindly. Eight profiles and twelve generator backends, including Hermes, OpenClaw, Docker and skip, are checked by the CLI matrix. Browser previews use placeholder paths; the CLI is the installation/configuration source.
+Generate a private output file with `--out <path>` and review/merge it instead of replacing an existing client configuration blindly. Hermes Agent and OpenClaw can opt into `--register`, which delegates the write to their own CLI, backs up the config, and verifies the entry by reading it back. Eight profiles and twelve generator backends, including Hermes, OpenClaw, Docker and skip, are checked by the CLI matrix. Browser previews use placeholder paths; the CLI is the installation/configuration source.
 
 ## Single-endpoint runtime
 
@@ -3417,10 +3439,11 @@ and dark viewers alike.
 
 **Naming:** there are **5 client applications** and **6 config files** — Gemini keeps two
 (`~/.gemini/settings.json` and `~/.gemini/config/mcp_config.json`). Diagrams that say
-"configs" mean six; diagrams that name hosts show five. Hermes Agent and OpenClaw register
-servers in their own files (`$HERMES_HOME/config.yaml`, `$OPENCLAW_CONFIG_PATH`); the host
-doctor does not read those yet, so verify them with `hermes mcp test` and
-`openclaw mcp doctor --probe`.
+"configs" mean six; diagrams that name hosts show five. Hermes Agent and OpenClaw keep
+servers in their own config (`$HERMES_HOME/config.yaml`, `$OPENCLAW_CONFIG_PATH`), and the
+host doctor asks their CLIs (`hermes mcp get hela-runtime` or `hermes config get
+mcp_servers.hela-runtime`, `openclaw mcp show hela-runtime`) instead of parsing those files. A missing registration is an advisory WARN, never a core
+failure; `--register` and the merge instructions are the two supported fixes.
 
 ---
 
@@ -3825,7 +3848,7 @@ node <entrypoint-file>
    ```bash
    node setup.mjs --reconfigure --prefix /path/to/prefix --client cursor --non-interactive
    ```
-2. **Review and merge the printed private fragment into the correct client file**. Setup does not write these live files:
+2. **Review and merge the printed private fragment into the correct client file**. Setup does not write these live files. For Hermes Agent and OpenClaw, `--register` can do the merge through the harness CLI, with a backup and a read-back, instead of a manual edit:
    * **Cursor IDE**: `cat ~/.cursor/mcp.json`
    * **Claude Desktop**: `cat ~/.claude.json`
    * **Gemini / Antigravity**: `cat ~/.gemini/antigravity-cli/mcp_config.json`

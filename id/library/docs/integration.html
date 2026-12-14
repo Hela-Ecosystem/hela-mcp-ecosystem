@@ -13,13 +13,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../../style.css">
-  <link rel="stylesheet" href="../../../library.css?v=1.13.0&amp;rev=f4fb3976fbca">
+  <link rel="stylesheet" href="../../../library.css?v=1.14.0&amp;rev=f4fb3976fbca">
 </head>
 <body class="library-page" data-page-prefix="../../">
   <a href="#main-content" class="skip-link">Langsung ke isi</a>
   <div class="doc-shell">
     <aside class="doc-sidebar" aria-label="Bagian dokumentasi">
-      <div class="doc-brand"><a href="../../index.html" class="doc-brand-title">Ekosistem HeLa MCP</a><div class="doc-brand-meta">v1.13.0 · Runtime 1.5.3 · 10 SEL</div></div>
+      <div class="doc-brand"><a href="../../index.html" class="doc-brand-title">Ekosistem HeLa MCP</a><div class="doc-brand-meta">v1.14.0 · Runtime 1.5.3 · 10 SEL</div></div>
       <nav aria-label="Dokumentasi"><details class="doc-mobile-nav" open><summary>Jelajahi dokumentasi</summary><ol class="doc-nav" start="0"><li><a href="../../library.html" aria-current="page"><span class="doc-nav-num">00</span> <span>Pustaka dokumentasi</span></a></li></ol>
 <div class="doc-nav-section">MEMULAI</div><ol class="doc-nav" start="1"><li><a href="../../index.html"><span class="doc-nav-num">01</span> <span>Ikhtisar</span></a></li>
 <li><a href="../../index.html#installation"><span class="doc-nav-num">02</span> <span>Instalasi</span></a></li>
@@ -61,7 +61,7 @@
 <li><strong>Hermes Agent:</strong> YAML under <strong><code>mcp_servers.&lt;name&gt;</code></strong> in <code>$HERMES_HOME/config.yaml</code> (default <code>~/.hermes/config.yaml</code>; profiles use their own home).</li>
 <li><strong>OpenClaw:</strong> JSON/JSON5 under <strong><code>mcp.servers.&lt;name&gt;</code></strong> in <code>$OPENCLAW_CONFIG_PATH</code> (default <code>~/.openclaw/openclaw.json</code>; <code>--profile</code>/<code>OPENCLAW_PROFILE</code> and <code>OPENCLAW_HOME</code> change it).</li>
 </ul>
-<p>Generate a private output file with <code>--out &lt;path&gt;</code> and review/merge it instead of replacing an existing client configuration blindly. Eight profiles and twelve generator backends, including Hermes, OpenClaw, Docker and skip, are checked by the CLI matrix. Browser previews use placeholder paths; the CLI is the installation/configuration source.</p>
+<p>Generate a private output file with <code>--out &lt;path&gt;</code> and review/merge it instead of replacing an existing client configuration blindly. Hermes Agent and OpenClaw can opt into <code>--register</code>, which delegates the write to their own CLI, backs up the config, and verifies the entry by reading it back. Eight profiles and twelve generator backends, including Hermes, OpenClaw, Docker and skip, are checked by the CLI matrix. Browser previews use placeholder paths; the CLI is the installation/configuration source.</p>
 <h2 id="single-endpoint-runtime">Single-endpoint runtime</h2>
 <p>Keep the selected profile and add the serve-mode flag:</p>
 <div class="code-dossier library-code"><button class="copy-btn library-copy" type="button">Salin kode</button><pre><code class="language-bash">node setup.mjs --profile dev-workspace --client opencode --runtime --non-interactive
@@ -99,9 +99,9 @@ npm run docs:check
     </div>
   </div>
   <div class="cmd-backdrop" id="cmdPalette" role="dialog" aria-label="Cari dokumentasi dan alat" aria-modal="true"><div class="cmd-modal"><div class="cmd-input-row"><label class="visually-hidden" for="cmdInput">Cari dokumentasi dan alat</label><input class="cmd-input" id="cmdInput" placeholder="Cari dokumentasi dan alat" type="search"><button class="btn cmd-close" type="button">Tutup</button></div><div class="cmd-results" id="cmdResults"></div></div></div>
-  <script src="../../../release-data.js?v=1.13.0"></script>
-  <script src="../../../library-data.js?v=1.13.0&amp;rev=d39dca100dcd"></script>
-  <script src="../../../library.js?v=1.13.0&amp;rev=e4e7b2f0ebad"></script>
-  <script src="../../../app.js?v=1.13.0&amp;rev=c91d040f5c1c"></script>
+  <script src="../../../release-data.js?v=1.14.0"></script>
+  <script src="../../../library-data.js?v=1.14.0&amp;rev=d28e1e784fd6"></script>
+  <script src="../../../library.js?v=1.14.0&amp;rev=e4e7b2f0ebad"></script>
+  <script src="../../../app.js?v=1.14.0&amp;rev=4c794578deeb"></script>
 </body>
 </html>

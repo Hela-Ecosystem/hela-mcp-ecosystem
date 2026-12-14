@@ -13,13 +13,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../../style.css">
-  <link rel="stylesheet" href="../../../library.css?v=1.13.0&amp;rev=f4fb3976fbca">
+  <link rel="stylesheet" href="../../../library.css?v=1.14.0&amp;rev=f4fb3976fbca">
 </head>
 <body class="library-page" data-page-prefix="../../">
   <a href="#main-content" class="skip-link">Langsung ke isi</a>
   <div class="doc-shell">
     <aside class="doc-sidebar" aria-label="Bagian dokumentasi">
-      <div class="doc-brand"><a href="../../index.html" class="doc-brand-title">Ekosistem HeLa MCP</a><div class="doc-brand-meta">v1.13.0 · Runtime 1.5.3 · 10 SEL</div></div>
+      <div class="doc-brand"><a href="../../index.html" class="doc-brand-title">Ekosistem HeLa MCP</a><div class="doc-brand-meta">v1.14.0 · Runtime 1.5.3 · 10 SEL</div></div>
       <nav aria-label="Dokumentasi"><details class="doc-mobile-nav" open><summary>Jelajahi dokumentasi</summary><ol class="doc-nav" start="0"><li><a href="../../library.html" aria-current="page"><span class="doc-nav-num">00</span> <span>Pustaka dokumentasi</span></a></li></ol>
 <div class="doc-nav-section">MEMULAI</div><ol class="doc-nav" start="1"><li><a href="../../index.html"><span class="doc-nav-num">01</span> <span>Ikhtisar</span></a></li>
 <li><a href="../../index.html#installation"><span class="doc-nav-num">02</span> <span>Instalasi</span></a></li>
@@ -155,6 +155,10 @@
 <td>Skip tmux probing/installation and the RTK bootstrap.</td>
 </tr>
 <tr>
+<td><code>--register</code></td>
+<td>Register hela-runtime with the harness CLI (hermes, openclaw)</td>
+</tr>
+<tr>
 <td><code>--nix</code></td>
 <td>Alias for <code>--mode nix</code>.</td>
 </tr>
@@ -192,6 +196,7 @@ node setup.mjs --mode runtime --profile dev-workspace --client openclaw --non-in
 </code></pre>
 </div>
 <p>Merge one <code>hela-runtime</code> entry, not one server per cell; keep the generated fragment private because it can contain supplied provider keys.</p>
+<p><code>--register</code> turns the merge into one opt-in step for these two clients. The installer asks the harness's own writer (<code>hermes mcp add …</code> with its prompts answered on stdin, <code>openclaw mcp set hela-runtime …</code>), copies the existing config to a <code>*.hela-&lt;timestamp&gt;.bak</code> file first, and then reads the entry back (<code>hermes mcp get</code> or <code>hermes config get</code>, <code>openclaw mcp show</code>). Do not use <code>hermes config set mcp_servers.&lt;name&gt; '&lt;json&gt;'</code> by hand: the live CLI stores the payload as a YAML string and cannot start the server from it. It reports <code>registered</code> only when the read-back names the managed launcher, <code>unverified</code> when the harness wrote but did not confirm, and fails the command when the harness rejects the entry. It registers the single runtime entry, so it requires <code>--mode runtime</code> or <code>--mode nix</code>; provider keys are not passed on the command line and stay in the harness environment or vault. Native Windows harness CLIs are <code>.cmd</code> shims with unsafe argument quoting, so <code>--register</code> skips there and prints the command to run instead. <code>doctor --hosts</code> asks the same CLIs and reports an advisory row; a missing registration is never treated as an unhealthy core installation.</p>
 <h2 id="docker-separate-cells-or-runtime">Docker: separate cells or runtime</h2>
 <div class="code-dossier library-code"><button class="copy-btn library-copy" type="button">Salin kode</button><pre><code class="language-bash">node setup.mjs --mode docker --profile dev-workspace --client cursor --non-interactive
 node setup.mjs doctor --mode docker --profile dev-workspace
@@ -218,7 +223,7 @@ node setup.mjs doctor --url http://127.0.0.1:8080/mcp --json
 </code></pre>
 </div>
 <p>The same transport flags work with <code>--mode nix</code> and <code>--mode docker-runtime</code>. HTTP listeners bind to loopback on the host. Docker publishes only <code>127.0.0.1:&lt;port&gt;</code>; <code>compose.json</code> includes the HTTP command and port mapping. Explicitly start it with Compose <code>up -d</code> if desired.</p>
-<p>HTTP fragments are supported for OpenCode, Kilo, Codex, and Cursor. Other client backends fail clearly rather than emit unverified HTTP syntax; use <code>--client skip</code> and configure their MCP URL manually. No listener is auto-started during installation. Doctor's private HTTP probe does not substitute for checking the running URL.</p>
+<p>HTTP fragments are supported for OpenCode, Kilo, Codex, Cursor, Hermes, and OpenClaw. Hermes takes a bare <code>url</code> entry (Streamable HTTP is its default); OpenClaw needs <code>url</code> plus <code>transport: &quot;streamable-http&quot;</code>, because a bare <code>url</code> there means SSE. Other client backends fail clearly rather than emit unverified HTTP syntax; use <code>--client skip</code> and configure their MCP URL manually. No listener is auto-started during installation. Doctor's private HTTP probe does not substitute for checking the running URL.</p>
 <h2 id="updates-and-automatic-checks">Updates and automatic checks</h2>
 <p>Managed installations use the immutable <code>latest-stable</code> snapshot as their update contract. The controller compares exact cell revisions and declared package versions before changing anything; it does not follow moving cell branches and it never edits live client configuration.</p>
 <p>Check an installation without changing it:</p>
@@ -263,9 +268,9 @@ node setup.mjs mode --prefix /path/to/existing/prefix --mode docker-runtime --cl
     </div>
   </div>
   <div class="cmd-backdrop" id="cmdPalette" role="dialog" aria-label="Cari dokumentasi dan alat" aria-modal="true"><div class="cmd-modal"><div class="cmd-input-row"><label class="visually-hidden" for="cmdInput">Cari dokumentasi dan alat</label><input class="cmd-input" id="cmdInput" placeholder="Cari dokumentasi dan alat" type="search"><button class="btn cmd-close" type="button">Tutup</button></div><div class="cmd-results" id="cmdResults"></div></div></div>
-  <script src="../../../release-data.js?v=1.13.0"></script>
-  <script src="../../../library-data.js?v=1.13.0&amp;rev=d39dca100dcd"></script>
-  <script src="../../../library.js?v=1.13.0&amp;rev=e4e7b2f0ebad"></script>
-  <script src="../../../app.js?v=1.13.0&amp;rev=c91d040f5c1c"></script>
+  <script src="../../../release-data.js?v=1.14.0"></script>
+  <script src="../../../library-data.js?v=1.14.0&amp;rev=d28e1e784fd6"></script>
+  <script src="../../../library.js?v=1.14.0&amp;rev=e4e7b2f0ebad"></script>
+  <script src="../../../app.js?v=1.14.0&amp;rev=4c794578deeb"></script>
 </body>
 </html>

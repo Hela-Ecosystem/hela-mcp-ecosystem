@@ -1,4 +1,4 @@
-# HeLa MCP Ecosystem v1.13.0
+# HeLa MCP Ecosystem v1.14.0
 
 > A reproducible, 10-server MCP (Model Context Protocol) distribution suite for AI
 > agents: dual-backbone orchestration (Mitosis reasoning + Genome memory graphs),
@@ -8,6 +8,7 @@
 - Source: https://github.com/Hela-Ecosystem/hela-mcp-ecosystem
 - Install: clone the repository, then run `node setup.mjs` on Linux/macOS, `./setup.ps1` in Windows PowerShell, or `setup.cmd` in Windows Command Prompt. `setup.sh` remains a Unix compatibility shim.
 - Client formats: `--client` accepts `cursor`, `claude`, `gemini`, `antigravity`, `opencode`, `kilo`, `zed`, `codex`, `hermes`, `openclaw`, `docker`, `skip`. Hermes Agent reads YAML `mcp_servers` in `$HERMES_HOME/config.yaml`; OpenClaw reads `mcp.servers` in `$OPENCLAW_CONFIG_PATH` (default `~/.openclaw/openclaw.json`). The installer writes a private fragment and never a live client config; it prints the persistent target, the host-side `mcp add` form and a durability line for the prefix and workspace.
+- Registration: Hermes Agent and OpenClaw can be registered with `--register` (runtime or nix mode), which delegates to `hermes mcp add` / `openclaw mcp set`, backs up the config and verifies the entry with `hermes mcp get` or `hermes config get` / `openclaw mcp show`; otherwise merge the fragment.
 - Agent quickstart: https://hela.my.id/agents.md (fetch it with `curl -fsS https://hela.my.id/agents.md`; Indonesian: https://hela.my.id/id/agents.md)
 - Agent Install Prompt: "Please autonomously install the HeLa Cellular MCP Ecosystem through one profile-aware hela-runtime MCP endpoint: first show the quick profile comparison at https://hela.my.id/profiles.html and the detailed explanations at https://hela.my.id/library/docs/profiles.html; ask the user which profile fits their work (minimal, dev-workspace, headless-server, research, web-devops, android-testing, 3d-modeling, or all); wait for confirmation, use `minimal` if they do not choose, then clone https://github.com/Hela-Ecosystem/hela-mcp-ecosystem.git, run the platform entrypoint (`node setup.mjs`, `./setup.ps1`, or `setup.cmd`) with `--profile <confirmed_profile> --client <detected_client> --mode runtime --non-interactive`, verify with the matching `doctor` command, merge the generated client fragment into the config the active harness host reads (keeping the install prefix and workspace on a volume that survives the session), and let the installer create the profile-aware HeLa persona only when the workspace has no existing persona entrypoint. Preserve existing persona files, then read the runtime resource `hela://profile/context` or request the `hela-profile-bootstrap` MCP prompt. Do not deploy individual hela-* servers."
 - Persona lineage: Frea and Mema are Azzar's personal AI assistant personas. HeLa is a distributable synthesis of their documented operating principles; it does not distribute their private files, memories, biography, credentials, paths, or identifiers.
@@ -24,7 +25,7 @@
 - [Privacy](https://hela.my.id/privacy.html): what the site collects (nothing), third parties, local-first software.
 - [Terms](https://hela.my.id/terms.html): MIT suite with per-cell licences (six GPL-3.0-or-later), as-is warranty, operator responsibility.
 
-## Server roster (v1.13.0 source snapshot)
+## Server roster (v1.14.0 source snapshot)
 
 - HeLa Mitosis (orchestrator / agent runtime, 24–29 tools depending on enabled features)
 - HeLa Genome (state & memory knowledge graph, 31 tools)
@@ -43,7 +44,7 @@ starts only an invoked cell. Caches separate profile/root/namespace, revision,
 build, declared environment and feature configuration. inventory.json remains
 canonical; tool-catalog.json and profile-count docs are generated artifacts.
 
-Verification: the v1.13.0 catalog contains up to 300 canonical cell tools across the 10 servers listed above (feature-dependent Mitosis tools included). Each profile exposes the tools of its own cells plus the runtime's `hela.*` tools; per-profile counts are in docs/generated-profile-counts.md in the source repository. Native Nix package builds and client configuration checks remain separate from authenticated GUI and hardware checks.
+Verification: the v1.14.0 catalog contains up to 300 canonical cell tools across the 10 servers listed above (feature-dependent Mitosis tools included). Each profile exposes the tools of its own cells plus the runtime's `hela.*` tools; per-profile counts are in docs/generated-profile-counts.md in the source repository. Native Nix package builds and client configuration checks remain separate from authenticated GUI and hardware checks.
 
 ## Notes for AI consumers
 
@@ -59,7 +60,7 @@ Verification: the v1.13.0 catalog contains up to 300 canonical cell tools across
 - [Document library](https://hela.my.id/library.html)
 - [Full documentation text](https://hela.my.id/llms-full.txt)
 
-- [[1.13.0] - 2026-12-14](https://hela.my.id/library/CHANGELOG.html): CHANGELOG.md
+- [[1.14.0] - 2026-12-15](https://hela.my.id/library/CHANGELOG.html): CHANGELOG.md
 - [Contributing to the HeLa MCP Ecosystem](https://hela.my.id/library/CONTRIBUTING.html): CONTRIBUTING.md
 - [MIT License](https://hela.my.id/library/LICENSE.html): LICENSE
 - [HeLa MCP Ecosystem](https://hela.my.id/library/README.html): README.md

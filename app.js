@@ -73,6 +73,7 @@ ${profileChoices}
    On native Windows use .\\setup.ps1 (PowerShell) or setup.cmd (Command Prompt) with the same flags.
    Then run doctor through the same entrypoint.
    Safely merge the generated ${client} configuration fragment into my active ${client} MCP settings.
+   If the client is Hermes Agent or OpenClaw, ${client === "hermes" || client === "openclaw" ? "re-run setup with --register so the harness CLI writes and verifies the entry" : "keep the install prefix and workspace on a volume that survives the session"}.
    Do not deploy or configure each hela-* cell as a separate client server.
 
 4. Synchronize Companion Skills:

@@ -13,13 +13,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../style.css">
-  <link rel="stylesheet" href="../../library.css?v=1.13.0&amp;rev=f4fb3976fbca">
+  <link rel="stylesheet" href="../../library.css?v=1.14.0&amp;rev=f4fb3976fbca">
 </head>
 <body class="library-page" data-page-prefix="../../">
   <a href="#main-content" class="skip-link">Skip to main content</a>
   <div class="doc-shell">
     <aside class="doc-sidebar" aria-label="Documentation sections">
-      <div class="doc-brand"><a href="../../index.html" class="doc-brand-title">HeLa MCP Ecosystem</a><div class="doc-brand-meta">v1.13.0 · Runtime 1.5.3 · 10 CELLS</div></div>
+      <div class="doc-brand"><a href="../../index.html" class="doc-brand-title">HeLa MCP Ecosystem</a><div class="doc-brand-meta">v1.14.0 · Runtime 1.5.3 · 10 CELLS</div></div>
       <nav aria-label="Documentation"><details class="doc-mobile-nav" open><summary>Browse documentation</summary><ol class="doc-nav" start="0"><li><a href="../../library.html" aria-current="page"><span class="doc-nav-num">00</span> <span>Document library</span></a></li></ol>
 <div class="doc-nav-section">GETTING STARTED</div><ol class="doc-nav" start="1"><li><a href="../../index.html"><span class="doc-nav-num">01</span> <span>Overview</span></a></li>
 <li><a href="../../index.html#installation"><span class="doc-nav-num">02</span> <span>Installation</span></a></li>
@@ -111,10 +111,10 @@ and dark viewers alike.</p>
 </table></div>
 <p><strong>Naming:</strong> there are <strong>5 client applications</strong> and <strong>6 config files</strong> — Gemini keeps two
 (<code>~/.gemini/settings.json</code> and <code>~/.gemini/config/mcp_config.json</code>). Diagrams that say
-&quot;configs&quot; mean six; diagrams that name hosts show five. Hermes Agent and OpenClaw register
-servers in their own files (<code>$HERMES_HOME/config.yaml</code>, <code>$OPENCLAW_CONFIG_PATH</code>); the host
-doctor does not read those yet, so verify them with <code>hermes mcp test</code> and
-<code>openclaw mcp doctor --probe</code>.</p>
+&quot;configs&quot; mean six; diagrams that name hosts show five. Hermes Agent and OpenClaw keep
+servers in their own config (<code>$HERMES_HOME/config.yaml</code>, <code>$OPENCLAW_CONFIG_PATH</code>), and the
+host doctor asks their CLIs (<code>hermes mcp get hela-runtime</code> or <code>hermes config get mcp_servers.hela-runtime</code>, <code>openclaw mcp show hela-runtime</code>) instead of parsing those files. A missing registration is an advisory WARN, never a core
+failure; <code>--register</code> and the merge instructions are the two supported fixes.</p>
 <hr>
 <h2 id="1-layer-map">1. Layer map</h2>
 <p><img src="../../assets/diagrams/01-layer-map.svg" alt="Layer map" loading="lazy"></p>
@@ -437,9 +437,9 @@ shape they encoded is the one this document describes.</p>
     </div>
   </div>
   <div class="cmd-backdrop" id="cmdPalette" role="dialog" aria-label="Search documentation and tools" aria-modal="true"><div class="cmd-modal"><div class="cmd-input-row"><label class="visually-hidden" for="cmdInput">Search documentation and tools</label><input class="cmd-input" id="cmdInput" placeholder="Search documentation and tools" type="search"><button class="btn cmd-close" type="button">Close</button></div><div class="cmd-results" id="cmdResults"></div></div></div>
-  <script src="../../release-data.js?v=1.13.0"></script>
-  <script src="../../library-data.js?v=1.13.0&amp;rev=d39dca100dcd"></script>
-  <script src="../../library.js?v=1.13.0&amp;rev=e4e7b2f0ebad"></script>
-  <script src="../../app.js?v=1.13.0&amp;rev=c91d040f5c1c"></script>
+  <script src="../../release-data.js?v=1.14.0"></script>
+  <script src="../../library-data.js?v=1.14.0&amp;rev=d28e1e784fd6"></script>
+  <script src="../../library.js?v=1.14.0&amp;rev=e4e7b2f0ebad"></script>
+  <script src="../../app.js?v=1.14.0&amp;rev=4c794578deeb"></script>
 </body>
 </html>
