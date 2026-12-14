@@ -186,7 +186,7 @@ node setup.mjs --snapshot v1.5.1 --profile dev-workspace --non-interactive
 ## 3. Getting Further Support
 
 * **Run Integration Tests**: `npm test` discovers the installed cells; use `-- --profile <id>` for a selected subset. Tool counts depend on enabled features.
-* **Run Matrix Tests**: `npm run test:matrix` verifies 80 profile/client configuration combinations, not GUI authentication or hardware operations.
+* **Run Matrix Tests**: `npm run test:matrix` verifies 96 profile/client configuration combinations, not GUI authentication or hardware operations.
 * **File an Issue**: Open an issue at [`Hela-Ecosystem/hela-mcp-ecosystem/issues`](https://github.com/Hela-Ecosystem/hela-mcp-ecosystem/issues) with reviewed/redacted output from `node setup.mjs doctor --json` and the failed check. Do not attach private configs or environments.
 
 ---

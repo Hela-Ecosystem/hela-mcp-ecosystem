@@ -9,6 +9,7 @@ No cell or runtime pin changes.
 
 ### Changed
 - The client matrix derives its client list from `scripts/installation.mjs` instead of a copy, so it now covers 12 clients × 8 profiles (96 combinations). The mode-switch acceptance fixture, browser configurator, generated quickstarts, README and troubleshooting targets include both harnesses.
+- The numbers that drift with a catalog or client change are now derived by `generate-docs` instead of typed: the default cell tool count (295) and the profile × client matrix (96) in README, CONTRIBUTING, the beginner guide, troubleshooting, the runtime page and the docs site (hero badges, meta descriptions, configurator leads, showcase). `docs:check` fails, naming the file, when one of those sentences stops matching.
 
 ## [1.12.0] - 2026-12-12
 

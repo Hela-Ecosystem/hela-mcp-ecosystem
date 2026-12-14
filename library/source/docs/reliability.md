@@ -53,7 +53,10 @@ and dark viewers alike.
 
 **Naming:** there are **5 client applications** and **6 config files** — Gemini keeps two
 (`~/.gemini/settings.json` and `~/.gemini/config/mcp_config.json`). Diagrams that say
-"configs" mean six; diagrams that name hosts show five.
+"configs" mean six; diagrams that name hosts show five. Hermes Agent and OpenClaw register
+servers in their own files (`$HERMES_HOME/config.yaml`, `$OPENCLAW_CONFIG_PATH`); the host
+doctor does not read those yet, so verify them with `hermes mcp test` and
+`openclaw mcp doctor --probe`.
 
 ---
 

@@ -175,7 +175,7 @@
 node setup.mjs doctor --mode individual --profile dev-workspace
 </code></pre>
 </div>
-<p>Merge the generated private fragment into the client file after review. Native client entries start an installed launcher, which selects the correct executable, workspace, and persistent data directory. Unrelated client/provider settings are preserved because the installer never overwrites them.</p>
+<p>Merge the generated private fragment into the client file after review. Native client entries start an installed launcher, which selects the correct executable, workspace, and persistent data directory. Hermes and OpenClaw also need the fragment in their own persistent config; see <a href="#installing-from-an-agent-harness-hermes-openclaw">installing from an agent harness</a>. Unrelated client/provider settings are preserved because the installer never overwrites them.</p>
 <h2 id="single-stdio-runtime">Single stdio runtime</h2>
 <div class="code-dossier library-code"><button class="copy-btn library-copy" type="button">Copy code</button><pre><code class="language-bash">node setup.mjs --mode runtime --profile dev-workspace --client codex --non-interactive
 node setup.mjs doctor --mode runtime --profile dev-workspace
@@ -264,8 +264,8 @@ node setup.mjs mode --prefix /path/to/existing/prefix --mode docker-runtime --cl
   </div>
   <div class="cmd-backdrop" id="cmdPalette" role="dialog" aria-label="Search documentation and tools" aria-modal="true"><div class="cmd-modal"><div class="cmd-input-row"><label class="visually-hidden" for="cmdInput">Search documentation and tools</label><input class="cmd-input" id="cmdInput" placeholder="Search documentation and tools" type="search"><button class="btn cmd-close" type="button">Close</button></div><div class="cmd-results" id="cmdResults"></div></div></div>
   <script src="../../release-data.js?v=1.13.0"></script>
-  <script src="../../library-data.js?v=1.13.0&amp;rev=79070e72d6e8"></script>
+  <script src="../../library-data.js?v=1.13.0&amp;rev=d39dca100dcd"></script>
   <script src="../../library.js?v=1.13.0&amp;rev=e4e7b2f0ebad"></script>
-  <script src="../../app.js?v=1.13.0&amp;rev=79116985b244"></script>
+  <script src="../../app.js?v=1.13.0&amp;rev=c91d040f5c1c"></script>
 </body>
 </html>

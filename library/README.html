@@ -187,7 +187,7 @@
    # macOS/Linux: node setup.mjs ... (setup.sh remains a compatibility shim)
    node setup.mjs --profile &lt;confirmed_profile&gt; --client &lt;detected_client&gt; --mode runtime --non-interactive
    node setup.mjs doctor --profile &lt;confirmed_profile&gt; --mode runtime
-   Safely merge generated client configuration into my active MCP configuration file.
+   Safely merge generated client configuration into my active MCP configuration file, and keep the install prefix and workspace on a volume that survives the session.
    Do not deploy or configure each hela-* cell as a separate client server.
 
 4. Synchronize Companion Skills:
@@ -353,7 +353,7 @@ npm run doctor
 # or
 node setup.mjs doctor
 
-# Run 80-combination client configuration checks (not GUI integration)
+# Run 96-combination client configuration checks (not GUI integration)
 npm run test:matrix
 npm run build:all -- --profile &lt;confirmed_profile&gt;
 npm run test:all -- --profile &lt;confirmed_profile&gt;
@@ -420,8 +420,8 @@ node setup.mjs update apply --confirm --prefix &lt;installation&gt;
   </div>
   <div class="cmd-backdrop" id="cmdPalette" role="dialog" aria-label="Search documentation and tools" aria-modal="true"><div class="cmd-modal"><div class="cmd-input-row"><label class="visually-hidden" for="cmdInput">Search documentation and tools</label><input class="cmd-input" id="cmdInput" placeholder="Search documentation and tools" type="search"><button class="btn cmd-close" type="button">Close</button></div><div class="cmd-results" id="cmdResults"></div></div></div>
   <script src="../release-data.js?v=1.13.0"></script>
-  <script src="../library-data.js?v=1.13.0&amp;rev=79070e72d6e8"></script>
+  <script src="../library-data.js?v=1.13.0&amp;rev=d39dca100dcd"></script>
   <script src="../library.js?v=1.13.0&amp;rev=e4e7b2f0ebad"></script>
-  <script src="../app.js?v=1.13.0&amp;rev=79116985b244"></script>
+  <script src="../app.js?v=1.13.0&amp;rev=c91d040f5c1c"></script>
 </body>
 </html>

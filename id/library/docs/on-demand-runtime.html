@@ -59,7 +59,7 @@ npm run test:profiles -- --profile dev-workspace
 <ul>
 <li><strong>32/32</strong> runtime regressions pass on x86_64 Linux and native ARM, covering timeout recovery, lazy startup, 24 concurrent first calls, cache invalidation, profile/root/namespace switching, legacy/corrupt caches, explicit bootstrap, and shutdown. <strong>41 fixture PIDs</strong> per run were verified reaped.</li>
 <li>All eight profiles pass <strong>16/16</strong> namespace-off/on discovery/schema/routing checks. Discovery starts zero cells; only the safe Genome/Nucleus probes start those cells. Cold discovery, cold first-call, and warm-call durations are recorded in JSON output without asserting machine-independent latency limits.</li>
-<li>The <strong>80</strong> client-configuration combinations, four probe regressions, and four canonical inventory regressions pass. Default standalone integration now excludes the multiplexing runtime from collision comparisons.</li>
+<li>The <strong>96</strong> client-configuration combinations, four probe regressions, and four canonical inventory regressions pass. Default standalone integration now excludes the multiplexing runtime from collision comparisons.</li>
 <li>Eight additional runtime discovery checks cover all four Mitosis feature combinations in both namespace modes, without invoking model tools or starting cells. Doctor reports READY with cold catalog parity for all eight profiles.</li>
 <li>Reproducible Nix packages use Node 22.23.4 and pinned/fixed-output inputs on both Linux architectures. Runtime versions derive from package metadata.</li>
 </ul>
@@ -82,8 +82,8 @@ npm run test:profiles -- --profile dev-workspace
   </div>
   <div class="cmd-backdrop" id="cmdPalette" role="dialog" aria-label="Cari dokumentasi dan alat" aria-modal="true"><div class="cmd-modal"><div class="cmd-input-row"><label class="visually-hidden" for="cmdInput">Cari dokumentasi dan alat</label><input class="cmd-input" id="cmdInput" placeholder="Cari dokumentasi dan alat" type="search"><button class="btn cmd-close" type="button">Tutup</button></div><div class="cmd-results" id="cmdResults"></div></div></div>
   <script src="../../../release-data.js?v=1.13.0"></script>
-  <script src="../../../library-data.js?v=1.13.0&amp;rev=79070e72d6e8"></script>
+  <script src="../../../library-data.js?v=1.13.0&amp;rev=d39dca100dcd"></script>
   <script src="../../../library.js?v=1.13.0&amp;rev=e4e7b2f0ebad"></script>
-  <script src="../../../app.js?v=1.13.0&amp;rev=79116985b244"></script>
+  <script src="../../../app.js?v=1.13.0&amp;rev=c91d040f5c1c"></script>
 </body>
 </html>

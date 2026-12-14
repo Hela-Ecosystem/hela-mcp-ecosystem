@@ -45,6 +45,7 @@
 <h3 id="changed">Changed</h3>
 <ul>
 <li>The client matrix derives its client list from <code>scripts/installation.mjs</code> instead of a copy, so it now covers 12 clients × 8 profiles (96 combinations). The mode-switch acceptance fixture, browser configurator, generated quickstarts, README and troubleshooting targets include both harnesses.</li>
+<li>The numbers that drift with a catalog or client change are now derived by <code>generate-docs</code> instead of typed: the default cell tool count (295) and the profile × client matrix (96) in README, CONTRIBUTING, the beginner guide, troubleshooting, the runtime page and the docs site (hero badges, meta descriptions, configurator leads, showcase). <code>docs:check</code> fails, naming the file, when one of those sentences stops matching.</li>
 </ul>
 <h2 id="1120---2026-12-12">[1.12.0] - 2026-12-12</h2>
 <p>No cell or runtime pin changes.</p>
@@ -669,8 +670,8 @@
   </div>
   <div class="cmd-backdrop" id="cmdPalette" role="dialog" aria-label="Cari dokumentasi dan alat" aria-modal="true"><div class="cmd-modal"><div class="cmd-input-row"><label class="visually-hidden" for="cmdInput">Cari dokumentasi dan alat</label><input class="cmd-input" id="cmdInput" placeholder="Cari dokumentasi dan alat" type="search"><button class="btn cmd-close" type="button">Tutup</button></div><div class="cmd-results" id="cmdResults"></div></div></div>
   <script src="../../release-data.js?v=1.13.0"></script>
-  <script src="../../library-data.js?v=1.13.0&amp;rev=79070e72d6e8"></script>
+  <script src="../../library-data.js?v=1.13.0&amp;rev=d39dca100dcd"></script>
   <script src="../../library.js?v=1.13.0&amp;rev=e4e7b2f0ebad"></script>
-  <script src="../../app.js?v=1.13.0&amp;rev=79116985b244"></script>
+  <script src="../../app.js?v=1.13.0&amp;rev=c91d040f5c1c"></script>
 </body>
 </html>

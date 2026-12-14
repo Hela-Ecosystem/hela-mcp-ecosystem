@@ -111,7 +111,10 @@ and dark viewers alike.</p>
 </table></div>
 <p><strong>Naming:</strong> there are <strong>5 client applications</strong> and <strong>6 config files</strong> — Gemini keeps two
 (<code>~/.gemini/settings.json</code> and <code>~/.gemini/config/mcp_config.json</code>). Diagrams that say
-&quot;configs&quot; mean six; diagrams that name hosts show five.</p>
+&quot;configs&quot; mean six; diagrams that name hosts show five. Hermes Agent and OpenClaw register
+servers in their own files (<code>$HERMES_HOME/config.yaml</code>, <code>$OPENCLAW_CONFIG_PATH</code>); the host
+doctor does not read those yet, so verify them with <code>hermes mcp test</code> and
+<code>openclaw mcp doctor --probe</code>.</p>
 <hr>
 <h2 id="1-layer-map">1. Layer map</h2>
 <p><img src="../../assets/diagrams/01-layer-map.svg" alt="Layer map" loading="lazy"></p>
@@ -435,8 +438,8 @@ shape they encoded is the one this document describes.</p>
   </div>
   <div class="cmd-backdrop" id="cmdPalette" role="dialog" aria-label="Search documentation and tools" aria-modal="true"><div class="cmd-modal"><div class="cmd-input-row"><label class="visually-hidden" for="cmdInput">Search documentation and tools</label><input class="cmd-input" id="cmdInput" placeholder="Search documentation and tools" type="search"><button class="btn cmd-close" type="button">Close</button></div><div class="cmd-results" id="cmdResults"></div></div></div>
   <script src="../../release-data.js?v=1.13.0"></script>
-  <script src="../../library-data.js?v=1.13.0&amp;rev=79070e72d6e8"></script>
+  <script src="../../library-data.js?v=1.13.0&amp;rev=d39dca100dcd"></script>
   <script src="../../library.js?v=1.13.0&amp;rev=e4e7b2f0ebad"></script>
-  <script src="../../app.js?v=1.13.0&amp;rev=79116985b244"></script>
+  <script src="../../app.js?v=1.13.0&amp;rev=c91d040f5c1c"></script>
 </body>
 </html>

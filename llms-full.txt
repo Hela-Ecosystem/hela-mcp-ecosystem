@@ -12,6 +12,7 @@ No cell or runtime pin changes.
 
 ### Changed
 - The client matrix derives its client list from `scripts/installation.mjs` instead of a copy, so it now covers 12 clients × 8 profiles (96 combinations). The mode-switch acceptance fixture, browser configurator, generated quickstarts, README and troubleshooting targets include both harnesses.
+- The numbers that drift with a catalog or client change are now derived by `generate-docs` instead of typed: the default cell tool count (295) and the profile × client matrix (96) in README, CONTRIBUTING, the beginner guide, troubleshooting, the runtime page and the docs site (hero badges, meta descriptions, configurator leads, showcase). `docs:check` fails, naming the file, when one of those sentences stops matching.
 
 ## [1.12.0] - 2026-12-12
 
@@ -657,7 +658,7 @@ Before submitting changes, ensure all test suites pass locally:
 # 1. Run diagnostic health checks
 npm run doctor
 
-# 2. Run 80-combination client configuration checks
+# 2. Run 96-combination client configuration checks
 npm run test:matrix
 
 # 3. Run standalone MCP integration (tool counts depend on features)
@@ -898,7 +899,7 @@ Please autonomously install and configure the HeLa Cellular MCP Ecosystem throug
    # macOS/Linux: node setup.mjs ... (setup.sh remains a compatibility shim)
    node setup.mjs --profile <confirmed_profile> --client <detected_client> --mode runtime --non-interactive
    node setup.mjs doctor --profile <confirmed_profile> --mode runtime
-   Safely merge generated client configuration into my active MCP configuration file.
+   Safely merge generated client configuration into my active MCP configuration file, and keep the install prefix and workspace on a volume that survives the session.
    Do not deploy or configure each hela-* cell as a separate client server.
 
 4. Synchronize Companion Skills:
@@ -1029,7 +1030,7 @@ npm run doctor
 # or
 node setup.mjs doctor
 
-# Run 80-combination client configuration checks (not GUI integration)
+# Run 96-combination client configuration checks (not GUI integration)
 npm run test:matrix
 npm run build:all -- --profile <confirmed_profile>
 npm run test:all -- --profile <confirmed_profile>
@@ -1929,7 +1930,7 @@ The ecosystem configuration generator (`scripts/generate-config.mjs`) reads:
 1. **`config/inventory.json`**: Authoritative component catalog, entrypoints, Git repositories, and alias mappings.
 2. **`config/profiles.json`**: Curated stacks tailored to specific agent personas and hardware targets.
 
-The installer matches the selected profile against the inventory and chosen snapshot, then renders client syntax: `mcpServers` JSON, OpenCode/Kilo `mcp`, Zed `context_servers`, or Codex `[mcp_servers.*]` TOML. Runtime installation also refreshes selected-profile schema catalogs. All eight profiles are supported; lappy's full ten-cell roster and servy's eight-cell roster are installation choices, not code forks.
+The installer matches the selected profile against the inventory and chosen snapshot, then renders client syntax: `mcpServers` JSON, OpenCode/Kilo `mcp`, Zed `context_servers`, Codex `[mcp_servers.*]` TOML, Hermes `mcp_servers` YAML, or OpenClaw `mcp.servers` JSON. Runtime installation also refreshes selected-profile schema catalogs. All eight profiles are supported; lappy's full ten-cell roster and servy's eight-cell roster are installation choices, not code forks.
 
 
 ---
@@ -2001,7 +2002,7 @@ node setup.mjs doctor --mode runtime --profile dev-workspace
 npm run test:matrix
 ```
 
-Doctor checks selected paths, versions, revisions, and actual isolated MCP replies. Runtime checking also verifies catalog parity and zero discovery startups. The configuration matrix checks 80 profile/client combinations; it does not log in to GUI agents or exercise hardware.
+Doctor checks selected paths, versions, revisions, and actual isolated MCP replies. Runtime checking also verifies catalog parity and zero discovery startups. The configuration matrix checks 96 profile/client combinations; it does not log in to GUI agents or exercise hardware.
 
 For an explicit prefix, use `node setup.mjs doctor --prefix /path/to/prefix`. For Docker or Nix defaults, select the same `--mode` and profile as installation. `doctor --url http://127.0.0.1:8080/mcp` checks a running HTTP endpoint; it does not inspect remote source revisions.
 
@@ -2629,7 +2630,7 @@ node setup.mjs --mode individual --profile dev-workspace --client opencode --non
 node setup.mjs doctor --mode individual --profile dev-workspace
 ```
 
-Merge the generated private fragment into the client file after review. Native client entries start an installed launcher, which selects the correct executable, workspace, and persistent data directory. Unrelated client/provider settings are preserved because the installer never overwrites them.
+Merge the generated private fragment into the client file after review. Native client entries start an installed launcher, which selects the correct executable, workspace, and persistent data directory. Hermes and OpenClaw also need the fragment in their own persistent config; see [installing from an agent harness](#installing-from-an-agent-harness-hermes-openclaw). Unrelated client/provider settings are preserved because the installer never overwrites them.
 
 ## Single stdio runtime
 
@@ -3011,7 +3012,7 @@ Doctor validates selected paths/builds, real isolated MCP handshakes, package/in
 
 - **32/32** runtime regressions pass on x86_64 Linux and native ARM, covering timeout recovery, lazy startup, 24 concurrent first calls, cache invalidation, profile/root/namespace switching, legacy/corrupt caches, explicit bootstrap, and shutdown. **41 fixture PIDs** per run were verified reaped.
 - All eight profiles pass **16/16** namespace-off/on discovery/schema/routing checks. Discovery starts zero cells; only the safe Genome/Nucleus probes start those cells. Cold discovery, cold first-call, and warm-call durations are recorded in JSON output without asserting machine-independent latency limits.
-- The **80** client-configuration combinations, four probe regressions, and four canonical inventory regressions pass. Default standalone integration now excludes the multiplexing runtime from collision comparisons.
+- The **96** client-configuration combinations, four probe regressions, and four canonical inventory regressions pass. Default standalone integration now excludes the multiplexing runtime from collision comparisons.
 - Eight additional runtime discovery checks cover all four Mitosis feature combinations in both namespace modes, without invoking model tools or starting cells. Doctor reports READY with cold catalog parity for all eight profiles.
 - Reproducible Nix packages use Node 22.23.4 and pinned/fixed-output inputs on both Linux architectures. Runtime versions derive from package metadata.
 
@@ -3416,7 +3417,10 @@ and dark viewers alike.
 
 **Naming:** there are **5 client applications** and **6 config files** — Gemini keeps two
 (`~/.gemini/settings.json` and `~/.gemini/config/mcp_config.json`). Diagrams that say
-"configs" mean six; diagrams that name hosts show five.
+"configs" mean six; diagrams that name hosts show five. Hermes Agent and OpenClaw register
+servers in their own files (`$HERMES_HOME/config.yaml`, `$OPENCLAW_CONFIG_PATH`); the host
+doctor does not read those yet, so verify them with `hermes mcp test` and
+`openclaw mcp doctor --probe`.
 
 ---
 
@@ -3908,7 +3912,7 @@ node setup.mjs --snapshot v1.5.1 --profile dev-workspace --non-interactive
 ## 3. Getting Further Support
 
 * **Run Integration Tests**: `npm test` discovers the installed cells; use `-- --profile <id>` for a selected subset. Tool counts depend on enabled features.
-* **Run Matrix Tests**: `npm run test:matrix` verifies 80 profile/client configuration combinations, not GUI authentication or hardware operations.
+* **Run Matrix Tests**: `npm run test:matrix` verifies 96 profile/client configuration combinations, not GUI authentication or hardware operations.
 * **File an Issue**: Open an issue at [`Hela-Ecosystem/hela-mcp-ecosystem/issues`](https://github.com/Hela-Ecosystem/hela-mcp-ecosystem/issues) with reviewed/redacted output from `node setup.mjs doctor --json` and the failed check. Do not attach private configs or environments.
 
 ---
