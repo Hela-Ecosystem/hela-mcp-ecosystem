@@ -1,3 +1,11 @@
+## [1.15.1] - 2026-12-15
+
+No cell or runtime pin changes.
+
+### Fixed
+- `config/inventory.json` still declared ecosystem version `1.9.0`, which leaked into the standalone Docker fallback tag (`hela-ecosystem:<profile>-1.9.0`). It now matches `package.json` (`1.15.1`), and `check-release-consistency` fails when the two disagree, listing `config/inventory.json version` beside the other release surfaces.
+- Published the GitHub tags and releases that were missing for `v1.11.33`, `v1.12.0`, `v1.13.0`, `v1.14.0` and `v1.15.0`, so the Releases page matches the repository version again.
+
 ## [1.15.0] - 2026-12-15
 
 No cell or runtime pin changes.
