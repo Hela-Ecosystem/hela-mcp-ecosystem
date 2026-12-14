@@ -100,6 +100,7 @@ test('the planned files agree on the version the way check-release-consistency e
   const root = scratch(t);
   const plan = planPin({ root, pins: [{ cell: 'hela-genome', commit: NEW }], bump: 'minor', now });
   assert.equal(json(plan, 'package.json').version, plan.version);
+  assert.equal(json(plan, 'config/inventory.json').version, plan.version, 'the inventory ecosystem version moves with the package');
   assert.equal(json(plan, 'config/snapshots/latest-stable.json').snapshot_version, plan.version);
   assert.ok(plan.files.has(`config/snapshots/v${plan.version}.json`));
   assert.equal(/^## \[([\d.]+)\]/m.exec(plan.files.get('CHANGELOG.md'))[1], plan.version);

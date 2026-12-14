@@ -127,6 +127,7 @@ export function planPin({ root = defaultRoot, pins, bump = 'patch', note = '', n
   snapshot.verified_profiles = [];
   snapshot.verified_clients = [];
   pkg.version = version;
+  inventory.version = version;
   lock.version = version;
   if (lock.packages?.['']) lock.packages[''].version = version;
 
