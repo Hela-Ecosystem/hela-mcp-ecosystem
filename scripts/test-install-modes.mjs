@@ -57,15 +57,20 @@ try {
     const report = await checkInstallation(prefix);
     if (report.status !== 'READY') throw new Error(JSON.stringify({ profile: profile.id, mode, ...report }));
     let configurations = 0, clientConnections = 0, persistence = false;
-    for (const client of ['cursor', 'claude', 'gemini', 'antigravity', 'opencode', 'kilo', 'zed', 'codex']) {
+    for (const client of ['cursor', 'claude', 'gemini', 'antigravity', 'opencode', 'kilo', 'zed', 'codex', 'hermes', 'openclaw']) {
       const text = run(process.execPath, [path.join(root, 'scripts/generate-config.mjs'), profile.id, '--client', client,
         '--root', ecosystemRoot, '--mode', mode, '--prefix', prefix, '--stdout']);
       const count = mode === 'individual' || mode === 'docker' ? profile.servers.length : 1;
       if (client === 'codex') {
         if ((text.match(/^\[mcp_servers\.[^.\]]+\]/gm) ?? []).length !== count) throw new Error('Codex server count mismatch');
+      } else if (client === 'hermes') {
+        if ((text.match(/^  [a-z0-9-]+:$/gm) ?? []).length !== count) throw new Error('Hermes server count mismatch');
+        if (!text.includes('mcp_servers:')) throw new Error('Hermes YAML root missing');
+        if (mode.startsWith('docker') ? !text.includes(docker.imageId) : !text.includes('launch.mjs')) throw new Error('Hermes entry bypasses the verified backend');
       } else {
-        const json = JSON.parse(text), entries = json.mcp ?? json.mcpServers ?? json.context_servers;
-        if (Object.keys(entries).length !== count) throw new Error('Client server count mismatch');
+        const json = JSON.parse(text);
+        const entries = client === 'openclaw' ? json.mcp?.servers : json.mcp ?? json.mcpServers ?? json.context_servers;
+        if (!entries || Object.keys(entries).length !== count) throw new Error('Client server count mismatch');
         for (const [id, server] of Object.entries(entries)) {
           const args = Array.isArray(server.command) ? server.command : [server.command, ...server.args];
           if (mode.startsWith('docker')) {

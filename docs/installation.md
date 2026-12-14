@@ -86,6 +86,21 @@ node setup.mjs doctor --mode runtime --profile dev-workspace
 
 The selected-profile catalog is generated from fresh probes. Runtime verification checks exact cold catalog parity and zero cell startup, including its HTTP transport. The first actual cell call starts only its target.
 
+## Installing from an agent harness (Hermes, OpenClaw)
+
+`--client hermes` and `--client openclaw` emit the format each harness reads: YAML `mcp_servers` for `$HERMES_HOME/config.yaml` (default `~/.hermes/config.yaml`, `%LOCALAPPDATA%\hermes` on native Windows) and JSON `mcp.servers` for `$OPENCLAW_CONFIG_PATH` (default `~/.openclaw/openclaw.json`; `OPENCLAW_HOME`, `OPENCLAW_PROFILE`/`--profile` move it). Both are stdio-only in this release; HTTP fragments stay rejected until a real harness connection is verified. Like every other client, the installer writes only a private fragment and never edits the live harness file.
+
+Both harnesses spawn MCP servers themselves, so a registration survives only if it lands in the config the harness host reads and if the install it points at survives the session. The installer prints the fragment path, the persistent target, the host-side `hermes mcp add` / `openclaw mcp add` form, and this durability contract. Installs run inside a disposable harness sandbox must use `--prefix` and `--workspace` on a volume that outlives the session, or be repeated from the host; a discarded sandbox takes the prefix, the workspace, and any unmerged fragment with it.
+
+Scope traps make a registration look persistent when it is not: OpenClaw's composer "This session" scope saves the server disabled globally with a session-only override, and `/debug set` is memory-only; use the host CLI or the Gateway config instead, and restart or reload after editing. `hermes mcp add` probes the server and, on a non-TTY agent terminal, answers its own tool prompt with "Cancelled." and saves nothing — register from the harness host shell or edit `config.yaml`, then reload MCP. Hermes profiles (`-p`/`HERMES_HOME`) and an OpenClaw profile keep separate config files, and a Dockerized harness needs its state volume mounted.
+
+```bash
+node setup.mjs --mode runtime --profile dev-workspace --client hermes --non-interactive
+node setup.mjs --mode runtime --profile dev-workspace --client openclaw --non-interactive
+```
+
+Merge one `hela-runtime` entry, not one server per cell; keep the generated fragment private because it can contain supplied provider keys.
+
 ## Docker: separate cells or runtime
 
 ```bash

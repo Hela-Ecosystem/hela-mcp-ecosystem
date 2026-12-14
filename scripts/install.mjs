@@ -12,7 +12,7 @@ import { provisionRtk } from './provision-rtk.mjs';
 import { scaffoldPersonaIfMissing } from './scaffold-persona.mjs';
 import { cellNpmEnvironment, npmMajor, unreviewedInstallScripts } from './install-scripts.mjs';
 import { modes, clients, parseOptions, installationPlan, readInstallation, run, runNpm, atomicJson, isolatedBuildEnvironment,
-  artifactDigest, composeConfiguration, modeFamily, profileCapabilities } from './installation.mjs';
+  artifactDigest, composeConfiguration, modeFamily, profileCapabilities, clientConfigTarget } from './installation.mjs';
 
 const sourceRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const help = `Usage: node setup.mjs [doctor|mode|update] [OPTIONS]
@@ -207,9 +207,36 @@ async function installDocker(options, plan) {
   } finally { fs.rmSync(context, { recursive: true, force: true }); }
 }
 
+const FRAGMENT_EXTENSIONS = { codex: 'toml', hermes: 'yaml', openclaw: 'json' };
+
+/**
+ * Name the file the harness actually reads and the trap that makes a registration look
+ * persistent while it is not. The installer still never writes the live client config.
+ */
+function logRegistration(client, manifest) {
+  const target = clientConfigTarget(client);
+  if (!target) return;
+  log(`Persistent target: ${target.path} (${target.keyPath}.hela-runtime)`);
+  if (['runtime', 'nix', 'docker-runtime'].includes(manifest.mode)) {
+    const node = manifest.node || process.execPath;
+    const launcher = path.join(manifest.ecosystemRoot, 'scripts', 'launch.mjs');
+    const command = client === 'hermes'
+      ? ['hermes', 'mcp', 'add', 'hela-runtime', '--command', node, '--args', launcher, 'hela-runtime']
+      : ['openclaw', 'mcp', 'add', 'hela-runtime', '--command', node, '--arg', launcher, '--arg', 'hela-runtime'];
+    log(`Register on the harness host: ${command.map(value => /[\s"]/u.test(value) ? JSON.stringify(value) : value).join(' ')}`);
+  } else {
+    log(`Register the profile's cells from this fragment on the harness host; this installer never writes ${target.path}.`);
+  }
+  log(`Session scope: ${target.note}`);
+}
+
+function logDurability(prefix, workspace) {
+  log(`Durability: ${prefix} and ${workspace} must outlive the client session; a discarded agent sandbox takes the installation and any unmerged fragment with it.`);
+}
+
 async function generateFragment(options, manifest) {
   if (options.client === 'skip') return;
-  const suffix = options.client === 'codex' ? 'toml' : 'json';
+  const suffix = FRAGMENT_EXTENSIONS[options.client] ?? 'json';
   const out = path.resolve(options.out || path.join(options.prefix, `client-${options.client}-${Date.now()}.${suffix}`));
   if (fs.existsSync(out)) throw new Error('Refusing to overwrite an existing configuration fragment');
   fs.mkdirSync(path.dirname(out), { recursive: true, mode: 0o700 });
@@ -219,6 +246,8 @@ async function generateFragment(options, manifest) {
   run(process.execPath, args, { stdio: ['ignore', 'inherit', 'inherit'] });
   fs.chmodSync(out, 0o600);
   log(`Client fragment: ${out}. Review and merge it; live client files were not changed.`);
+  logRegistration(options.client, manifest);
+  logDurability(manifest.prefix, manifest.workspace);
 }
 
 async function switchMode(options) {

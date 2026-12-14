@@ -7,7 +7,7 @@ import { loadInventory, selectProfile } from './inventory.mjs';
 import { npmCommand, npmShell } from './install-scripts.mjs';
 
 export const modes = ['individual', 'runtime', 'docker', 'docker-runtime', 'nix'];
-export const clients = ['cursor', 'claude', 'gemini', 'antigravity', 'opencode', 'kilo', 'zed', 'codex', 'docker', 'skip'];
+export const clients = ['cursor', 'claude', 'gemini', 'antigravity', 'opencode', 'kilo', 'zed', 'codex', 'hermes', 'openclaw', 'docker', 'skip'];
 
 export function modeNeedsRuntime(mode) { return mode !== 'individual'; }
 export function modeFamily(mode) { return mode.startsWith('docker') ? 'docker' : mode === 'nix' ? 'nix' : 'host'; }
@@ -31,6 +31,36 @@ export function run(command, args, options = {}) {
 
 export function runNpm(args, options = {}) {
   return run(npmCommand, args, { shell: npmShell, ...options });
+}
+
+/**
+ * Agent harnesses that spawn MCP servers themselves keep their registration in their own
+ * persistent config, and each has a scope that looks persistent to an agent but is not.
+ * The installer never writes those files; it names the file and the trap instead.
+ */
+export function clientConfigTarget(client, env = process.env, platform = process.platform) {
+  if (client === 'hermes') {
+    const base = env.HERMES_HOME || (platform === 'win32'
+      ? path.join(env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'hermes')
+      : path.join(os.homedir(), '.hermes'));
+    return {
+      format: 'yaml',
+      keyPath: 'mcp_servers',
+      path: path.join(base, 'config.yaml'),
+      note: 'Hermes reads mcp_servers from this file per profile; `hermes mcp add` prints "Cancelled." and saves nothing on a non-TTY agent terminal, so register from the harness host or edit this file, and mount $HERMES_HOME when Hermes runs in Docker.',
+    };
+  }
+  if (client === 'openclaw') {
+    const home = env.OPENCLAW_HOME || os.homedir();
+    const profile = env.OPENCLAW_PROFILE ? `-${env.OPENCLAW_PROFILE}` : '';
+    return {
+      format: 'json',
+      keyPath: 'mcp.servers',
+      path: env.OPENCLAW_CONFIG_PATH || path.join(home, `.openclaw${profile}`, 'openclaw.json'),
+      note: 'OpenClaw keeps mcp.servers here; its composer "This session" scope saves the server disabled globally with a session-only override, /debug set is memory-only, and the Gateway (not the sandbox) must be able to launch this server.',
+    };
+  }
+  return null;
 }
 
 export function atomicJson(file, value) {

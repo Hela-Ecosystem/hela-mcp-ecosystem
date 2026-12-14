@@ -26,6 +26,12 @@ function renderConfig(profileKey, clientKey) {
   if (clientKey === "codex") {
     return `# Generated Codex / ChatGPT MCP Server Configuration\n\n[mcp_servers.hela-runtime]\ncommand = "node"\nargs = [${JSON.stringify(runtimePath)}]\n\n[mcp_servers.hela-runtime.env]\nHELA_PROFILE = ${JSON.stringify(selectedProfile)}\nHELA_ECOSYSTEM_ROOT = ${JSON.stringify(runtimeEnv.HELA_ECOSYSTEM_ROOT)}\n`;
   }
+  if (clientKey === "hermes") {
+    return `# Generated Hermes Agent configuration: merge this block into $HERMES_HOME/config.yaml.\nmcp_servers:\n  hela-runtime:\n    command: "node"\n    args: [${JSON.stringify(runtimePath)}]\n    env:\n      HELA_PROFILE: ${JSON.stringify(selectedProfile)}\n      HELA_ECOSYSTEM_ROOT: ${JSON.stringify(runtimeEnv.HELA_ECOSYSTEM_ROOT)}\n`;
+  }
+  if (clientKey === "openclaw") {
+    return JSON.stringify({ mcp: { servers: { "hela-runtime": { command: "node", args: [runtimePath], env: runtimeEnv } } } }, null, 2);
+  }
   if (clientKey === "docker") {
     return JSON.stringify({ services: { "hela-runtime": {
       image: "hela-ecosystem:" + selectedProfile + "-" + globalThis.HELA_DOCS_DATA.release.ecosystem,

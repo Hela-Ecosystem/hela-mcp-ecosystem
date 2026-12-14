@@ -1,5 +1,9 @@
 # HeLa MCP Ecosystem Release Notes
 
+## v1.13.0 — Hermes and OpenClaw clients, plus a persistence contract
+
+Same cell and runtime pins as 1.12.0. `--client hermes` and `--client openclaw` now emit the format each harness reads — YAML `mcp_servers` for `$HERMES_HOME/config.yaml`, JSON `mcp.servers` for `$OPENCLAW_CONFIG_PATH`/`~/.openclaw/openclaw.json` — stdio-only, with example files. Because both harnesses spawn MCP servers themselves, setup also prints the persistent target, the host-side `hermes mcp add` / `openclaw mcp add` form, and a durability line: an install and its unmerged fragment die with a discarded sandbox, so keep the prefix and workspace on a volume that outlives the session. It names the traps too — OpenClaw's "This session" composer scope and memory-only `/debug set`, Hermes' non-TTY `mcp add` cancelling itself — and still never writes a live client config. The client matrix now derives its list from the installer: 96 profile × client combinations.
+
 ## v1.12.0 — Nucleus profiles install RTK during setup
 
 Same cell and runtime pins as 1.11.33. A Nucleus profile now provisions RTK while the installer still owns the checkout, so a `READY` installation no longer hands the agent a persona that says "prefix commands with rtk" before the binary exists. The installer imports the pinned cell's own `build/rtk.js`, so the version, checksums and managed directory stay owned by `terminal-mcp`; the outcome lands in the manifest as `rtk`, `doctor` prints the row and names drift, `HELA_RTK_INSTALL=1` runs it under CI, `--without-system-deps` skips it, and a failed download degrades to unoptimised commands instead of failing the install.

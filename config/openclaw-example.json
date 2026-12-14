@@ -1,0 +1,16 @@
+{
+  "mcp": {
+    "servers": {
+      "hela-runtime": {
+        "command": "node",
+        "args": [
+          "/absolute/path/to/MCPservers/hela-runtime/dist/index.js"
+        ],
+        "env": {
+          "HELA_PROFILE": "dev-workspace",
+          "HELA_ECOSYSTEM_ROOT": "/absolute/path/to/MCPservers/hela-mcp-ecosystem"
+        }
+      }
+    }
+  }
+}

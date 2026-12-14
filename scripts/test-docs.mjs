@@ -140,12 +140,17 @@ test('index install prompts require profile confirmation and link the profile ca
   }
 });
 
-for (const profile of data.profiles) for (const client of ['cursor', 'claude', 'gemini', 'antigravity', 'opencode', 'kilo', 'zed', 'codex', 'docker']) {
+for (const profile of data.profiles) for (const client of ['cursor', 'claude', 'gemini', 'antigravity', 'opencode', 'kilo', 'zed', 'codex', 'hermes', 'openclaw', 'docker']) {
   test(`browser configuration: ${profile.id}/${client}`, () => {
     const output = vm.runInContext(`renderConfig(${JSON.stringify(profile.id)},${JSON.stringify(client)})`, context);
     if (client === 'codex') {
       assert.ok(!output.includes('[mcpServers.'));
       assert.equal((output.match(/^\[mcp_servers\./gm) ?? []).length, 2);
+    } else if (client === 'hermes') {
+      assert.match(output, /^mcp_servers:$/m);
+      assert.equal((output.match(/^  hela-runtime:$/m) ?? []).length, 1);
+    } else if (client === 'openclaw') {
+      assert.deepEqual(Object.keys(JSON.parse(output).mcp.servers), ['hela-runtime']);
     } else {
       const parsed = JSON.parse(output);
       const servers = parsed.mcpServers ?? parsed.context_servers ?? parsed.mcp ?? parsed.services;

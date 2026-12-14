@@ -33,8 +33,10 @@ Output may contain credentials supplied through environment variables or options
 - **OpenCode / Kilo:** `mcp` JSON. Local entries have `type: "local"` and a command array.
 - **Zed:** `context_servers` JSON in `~/.config/zed/settings.json`. Preserve unrelated settings and shared server definitions.
 - **Codex:** TOML under **`[mcp_servers.<name>]`**, not `[mcpServers.<name>]`, in `~/.codex/config.toml`.
+- **Hermes Agent:** YAML under **`mcp_servers.<name>`** in `$HERMES_HOME/config.yaml` (default `~/.hermes/config.yaml`; profiles use their own home).
+- **OpenClaw:** JSON/JSON5 under **`mcp.servers.<name>`** in `$OPENCLAW_CONFIG_PATH` (default `~/.openclaw/openclaw.json`; `--profile`/`OPENCLAW_PROFILE` and `OPENCLAW_HOME` change it).
 
-Generate a private output file with `--out <path>` and review/merge it instead of replacing an existing client configuration blindly. Eight profiles and ten generator backends, including Docker and skip, are checked by the CLI matrix. Browser previews use placeholder paths; the CLI is the installation/configuration source.
+Generate a private output file with `--out <path>` and review/merge it instead of replacing an existing client configuration blindly. Eight profiles and twelve generator backends, including Hermes, OpenClaw, Docker and skip, are checked by the CLI matrix. Browser previews use placeholder paths; the CLI is the installation/configuration source.
 
 ## Single-endpoint runtime
 

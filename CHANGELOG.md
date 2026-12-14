@@ -1,3 +1,15 @@
+## [1.13.0] - 2026-12-14
+
+No cell or runtime pin changes.
+
+### Added
+- Hermes Agent (`--client hermes`) and OpenClaw (`--client openclaw`) are first-class clients. The fragment uses the format each harness reads: YAML `mcp_servers` for `$HERMES_HOME/config.yaml` (default `~/.hermes/config.yaml`, `%LOCALAPPDATA%\hermes` on native Windows) and JSON `mcp.servers` for `$OPENCLAW_CONFIG_PATH` (default `~/.openclaw/openclaw.json`, moved by `OPENCLAW_HOME`/`OPENCLAW_PROFILE`). Both are stdio-only: HTTP fragments still fail rather than emit unverified syntax. `config/hermes-example.yaml` and `config/openclaw-example.json` document the shapes.
+- The installer reports what a harness install needs to survive a cleared session: the fragment path, the persistent target and key path, the host-side `hermes mcp add` / `openclaw mcp add` form, and a durability line naming the prefix and workspace. It still never writes a live client config.
+- `docs/installation.md` documents the session-scope traps that make a registration look durable when it is not: OpenClaw's composer "This session" scope (server saved disabled globally with a session-only override) and memory-only `/debug set`, Hermes' non-TTY `mcp add` answering its own prompt with "Cancelled." and saving nothing, per-profile config homes, and Dockerized harnesses mounted without their state volume.
+
+### Changed
+- The client matrix derives its client list from `scripts/installation.mjs` instead of a copy, so it now covers 12 clients × 8 profiles (96 combinations). The mode-switch acceptance fixture, browser configurator, generated quickstarts, README and troubleshooting targets include both harnesses.
+
 ## [1.12.0] - 2026-12-12
 
 No cell or runtime pin changes.

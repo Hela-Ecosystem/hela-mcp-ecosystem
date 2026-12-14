@@ -4,7 +4,7 @@
  * Emits target MCP client configurations for a chosen profile + backend.
  *
  * Usage:
- *   node scripts/generate-config.mjs <profileId> --backend <cursor|claude|opencode|zed|docker|print> [--root <path>] [--out <file>]
+ *   node scripts/generate-config.mjs <profileId> --backend <cursor|claude|gemini|antigravity|opencode|kilo|zed|codex|hermes|openclaw|docker|print|skip> [--root <path>] [--out <file>]
  *
  * Resolves every profile server against inventory.json and renders the config
  * with absolute paths derived from --root (defaults to the ecosystem root).
@@ -240,6 +240,48 @@ function renderNode(servers, root, keyName = 'mcpServers', options) {
   return JSON.stringify({ [keyName]: serversObj }, null, 2);
 }
 
+function serverName(server) {
+  return server.id.replace('-mcp-server', '').replace('-mcp', '');
+}
+
+function serverEntry(server, root, options) {
+  const env = buildServerEnv(server, root, options);
+  return {
+    command: launchCommand(server, options),
+    args: entryArgs(server, root, options),
+    ...(Object.keys(env).length ? { env } : {}),
+  };
+}
+
+function yamlScalar(value) {
+  return JSON.stringify(String(value));
+}
+
+/**
+ * Hermes Agent reads `mcp_servers` from $HERMES_HOME/config.yaml. A JSON-quoted scalar is a
+ * valid double-quoted YAML scalar, so paths with spaces or backslashes need no YAML escaping.
+ */
+function renderHermes(servers, root, options) {
+  const lines = ['# Generated Hermes Agent configuration: merge this block into $HERMES_HOME/config.yaml.', 'mcp_servers:'];
+  for (const s of servers) {
+    const entry = serverEntry(s, root, options);
+    lines.push(`  ${serverName(s)}:`, `    command: ${yamlScalar(entry.command)}`,
+      `    args: [${entry.args.map(yamlScalar).join(', ')}]`);
+    if (entry.env) {
+      lines.push('    env:');
+      for (const [key, value] of Object.entries(entry.env)) lines.push(`      ${key}: ${yamlScalar(value)}`);
+    }
+  }
+  return lines.join('\n');
+}
+
+/** OpenClaw reads `mcp.servers` from its JSON5 config; plain JSON is valid JSON5. */
+function renderOpenclaw(servers, root, options) {
+  const registered = {};
+  for (const s of servers) registered[serverName(s)] = serverEntry(s, root, options);
+  return JSON.stringify({ mcp: { servers: registered } }, null, 2);
+}
+
 function renderCodexToml(servers, root, options) {
   const sections = ['# Generated Codex / ChatGPT MCP Server Configuration'];
   for (const s of servers) {
@@ -290,7 +332,7 @@ function main() {
   const args = parseArgs(process.argv.slice(2));
   if (!args.profile) args.profile = process.env.HELA_PROFILE || 'minimal';
   if (!args.profile || !args.backend) {
-    console.error('Usage: node scripts/generate-config.mjs <profileId> --backend <cursor|claude|gemini|antigravity|opencode|kilo|zed|codex|docker|print|skip> [--root <path>] [--out <file>]');
+    console.error('Usage: node scripts/generate-config.mjs <profileId> --backend <cursor|claude|gemini|antigravity|opencode|kilo|zed|codex|hermes|openclaw|docker|print|skip> [--root <path>] [--out <file>]');
     process.exit(1);
   }
 
@@ -341,6 +383,12 @@ function main() {
     case 'codex':
       out = renderCodexToml(servers, root, args) + '\n';
       break;
+    case 'hermes':
+      out = renderHermes(servers, root, args) + '\n';
+      break;
+    case 'openclaw':
+      out = renderOpenclaw(servers, root, args) + '\n';
+      break;
     case 'docker':
       out = renderDocker(servers, args) + '\n';
       break;
@@ -351,7 +399,7 @@ function main() {
       out = 'Config generation skipped.\n';
       break;
     default:
-      console.error(`Unknown backend "${args.backend}". Use cursor|claude|gemini|antigravity|opencode|kilo|zed|codex|docker|print|skip.`);
+      console.error(`Unknown backend "${args.backend}". Use cursor|claude|gemini|antigravity|opencode|kilo|zed|codex|hermes|openclaw|docker|print|skip.`);
       process.exit(1);
   }
 

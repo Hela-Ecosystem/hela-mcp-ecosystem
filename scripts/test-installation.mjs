@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { test, after } from 'node:test';
-import { parseOptions, installationPlan, readInstallation, modes, run, profileCapabilities } from './installation.mjs';
+import { parseOptions, installationPlan, readInstallation, modes, run, profileCapabilities, clientConfigTarget } from './installation.mjs';
 import { checkInstallation, checkContainerInstallation, missingFromRuntimeCatalog } from './doctor-installation.mjs';
 import { probeMcp } from './mcp-probe.mjs';
 import { downloadVerified } from './provision-needle.mjs';
@@ -385,6 +385,51 @@ test('clean all-cell individual install, nested package, private fragment and re
   const report = await checkInstallation(prefix);
   assert.equal(report.status, 'DEGRADED');
   assert.match(report.servers.find(s => s.id === 'hela-membrane').error, /build differs/);
+});
+
+test('harness clients name their persistent config and session-scope trap', () => {
+  assert.equal(parseOptions(['--client', 'hermes', '--mode', 'runtime'], root).client, 'hermes');
+  assert.equal(parseOptions(['--client', 'openclaw', '--mode', 'runtime'], root).client, 'openclaw');
+  const hermes = clientConfigTarget('hermes', { HERMES_HOME: path.join(scratch, 'hermes-home') }, 'linux');
+  assert.equal(hermes.path, path.join(scratch, 'hermes-home', 'config.yaml'));
+  assert.equal(hermes.format, 'yaml');
+  assert.equal(hermes.keyPath, 'mcp_servers');
+  assert.match(hermes.note, /Cancelled|non-TTY/u);
+  assert.equal(clientConfigTarget('hermes', {}, 'linux').path, path.join(os.homedir(), '.hermes', 'config.yaml'));
+  const openclaw = clientConfigTarget('openclaw', { OPENCLAW_CONFIG_PATH: path.join(scratch, 'openclaw.json') }, 'linux');
+  assert.equal(openclaw.path, path.join(scratch, 'openclaw.json'));
+  assert.equal(openclaw.format, 'json');
+  assert.equal(openclaw.keyPath, 'mcp.servers');
+  assert.match(openclaw.note, /This session/u);
+  assert.equal(clientConfigTarget('cursor', {}, 'linux'), null);
+});
+
+test('Hermes and OpenClaw fragments use their formats and are never written live', () => {
+  const prefix = path.join(scratch, 'harness-runtime');
+  const home = path.join(scratch, 'harness-home');
+  const hermes = install(prefix, ['--mode', 'runtime', '--client', 'hermes'], { HERMES_HOME: home });
+  assert.equal(hermes.status, 0, hermes.stdout + hermes.stderr);
+  const logs = hermes.stdout + hermes.stderr;
+  const fragment = fs.readdirSync(prefix).find(name => name.startsWith('client-hermes-'));
+  assert.ok(fragment?.endsWith('.yaml'), `expected a YAML fragment, found ${fragment}`);
+  const yaml = fs.readFileSync(path.join(prefix, fragment), 'utf8');
+  assert.match(yaml, /^mcp_servers:$/m);
+  assert.match(yaml, /^  hela-runtime:$/m);
+  assert.match(yaml, /launch\.mjs/);
+  assert.match(logs, new RegExp(`Persistent target: .*config\\.yaml \\(mcp_servers\\.hela-runtime\\)`));
+  assert.match(logs, /Register on the harness host: hermes mcp add hela-runtime/);
+  assert.match(logs, /Session scope: Hermes reads mcp_servers/);
+  assert.match(logs, /Durability: /);
+  assert.equal(fs.existsSync(path.join(home, 'config.yaml')), false, 'the installer must not write the live Hermes config');
+
+  const openclaw = install(prefix, ['--mode', 'runtime', '--client', 'openclaw']);
+  assert.equal(openclaw.status, 0, openclaw.stdout + openclaw.stderr);
+  const jsonFragment = fs.readdirSync(prefix).find(name => name.includes('client-openclaw-') && !name.endsWith('.toml'));
+  assert.ok(jsonFragment?.endsWith('.json'), `expected a JSON fragment, found ${jsonFragment}`);
+  const parsed = JSON.parse(fs.readFileSync(path.join(prefix, jsonFragment), 'utf8'));
+  assert.deepEqual(Object.keys(parsed.mcp.servers), ['hela-runtime']);
+  assert.match(openclaw.stdout + openclaw.stderr, /Register on the harness host: openclaw mcp add hela-runtime/);
+  assert.match(openclaw.stdout + openclaw.stderr, /Session scope: OpenClaw keeps mcp\.servers/);
 });
 
 test('clean runtime install has exact cold catalog parity and no cell startup', async () => {

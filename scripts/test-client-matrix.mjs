@@ -2,7 +2,8 @@
 /**
  * HeLa MCP Ecosystem — Multi-Client Configuration Matrix Validator
  *
- * Tests all 10 client configuration generators across all 8 profiles (80 combinations):
+ * Tests every client configuration generator in the installer's client list across all 8 profiles
+ * (96 combinations for the current twelve clients):
  *  - Format correctness (JSON / TOML / YAML)
  *  - Schema structure conformance
  *  - Server key resolution and command parameters
@@ -15,6 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { clients } from './installation.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ECOSYSTEM_ROOT = path.resolve(__dirname, '..');
@@ -29,28 +31,19 @@ const colors = {
   dim: '\x1b[2m',
 };
 
-const CLIENTS = [
-  'cursor',
-  'claude',
-  'gemini',
-  'antigravity',
-  'opencode',
-  'kilo',
-  'zed',
-  'codex',
-  'docker',
-  'skip',
-];
+// The installer's client list is the source of truth, so a new backend cannot be added
+// without extending this matrix.
+const CLIENTS = clients;
 
 function readJson(p) {
   return JSON.parse(fs.readFileSync(p, 'utf8'));
 }
 
 function runMatrix() {
-  console.log(`\n${colors.bold}${colors.cyan}=== HeLa MCP Ecosystem — 80-Combination Client Matrix Validator ===${colors.reset}\n`);
-
   const profilesData = readJson(path.join(ECOSYSTEM_ROOT, 'config/profiles.json')).profiles;
   const profileIds = profilesData.map((p) => p.id);
+  const total = profileIds.length * CLIENTS.length;
+  console.log(`\n${colors.bold}${colors.cyan}=== HeLa MCP Ecosystem — ${total}-Combination Client Matrix Validator ===${colors.reset}\n`);
 
   let passed = 0;
   let failed = 0;
@@ -83,6 +76,29 @@ function runMatrix() {
             throw new Error(`Expected ${expectedServerCount} servers in TOML, found ${matchCount}`);
           }
           console.log(`${profId.padEnd(18)} ${client.padEnd(14)} ${'TOML'.padEnd(10)} ${colors.green}PASS${colors.reset}       ${matchCount} servers rendered`);
+          passed++;
+          continue;
+        }
+
+        if (client === 'hermes') {
+          const matchCount = (stdout.match(/^  [a-z0-9-]+:$/gm) ?? []).length;
+          if (!stdout.startsWith('#') || !/^mcp_servers:$/m.test(stdout)) throw new Error('Missing mcp_servers root in Hermes YAML');
+          if (matchCount !== expectedServerCount) {
+            throw new Error(`Expected ${expectedServerCount} servers in YAML, found ${matchCount}`);
+          }
+          console.log(`${profId.padEnd(18)} ${client.padEnd(14)} ${'YAML'.padEnd(10)} ${colors.green}PASS${colors.reset}       ${matchCount} servers rendered`);
+          passed++;
+          continue;
+        }
+
+        if (client === 'openclaw') {
+          const parsed = JSON.parse(stdout);
+          if (!parsed.mcp?.servers || typeof parsed.mcp.servers !== 'object') throw new Error('Missing "mcp.servers" root property in OpenClaw JSON');
+          const serverMatch = Object.keys(parsed.mcp.servers).length;
+          if (serverMatch !== expectedServerCount) {
+            throw new Error(`Expected ${expectedServerCount} servers, found ${serverMatch}`);
+          }
+          console.log(`${profId.padEnd(18)} ${client.padEnd(14)} ${'JSON'.padEnd(10)} ${colors.green}PASS${colors.reset}       ${serverMatch} servers rendered`);
           passed++;
           continue;
         }
@@ -135,10 +151,10 @@ function runMatrix() {
 
   const duration = Date.now() - startTime;
   console.log('\n' + '='.repeat(78));
-  console.log(`Matrix Test Summary: ${colors.bold}${passed} passed${colors.reset}, ${failed > 0 ? colors.red : colors.green}${failed} failed${colors.reset} (80 total combinations) in ${duration}ms.`);
+  console.log(`Matrix Test Summary: ${colors.bold}${passed} passed${colors.reset}, ${failed > 0 ? colors.red : colors.green}${failed} failed${colors.reset} (${total} total combinations) in ${duration}ms.`);
 
   if (failed === 0) {
-    console.log(`${colors.green}${colors.bold}SUCCESS: All 80 profile × client matrix tests passed with 100% schema accuracy!${colors.reset}\n`);
+    console.log(`${colors.green}${colors.bold}SUCCESS: All ${total} profile × client matrix tests passed with 100% schema accuracy!${colors.reset}\n`);
     process.exit(0);
   } else {
     console.log(`${colors.red}${colors.bold}FAILURE: Some matrix tests failed. Review log above.${colors.reset}\n`);

@@ -6,7 +6,7 @@ A modular, immortal cellular AI tooling ecosystem built on the Model Context Pro
 
 **Read all documentation on the website:** [Document library](https://hela.my.id/library.html) · [Navigasi Bahasa Indonesia](https://hela.my.id/id/library.html). Guides, release history, contribution rules, and verification reports are published in full, with search and source downloads. Documents retain their source language.
 
-Current source snapshot: **v1.12.0**, with runtime **1.5.3**. True first-call startup, fingerprinted discovery caches, canonical inventory tooling, profile-aware local capabilities, and managed snapshot updates are implemented; see [on-demand runtime](docs/on-demand-runtime.md) and [installation updates](docs/installation.md#updates-and-automatic-checks). Authenticated Zed/Codex ACP sessions, hardware integrations, and live vault conflict resolution remain separate; see [release notes](RELEASE_NOTES.md).
+Current source snapshot: **v1.13.0**, with runtime **1.5.3**. True first-call startup, fingerprinted discovery caches, canonical inventory tooling, profile-aware local capabilities, and managed snapshot updates are implemented; see [on-demand runtime](docs/on-demand-runtime.md) and [installation updates](docs/installation.md#updates-and-automatic-checks). Authenticated Zed/Codex ACP sessions, hardware integrations, and live vault conflict resolution remain separate; see [release notes](RELEASE_NOTES.md).
 
 ![Blotcat plugging MCP server cables into the central AI Hub](assets/blotcat-hero.jpg)
 
@@ -142,7 +142,7 @@ node setup.mjs --profile headless-server --client claude --non-interactive
 
 **Pinned Immutable Release Snapshot:**
 ```bash
-node setup.mjs --profile dev-workspace --client cursor --snapshot v1.12.0 --non-interactive
+node setup.mjs --profile dev-workspace --client cursor --snapshot v1.13.0 --non-interactive
 ```
 
 **Single-endpoint Runtime (one MCP connection for the selected profile):**
@@ -174,9 +174,11 @@ The installer writes private fragments inside its prefix, never directly into li
 - OpenCode and Kilo: `mcp` JSON with an installed local launcher, or a runtime HTTP URL.
 - Zed: `context_servers` JSON; preserve unrelated settings when merging.
 - Codex: `[mcp_servers.*]` TOML, with a launcher or HTTP URL.
+- Hermes Agent: YAML `mcp_servers` for `$HERMES_HOME/config.yaml` (default `~/.hermes/config.yaml`).
+- OpenClaw: `mcp.servers` JSON for `$OPENCLAW_CONFIG_PATH` (default `~/.openclaw/openclaw.json`).
 - Docker: functional `compose.json` for the built image, not speculative per-cell Dockerfiles or stdio port mappings.
 
-`--client skip` installs without generating a client fragment. Client authentication and GUI acceptance remain separate.
+Hermes and OpenClaw spawn MCP servers themselves, so their fragment is only a registration candidate: merge it into the config the harness host reads, and keep the prefix and workspace on a volume that survives the session. `--client skip` installs without generating a client fragment. Client authentication and GUI acceptance remain separate.
 
 ---
 
