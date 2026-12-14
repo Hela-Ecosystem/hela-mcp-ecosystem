@@ -4,19 +4,19 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Ikhtisar — Ekosistem HeLa MCP</title>
-  <meta name="description" content="Satu entri klien untuk sepuluh sel MCP: 10 sel terspesialisasi, 292 alat, dan 0 sel dijalankan saat discovery di balik satu endpoint runtime lazy-load.">
+  <meta name="description" content="Satu entri klien untuk sepuluh sel MCP: 10 sel terspesialisasi, 295 alat, dan 0 sel dijalankan saat discovery di balik satu endpoint runtime lazy-load.">
   <link rel="canonical" href="https://hela.my.id/id/index.html">
   <link rel="alternate" hreflang="en" href="https://hela.my.id/index.html">
   <link rel="alternate" hreflang="id" href="https://hela.my.id/id/index.html">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Ekosistem HeLa MCP">
   <meta property="og:title" content="Ikhtisar — Ekosistem HeLa MCP">
-  <meta property="og:description" content="Satu entri klien untuk sepuluh sel MCP: 10 sel terspesialisasi, 292 alat, dan 0 sel dijalankan saat discovery di balik satu endpoint runtime lazy-load.">
+  <meta property="og:description" content="Satu entri klien untuk sepuluh sel MCP: 10 sel terspesialisasi, 295 alat, dan 0 sel dijalankan saat discovery di balik satu endpoint runtime lazy-load.">
   <meta property="og:url" content="https://hela.my.id/id/index.html">
   <meta property="og:image" content="https://hela.my.id/assets/blotcat-hero.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Ikhtisar — Ekosistem HeLa MCP">
-  <meta name="twitter:description" content="Satu entri klien untuk sepuluh sel MCP: 10 sel terspesialisasi, 292 alat, dan 0 sel dijalankan saat discovery di balik satu endpoint runtime lazy-load.">
+  <meta name="twitter:description" content="Satu entri klien untuk sepuluh sel MCP: 10 sel terspesialisasi, 295 alat, dan 0 sel dijalankan saat discovery di balik satu endpoint runtime lazy-load.">
   <meta name="twitter:image" content="https://hela.my.id/assets/blotcat-hero.jpg">
   <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -72,12 +72,12 @@
       <main id="main-content" class="doc-content">
         <header class="specimen-plate">
           <h1 class="doc-title">Meja Kerja Seluler HeLa MCP</h1>
-          <p class="doc-lead">Sepuluh sel MCP terspesialisasi di balik satu endpoint lazy-load — satu entri klien menggantikan sepuluh. Orkestrasi dual-backbone (penalaran + memori), transport stdio deterministik, dan konfigurasi per-profil di 8 harness agen.</p>
+          <p class="doc-lead">Sepuluh sel MCP terspesialisasi di balik satu endpoint lazy-load — satu entri klien menggantikan sepuluh. Orkestrasi dual-backbone (penalaran + memori), transport stdio deterministik, dan konfigurasi per-profil di 12 format klien.</p>
           <ul class="hero-metrics">
             <li class="badge badge-core">10 sel · 1 endpoint</li>
-            <li class="badge">292 alat ter-gate</li>
+            <li class="badge">295 alat ter-gate</li>
             <li class="badge">0 sel saat discovery</li>
-            <li class="badge badge-special">8 profil · 8 harness</li>
+            <li class="badge badge-special">8 profil · 12 klien</li>
           </ul>
         </header>
 
@@ -143,7 +143,7 @@ node setup.mjs --profile dev-workspace --client opencode --mode runtime</code></
    node setup.mjs --profile &lt;confirmed_profile&gt; --client &lt;detected_client&gt; --mode runtime --non-interactive
    Di Windows native gunakan .\setup.ps1 (PowerShell) atau setup.cmd (Command Prompt) dengan flag yang sama.
    Jalankan doctor melalui entrypoint yang sama.
-   Safely merge generated client configuration into my active MCP configuration file.
+   Safely merge generated client configuration into my active MCP configuration file, and keep the install prefix and workspace on a volume that survives the session.
    Do not deploy each hela-* cell as a separate client server.
 
 4. Synchronize Companion Skills:

@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadInventory, resolveServerDir, selectProfile } from './inventory.mjs';
-import { agentDocOutputs } from './agent-docs.mjs';
+import { agentDocOutputs, installerClients } from './agent-docs.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const data = loadInventory(root);
@@ -174,7 +174,6 @@ for (const directory of [site, path.join(site, 'id')]) {
     text = text.replace(/<script src="(?:\.\.\/)?release-data\.js(?:\?[^"<>]*)?"><\/script>/g, generated);
     if (text.includes(app) && !text.includes(generated)) text = text.replace(app, generated + '\n  ' + app);
     if (!id && name === 'index.html') {
-      text = text.replace('10 MCP servers, 292 tools:', '10 MCP servers with feature-dependent tools:');
       if (text.includes('"softwareVersion":')) text = text.replace(/"softwareVersion":\s*"[^"]*"/, `"softwareVersion": "${version}"`);
       else text = text.replace('"applicationCategory": "DeveloperApplication",', `"applicationCategory": "DeveloperApplication",\n        "softwareVersion": "${version}",`);
     }
@@ -263,6 +262,44 @@ if (servers) {
 }
 const snapshotVersion = JSON.parse(fs.readFileSync(path.join(root, 'config/snapshots/latest-stable.json'), 'utf8')).snapshot_version;
 for (const [file, content] of agentDocOutputs({ site, version, runtimeVersion, snapshotVersion, inventory, profiles: data.profiles, installerSource })) outputs.set(file, content);
+
+// Hand-written prose still carries the two numbers that drift on every catalog or client
+// change: the default cell tool count and the profile x client matrix. Derive both here,
+// and fail when a sentence stops matching, so a stale page cannot ship unnoticed.
+const profileCount = data.profiles.length;
+const clientCount = installerClients(installerSource).length;
+const matrixCount = profileCount * clientCount;
+const cellToolsMin = Object.values(inventory).reduce((sum, item) => sum + item.toolsMin, 0);
+function derived(relative, pattern, replacement, expected = 1) {
+  const file = path.isAbsolute(relative) ? relative : path.join(root, relative);
+  const current = outputs.get(file) ?? fs.readFileSync(file, 'utf8');
+  const flags = pattern.flags.includes('g') ? pattern.flags : `${pattern.flags}g`;
+  const matches = current.match(new RegExp(pattern.source, flags)) ?? [];
+  if (matches.length !== expected) throw new Error(`${path.relative(root, file)}: expected ${expected} matches of ${pattern}, found ${matches.length}`);
+  outputs.set(file, current.replace(pattern, replacement));
+}
+derived('docs/site/index.html', /(\d+) tools, and 0 cells started on discovery/g, `${cellToolsMin} tools, and 0 cells started on discovery`, 3);
+derived('docs/site/index.html', />\d+ cell tool schemas</, `>${cellToolsMin} cell tool schemas<`);
+derived('docs/site/index.html', /\d+ is the sum of the default schema variant/, `${cellToolsMin} is the sum of the default schema variant`);
+derived('docs/site/index.html', /across \d+ client formats/, `across ${clientCount} client formats`);
+derived('docs/site/index.html', /\d+ profiles · \d+ clients/, `${profileCount} profiles · ${clientCount} clients`);
+derived('docs/site/id/index.html', /(\d+) alat, dan 0 sel dijalankan/g, `${cellToolsMin} alat, dan 0 sel dijalankan`, 3);
+derived('docs/site/id/index.html', /<li class="badge">\d+ alat ter-gate<\/li>/, `<li class="badge">${cellToolsMin} alat ter-gate</li>`);
+derived('docs/site/id/index.html', /di \d+ format klien/, `di ${clientCount} format klien`);
+derived('docs/site/id/index.html', /\d+ profil · \d+ klien/, `${profileCount} profil · ${clientCount} klien`);
+derived('docs/site/app.js', /across \d+ client formats/, `across ${clientCount} client formats`);
+derived('docs/site/app.js', /di \d+ format klien/, `di ${clientCount} format klien`);
+derived('docs/site/app.js', /checks \d+ profile\/client combinations/, `checks ${matrixCount} profile/client combinations`);
+derived('docs/site/app.js', /menguji \d+ kombinasi profil\/klien/, `menguji ${matrixCount} kombinasi profil/klien`);
+derived('docs/site/profiles.html', /checks \d+ profile\/client combinations/, `checks ${matrixCount} profile/client combinations`);
+derived('docs/site/id/profiles.html', /menguji \d+ kombinasi profil\/klien/, `menguji ${matrixCount} kombinasi profil/klien`);
+derived('docs/site/showcase.html', /\d+ CLI client-configuration combinations/, `${matrixCount} CLI client-configuration combinations`);
+derived('docs/site/id/showcase.html', /\d+ konfigurasi klien CLI/, `${matrixCount} konfigurasi klien CLI`);
+derived('README.md', /\d+-combination client configuration checks/, `${matrixCount}-combination client configuration checks`);
+derived('CONTRIBUTING.md', /\d+-combination client configuration checks/, `${matrixCount}-combination client configuration checks`);
+derived('docs/beginner-guide.md', /checks \d+ profile\/client combinations/, `checks ${matrixCount} profile/client combinations`);
+derived('docs/troubleshooting.md', /verifies \d+ profile\/client configuration combinations/, `verifies ${matrixCount} profile/client configuration combinations`);
+derived('docs/on-demand-runtime.md', /The \*\*\d+\*\* client-configuration combinations/, `The **${matrixCount}** client-configuration combinations`);
 let changed = 0;
 for (const [file, content] of outputs) {
   if (fs.existsSync(file) && fs.readFileSync(file, 'utf8') === content) continue;

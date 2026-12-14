@@ -34,7 +34,7 @@ Before submitting changes, ensure all test suites pass locally:
 # 1. Run diagnostic health checks
 npm run doctor
 
-# 2. Run 80-combination client configuration checks
+# 2. Run 96-combination client configuration checks
 npm run test:matrix
 
 # 3. Run standalone MCP integration (tool counts depend on features)

@@ -62,7 +62,7 @@ node setup.mjs doctor --mode runtime --profile dev-workspace
 npm run test:matrix
 ```
 
-Doctor checks selected paths, versions, revisions, and actual isolated MCP replies. Runtime checking also verifies catalog parity and zero discovery startups. The configuration matrix checks 80 profile/client combinations; it does not log in to GUI agents or exercise hardware.
+Doctor checks selected paths, versions, revisions, and actual isolated MCP replies. Runtime checking also verifies catalog parity and zero discovery startups. The configuration matrix checks 96 profile/client combinations; it does not log in to GUI agents or exercise hardware.
 
 For an explicit prefix, use `node setup.mjs doctor --prefix /path/to/prefix`. For Docker or Nix defaults, select the same `--mode` and profile as installation. `doctor --url http://127.0.0.1:8080/mcp` checks a running HTTP endpoint; it does not inspect remote source revisions.
 

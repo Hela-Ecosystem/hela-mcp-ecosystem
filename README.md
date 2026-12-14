@@ -96,7 +96,7 @@ Please autonomously install and configure the HeLa Cellular MCP Ecosystem throug
    # macOS/Linux: node setup.mjs ... (setup.sh remains a compatibility shim)
    node setup.mjs --profile <confirmed_profile> --client <detected_client> --mode runtime --non-interactive
    node setup.mjs doctor --profile <confirmed_profile> --mode runtime
-   Safely merge generated client configuration into my active MCP configuration file.
+   Safely merge generated client configuration into my active MCP configuration file, and keep the install prefix and workspace on a volume that survives the session.
    Do not deploy or configure each hela-* cell as a separate client server.
 
 4. Synchronize Companion Skills:
@@ -227,7 +227,7 @@ npm run doctor
 # or
 node setup.mjs doctor
 
-# Run 80-combination client configuration checks (not GUI integration)
+# Run 96-combination client configuration checks (not GUI integration)
 npm run test:matrix
 npm run build:all -- --profile <confirmed_profile>
 npm run test:all -- --profile <confirmed_profile>
