@@ -1,3 +1,17 @@
+## [1.14.0] - 2026-12-15
+
+No cell or runtime pin changes.
+
+### Added
+- HTTP fragments for Hermes Agent and OpenClaw. Hermes gets a bare `url` entry (Streamable HTTP is its default); OpenClaw gets `url` plus `transport: "streamable-http"` because a bare `url` there selects SSE. `--transport http --client hermes|openclaw` is accepted; the other unverified HTTP backends still fail clearly.
+- `--register` (Hermes and OpenClaw, `--mode runtime` or `--mode nix`): the installer asks the harness's own writer (`hermes mcp add …` with its prompts answered on stdin, `openclaw mcp set hela-runtime …`), copies the existing config to a 0600 `*.hela-<timestamp>.bak`, and verifies the entry by reading it back (`hermes mcp get` / `hermes config get`, `openclaw mcp show`). It reports `registered`, `unverified` (including when the harness saved the entry disabled after a failed probe), or fails the command when the harness rejects the entry. `hermes config set mcp_servers.<name> '<json>'` looked like the obvious writer but stores the payload as a YAML string; the live CLI then cannot start the server, so it is not used. No config is edited directly, no provider key reaches the command line, and the HTTP prompt is answered "no authentication" so no bearer token is invented from stdin. Native Windows harness CLIs are `.cmd` shims with unsafe argument quoting, so `--register` skips there and prints the command.
+- Live acceptance on 2026-12-15 replaced the documented-only claim: OpenClaw 2026.12.11 (Node 24) and Hermes Agent 0.19 with its MCP extra registered the managed launcher through their real CLIs, read it back, and completed an `initialize`/`tools/list` probe for both stdio and Streamable HTTP (`openclaw mcp doctor --probe`, `hermes mcp test`), against a fixture MCP server behind the installed launcher. The full HeLa runtime is not part of that fixture; it is exercised separately by doctor.
+- `doctor --hosts` gains advisory `harness:hermes` / `harness:openclaw` rows: it asks each CLI whether `hela-runtime` is registered and reports `WARN` (never a core failure) when the CLI is missing or does not confirm. The host doctor still does not parse either harness config itself.
+
+### Changed
+- `docs/installation.md`, `docs/integration.md`, `docs/reliability.md`, the troubleshooting entry, README, `llms.txt`, the site install prompts and the generated quickstarts describe registration, the read-back contract and the two HTTP shapes.
+- Tests: a new `test-register-client` suite covers stdio/HTTP payloads, backups, read-back, rejection, an unverified read-back, a missing CLI and native Windows; `test:install` now includes an end-to-end `--register` install against a fake harness CLI and asserts the HTTP fragment shapes.
+
 ## [1.13.0] - 2026-12-14
 
 No cell or runtime pin changes.

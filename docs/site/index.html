@@ -33,7 +33,7 @@
         "name": "HeLa MCP Ecosystem",
         "applicationCategory": "DeveloperApplication",
         "license": ["https://opensource.org/license/mit","https://www.gnu.org/licenses/gpl-3.0.html"],
-        "softwareVersion": "1.13.0",
+        "softwareVersion": "1.14.0",
         "operatingSystem": "Linux, macOS, Windows",
         "url": "https://hela.my.id/",
         "downloadUrl": "https://github.com/Hela-Ecosystem/hela-mcp-ecosystem",
@@ -56,7 +56,7 @@
     <aside class="doc-sidebar" aria-label="Documentation sections">
       <div class="doc-brand">
         <a href="index.html" class="doc-brand-title">HeLa MCP Ecosystem</a>
-        <div class="doc-brand-meta">v1.13.0 · Runtime 1.5.3 · 10 CELLS</div>
+        <div class="doc-brand-meta">v1.14.0 · Runtime 1.5.3 · 10 CELLS</div>
       </div>
       <nav aria-label="Documentation">
       <div class="doc-nav-section" data-i18n="nav.section.started">GETTING STARTED</div>
@@ -167,7 +167,7 @@ node setup.mjs --profile dev-workspace --client opencode --mode runtime</code></
    node setup.mjs --profile &lt;confirmed_profile&gt; --client &lt;detected_client&gt; --mode runtime --non-interactive
    On native Windows use .\setup.ps1 (PowerShell) or setup.cmd (Command Prompt) with the same flags.
    Then run doctor through the same entrypoint.
-4. Safely merge the generated single hela-runtime client fragment into the config the active harness host reads, and keep the install prefix and workspace on a volume that survives the session. Do not deploy each hela-* cell as a separate client server.
+4. Safely merge the generated single hela-runtime client fragment into the config the active harness host reads, and keep the install prefix and workspace on a volume that survives the session. For Hermes Agent or OpenClaw you may instead re-run setup with --register, which uses the harness CLI, backs up the config and verifies the entry. Do not deploy each hela-* cell as a separate client server.
 5. Let the installer create the profile-aware HeLa persona only when the workspace has no existing persona entrypoint; preserve existing persona files. After connecting, read the hela://profile/context resource or request the hela-profile-bootstrap MCP prompt.
 6. Initialize the workspace memory graph through the exposed Genome tool when that organelle is active and confirm the selected profile plus ready runtime tools.</code></pre>
         </div>
@@ -213,7 +213,7 @@ node setup.mjs --profile dev-workspace --client opencode --mode runtime</code></
       <div class="cmd-results" id="cmdResults"></div>
     </div>
   </div>
-  <script src="release-data.js?v=1.13.0"></script>
-  <script src="app.js?v=1.13.0"></script>
+  <script src="release-data.js?v=1.14.0"></script>
+  <script src="app.js?v=1.14.0"></script>
 </body>
 </html>

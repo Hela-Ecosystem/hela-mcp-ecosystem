@@ -84,6 +84,7 @@ export function parseOptions(argv, sourceRoot) {
     ['--reconfigure', 'reconfigure'], ['--dev', 'dev'], ['--json', 'json'], ['--help', 'help'], ['-h', 'help']]);
   booleans.set('--without-model', 'withoutModel');
   booleans.set('--without-system-deps', 'withoutSystemDeps');
+  booleans.set('--register', 'register');
   for (let i = start; i < argv.length; i++) {
     const flag = argv[i];
     if (values.has(flag)) {
@@ -93,6 +94,12 @@ export function parseOptions(argv, sourceRoot) {
     } else if (booleans.has(flag)) options[booleans.get(flag)] = true;
     else if (flag === '--nix') options.mode = 'nix';
     else throw new Error(`Unknown option: ${flag}`);
+  }
+  if (options.register && !['hermes', 'openclaw'].includes(options.client)) {
+    throw new Error('--register is supported for --client hermes and --client openclaw only; merge the fragment for other clients');
+  }
+  if (options.register && !['runtime', 'nix'].includes(options.mode)) {
+    throw new Error('--register registers the single managed runtime entry; install with --mode runtime or --mode nix, or merge an individual-mode fragment');
   }
   if (options.reconfigure && options.prefix && fs.existsSync(path.join(path.resolve(options.prefix), '.hela-install.json'))) {
     const existing = readInstallation(path.resolve(options.prefix));
@@ -112,7 +119,7 @@ export function parseOptions(argv, sourceRoot) {
   if (options.transport === 'http' && !['runtime', 'docker-runtime', 'nix'].includes(options.mode)) throw new Error('HTTP transport requires a runtime installation mode');
   options.port = Number(options.port);
   if (!Number.isInteger(options.port) || options.port < 1 || options.port > 65535) throw new Error('Port must be an integer from 1 to 65535');
-  if (options.transport === 'http' && !['skip', 'docker', 'opencode', 'kilo', 'codex', 'cursor'].includes(options.client)) throw new Error('This client backend has no verified HTTP configuration; use --client skip and configure its MCP URL manually');
+  if (options.transport === 'http' && !['skip', 'docker', 'opencode', 'kilo', 'codex', 'cursor', 'hermes', 'openclaw'].includes(options.client)) throw new Error('This client backend has no verified HTTP configuration; use --client skip and configure its MCP URL manually');
   if (options.system && !['any', 'gui', 'headless'].includes(options.system)) throw new Error('Unknown target system');
   if (options.system === 'headless' && !argv.includes('--profile')) options.profile = 'headless-server';
   options.root = path.resolve(options.root);

@@ -36,7 +36,7 @@ Output may contain credentials supplied through environment variables or options
 - **Hermes Agent:** YAML under **`mcp_servers.<name>`** in `$HERMES_HOME/config.yaml` (default `~/.hermes/config.yaml`; profiles use their own home).
 - **OpenClaw:** JSON/JSON5 under **`mcp.servers.<name>`** in `$OPENCLAW_CONFIG_PATH` (default `~/.openclaw/openclaw.json`; `--profile`/`OPENCLAW_PROFILE` and `OPENCLAW_HOME` change it).
 
-Generate a private output file with `--out <path>` and review/merge it instead of replacing an existing client configuration blindly. Eight profiles and twelve generator backends, including Hermes, OpenClaw, Docker and skip, are checked by the CLI matrix. Browser previews use placeholder paths; the CLI is the installation/configuration source.
+Generate a private output file with `--out <path>` and review/merge it instead of replacing an existing client configuration blindly. Hermes Agent and OpenClaw can opt into `--register`, which delegates the write to their own CLI, backs up the config, and verifies the entry by reading it back. Eight profiles and twelve generator backends, including Hermes, OpenClaw, Docker and skip, are checked by the CLI matrix. Browser previews use placeholder paths; the CLI is the installation/configuration source.
 
 ## Single-endpoint runtime
 

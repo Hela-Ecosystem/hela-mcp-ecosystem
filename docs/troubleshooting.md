@@ -99,7 +99,7 @@ node <entrypoint-file>
    ```bash
    node setup.mjs --reconfigure --prefix /path/to/prefix --client cursor --non-interactive
    ```
-2. **Review and merge the printed private fragment into the correct client file**. Setup does not write these live files:
+2. **Review and merge the printed private fragment into the correct client file**. Setup does not write these live files. For Hermes Agent and OpenClaw, `--register` can do the merge through the harness CLI, with a backup and a read-back, instead of a manual edit:
    * **Cursor IDE**: `cat ~/.cursor/mcp.json`
    * **Claude Desktop**: `cat ~/.claude.json`
    * **Gemini / Antigravity**: `cat ~/.gemini/antigravity-cli/mcp_config.json`

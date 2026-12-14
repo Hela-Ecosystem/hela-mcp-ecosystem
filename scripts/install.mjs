@@ -9,6 +9,7 @@ import { provisionNeedle } from './provision-needle.mjs';
 import { provisionMirage } from './provision-mirage.mjs';
 import { provisionSystemDeps } from './provision-system-deps.mjs';
 import { provisionRtk } from './provision-rtk.mjs';
+import { registerClient } from './register-client.mjs';
 import { scaffoldPersonaIfMissing } from './scaffold-persona.mjs';
 import { cellNpmEnvironment, npmMajor, unreviewedInstallScripts } from './install-scripts.mjs';
 import { modes, clients, parseOptions, installationPlan, readInstallation, run, runNpm, atomicJson, isolatedBuildEnvironment,
@@ -27,6 +28,7 @@ const help = `Usage: node setup.mjs [doctor|mode|update] [OPTIONS]
   --with-runtime        Also build runtime with an individual installation
   --without-model       Explicitly omit the local Needle engine/model (core MCP only)
   --without-system-deps Skip tmux probing/installation and the RTK bootstrap
+  --register            Register hela-runtime with the harness CLI (hermes, openclaw)
   --transport stdio|http Runtime transport (HTTP is loopback-only; listener started explicitly)
   --port PORT           HTTP listener port (default 8080)
   --dev                 Explicitly follow each snapshot's branch instead of its pin
@@ -248,6 +250,12 @@ async function generateFragment(options, manifest) {
   log(`Client fragment: ${out}. Review and merge it; live client files were not changed.`);
   logRegistration(options.client, manifest);
   logDurability(manifest.prefix, manifest.workspace);
+  if (options.register) {
+    const registration = registerClient({ client: options.client, manifest, onStatus: message => log(message) });
+    if (registration.status === 'failed') throw new Error(`Harness registration failed: ${registration.detail}. The installation and fragment are still on disk.`);
+    log(`Registration: ${registration.status}${registration.detail ? ` — ${registration.detail}` : ''}`);
+    if (registration.backup) log(`Registration backup: ${registration.backup}`);
+  }
 }
 
 async function switchMode(options) {

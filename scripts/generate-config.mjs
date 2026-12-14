@@ -317,6 +317,10 @@ function renderHttp(options) {
   if (options.backend === 'codex') return `[mcp_servers.hela-runtime]\nurl = ${JSON.stringify(url.href)}\n`;
   if (['opencode', 'kilo'].includes(options.backend)) return JSON.stringify({ mcp: { 'hela-runtime': { type: 'remote', url: url.href, enabled: true } } }, null, 2) + '\n';
   if (options.backend === 'cursor') return JSON.stringify({ mcpServers: { 'hela-runtime': { url: url.href } } }, null, 2) + '\n';
+  // Hermes treats a server with `url` as Streamable HTTP; OpenClaw assumes SSE unless
+  // `transport` says otherwise, so the two fragments are deliberately not identical.
+  if (options.backend === 'hermes') return `mcp_servers:\n  hela-runtime:\n    url: ${JSON.stringify(url.href)}\n`;
+  if (options.backend === 'openclaw') return JSON.stringify({ mcp: { servers: { 'hela-runtime': { url: url.href, transport: 'streamable-http' } } } }, null, 2) + '\n';
   throw new Error('Unverified HTTP client backend; configure its MCP URL manually');
 }
 

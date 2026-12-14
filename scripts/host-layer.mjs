@@ -43,6 +43,15 @@ const HOSTS = {
   codex: { file: path.join(HOME, '.codex/config.toml'), select: ['mcp_servers', 'hela-runtime'] },
 };
 
+// Harness CLIs write their own config; ask them rather than parsing YAML/JSON5 here.
+// Missing registration is advisory: those harnesses are optional and user-managed.
+const HARNESSES = {
+  hermes: { binary: 'hermes', file: path.join(process.env.HERMES_HOME || path.join(HOME, '.hermes'), 'config.yaml'),
+    args: ['mcp', 'get', 'hela-runtime'] },
+  openclaw: { binary: 'openclaw', file: process.env.OPENCLAW_CONFIG_PATH || path.join(HOME, '.openclaw', 'openclaw.json'),
+    args: ['mcp', 'show', 'hela-runtime'] },
+};
+
 const OK = 'OK';
 const WARN = 'WARN';
 const FAIL = 'FAIL';
@@ -241,6 +250,27 @@ function checkHosts(env) {
   else record(OK, 'hosts', `${Object.keys(HOSTS).length - missing.length} configured via launcher`);
   if (leaking.length) record(FAIL, 'host-secrets', `plaintext credentials in: ${leaking.join(', ')}`, 'keep them in mcp.env / the vault');
   if (missing.length) record(WARN, 'host-missing', missing.join(', '), 'client not installed; ignore if unused');
+}
+
+function checkHarnessHosts() {
+  for (const [name, spec] of Object.entries(HARNESSES)) {
+    const configured = fs.existsSync(spec.file);
+    const installed = process.platform === 'win32'
+      ? spawnSync('where', [spec.binary], { encoding: 'utf8' }).status === 0
+      : spawnSync('sh', ['-c', `command -v ${spec.binary}`], { encoding: 'utf8' }).status === 0;
+    if (!configured && !installed) continue;
+    if (!installed) {
+      record(WARN, `harness:${name}`, `config present, ${spec.binary} CLI not found; registration unverified`, 'install the harness CLI or merge the fragment');
+      continue;
+    }
+    const read = spawnSync(spec.binary, spec.args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 15000 });
+    if (!read.error && read.status === 0 && read.stdout.includes('hela-runtime')) {
+      record(OK, `harness:${name}`, 'hela-runtime registered');
+    } else {
+      const detail = (read.stderr || '').trim().split('\n')[0] || `exit ${read.status}`;
+      record(WARN, `harness:${name}`, `hela-runtime not confirmed (${detail})`, `merge the fragment or re-run setup with --client ${name} --register`);
+    }
+  }
 }
 
 function checkHostBinaries() {
@@ -453,6 +483,7 @@ export async function runHostDoctor(argv = []) {
   if (!manifest) record(FAIL, 'manifest', `missing or unreadable ${MANIFEST}`, 'reinstall or restore .hela-install.json');
   const env = checkCredentials();
   checkLauncher();
+  checkHarnessHosts();
   if (Object.keys(env).length) {
     checkHosts(env);
     checkHostBinaries();
