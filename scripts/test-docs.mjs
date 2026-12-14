@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { test, after } from 'node:test';
 import { tmpdir } from 'node:os';
@@ -312,4 +312,26 @@ test('no current page carries a version the inventory does not know', () => {
     }
   }
   assert.deepEqual([...new Set(stale)], [], 'stale version literals on current pages');
+});
+
+test('a prerelease runtime version regenerates docs without stale or doubled versions', () => {
+  const temp = fs.mkdtempSync(path.join(tmpdir(), 'hela-prerelease-'));
+  try {
+    for (const entry of ['package.json', 'package-lock.json', 'README.md', 'CONTRIBUTING.md', 'CHANGELOG.md', 'RELEASE_NOTES.md', 'config', 'scripts', 'docs']) {
+      fs.cpSync(path.join(root, entry), path.join(temp, entry), { recursive: true });
+    }
+    const inventory = JSON.parse(fs.readFileSync(path.join(temp, 'config/inventory.json'), 'utf8'));
+    inventory.inventory['hela-runtime'].version = '9.9.9-rc.1';
+    fs.writeFileSync(path.join(temp, 'config/inventory.json'), JSON.stringify(inventory, null, 2));
+    for (let run = 0; run < 2; run += 1) {
+      const generated = spawnSync(process.execPath, [path.join(temp, 'scripts/generate-docs.mjs')], { cwd: temp, encoding: 'utf8' });
+      assert.equal(generated.status, 0, generated.stderr || generated.stdout);
+    }
+    assert.match(fs.readFileSync(path.join(temp, 'README.md'), 'utf8'), /with runtime \*\*9\.9\.9-rc\.1\*\*/);
+    assert.match(fs.readFileSync(path.join(temp, 'docs/site/llms.txt'), 'utf8'), /^Runtime 9\.9\.9-rc\.1 discovers/m);
+    const runtimeDoc = fs.readFileSync(path.join(temp, 'docs/on-demand-runtime.md'), 'utf8');
+    assert.equal(runtimeDoc.includes('9.9.9-rc.1-rc.1'), false, 'a second run must not append the prerelease suffix twice');
+  } finally {
+    fs.rmSync(temp, { recursive: true, force: true });
+  }
 });

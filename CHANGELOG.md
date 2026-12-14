@@ -1,3 +1,17 @@
+## [1.16.0] - 2026-12-15
+
+No cell or runtime pin changes.
+
+### Added
+- `npm run release:publish` (`scripts/release-publish.mjs`): tags the release commit and creates the GitHub Release from the current version's `CHANGELOG.md` section. It is idempotent (an existing tag or release is verified, never recreated), refuses a dirty worktree or a tag pointing at another commit, scrubs nothing it does not own, supports `--dry-run` and `--json`, and is covered by `test:release` (INS-33).
+- `check-release-consistency` now checks cell checkouts when they are present: `package.json`/`package-lock.json` versions, changelog leading section, section order and absence of a stale `[Unreleased]` block, plus `generate-docs --check --servers` for cell README banners and `docs/TOOLS.md`. CI without cell checkouts skips that block with a note in the success line (INS-33).
+- `pin-release` hardening (INS-36): a tree or other non-commit object is rejected by `verifyCommit`; untouched pins that disagree between snapshot and inventory are refused before planning; a release with no pin change is allowed with `--note`; dated `verification` counts and `verified_*` lists are no longer carried into a new snapshot; a verified pin now stores its reviewed `installScripts` in the snapshot, and the installer prefers that pinned list with the current inventory as fallback (INS-37 part 2).
+- `generate-docs` handles prerelease runtime versions (`9.9.9-rc.1`): runtime prose, the README line and the `llms.txt` discovery line regenerate twice without stale or doubled suffixes, with a regression test.
+- Quickstart/Pages hardening (INS-36): profile roles are Markdown-escaped in generated tables, the secret-request guard catches provider-qualified asks (`Send your OpenAI API key`) while keeping negations safe, code-block collection treats indented code directly after a fence as code, link destinations decode HTML entities before the own-host check, and the Pages workflow is split into a read-only `validate` job that uploads the built site and a write-scoped `deploy` job that only downloads and publishes it.
+
+### Fixed
+- `npm run update:cells` (`scripts/update.mjs`) now applies the same npm 12 install-script policy as the installer (INS-37): one private 0700 build home, `isolatedBuildEnvironment`, `npmMajor`, and `cellNpmEnvironment` with the cell's reviewed `installScripts` for both the install and the build. A cell whose pulled lockfile adds an unreviewed install script is refused before npm runs, with the packages named (codex, INS-37 part 1).
+
 ## [1.15.2] - 2026-12-15
 
 No cell or runtime pin changes.

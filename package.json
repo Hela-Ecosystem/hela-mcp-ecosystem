@@ -1,6 +1,6 @@
 {
   "name": "hela-mcp-ecosystem",
-  "version": "1.15.2",
+  "version": "1.16.0",
   "description": "The modular, immortal cellular AI tooling ecosystem based on Model Context Protocol.",
   "type": "module",
   "scripts": {
@@ -10,7 +10,7 @@
     "update": "node scripts/update-controller.mjs",
     "update:cells": "node scripts/update.mjs",
     "test:update": "node --test scripts/test-update-controller.mjs",
-    "test:release": "node --test scripts/test-pin-release.mjs",
+    "test:release": "node --test scripts/test-pin-release.mjs scripts/test-release-publish.mjs",
     "test": "node scripts/test-integration.mjs",
     "test:integration": "node scripts/test-integration.mjs",
     "test:matrix": "node scripts/test-client-matrix.mjs",
@@ -34,7 +34,8 @@
     "clean:all": "node scripts/clean-all.mjs",
     "skills:sync": "node scripts/sync-skills.mjs",
     "skills:check": "node scripts/sync-skills.mjs --check",
-    "test:acp": "node scripts/verify-acp.mjs"
+    "test:acp": "node scripts/verify-acp.mjs",
+    "release:publish": "node scripts/release-publish.mjs"
   },
   "devDependencies": {
     "markdown-it": "15.0.3"

@@ -117,6 +117,19 @@ for (const profile of profiles.profiles) for (const mode of modes) {
   });
 }
 
+test('a snapshot pin carries its own reviewed install-script list, with inventory as the fallback', () => {
+  const pinnedSnapshot = structuredClone(snapshot);
+  pinnedSnapshot.servers['hela-genome'].installScripts = ['sqlite3'];
+  delete pinnedSnapshot.servers['hela-enzyme'].installScripts;
+  const file = path.join(scratch, 'pinned-snapshot.json');
+  fs.writeFileSync(file, JSON.stringify(pinnedSnapshot));
+  const plan = installationPlan(parseOptions(['--profile', 'research', '--mode', 'runtime', '--root', metadata,
+    '--prefix', path.join(scratch, 'pinned-plan'), '--snapshot', file], root));
+  assert.deepEqual(plan.data.inventory['hela-genome'].installScripts, ['sqlite3'], 'the pinned list wins over current inventory');
+  assert.deepEqual(plan.data.inventory['hela-enzyme'].installScripts, inventory.inventory['hela-enzyme'].installScripts ?? [],
+    'a snapshot without the field falls back to the current inventory list');
+});
+
 test('strict arguments reject missing values, unknown flags/modes/clients and unsafe combinations', () => {
   for (const args of [['--profile'], ['--unknown'], ['--mode', 'bogus'], ['--client', 'bogus'], ['--mode', 'docker', '--dev'], ['--mode', 'nix', '--client', 'docker']]) {
     assert.throws(() => parseOptions(args, root));

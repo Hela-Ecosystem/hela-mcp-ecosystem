@@ -63,6 +63,39 @@ test('a pin moves the snapshot pair, the inventory and every version file togeth
   assert.ok(plan.changes[0].startsWith('hela-runtime:'));
 });
 
+test('a release with no pin change works and drops stale verification counts', t => {
+  const root = scratch(t);
+  const before = JSON.parse(fs.readFileSync(path.join(root, 'config/snapshots/latest-stable.json'), 'utf8'));
+  const plan = planPin({ root, pins: [], bump: 'patch', note: 'Docs-only release.', now });
+  assert.equal(plan.changes.length, 0);
+  const snapshot = json(plan, 'config/snapshots/latest-stable.json');
+  assert.equal(snapshot.snapshot_version, plan.version);
+  assert.equal(snapshot.description, 'Docs-only release.');
+  assert.equal('verification' in snapshot, false, 'dated verification counts are not carried forward');
+  assert.deepEqual(snapshot.verified_profiles, []);
+  assert.deepEqual(snapshot.verified_clients, []);
+  for (const key of Object.keys(before.servers)) assert.deepEqual(snapshot.servers[key], before.servers[key]);
+  assert.match(plan.files.get('CHANGELOG.md'), /No cell or runtime pin changes\./);
+  assert.match(plan.files.get('RELEASE_NOTES.md'), new RegExp(`## v${plan.version.replaceAll('.', '\\.')} — Docs-only release`));
+});
+
+test('a pinned snapshot carries its reviewed install scripts and drops them when unchecked', t => {
+  const root = scratch(t);
+  const pinned = planPin({ root, pins: [{ cell: 'ribosome', commit: NEW, installScripts: ['node-pty'] }], now });
+  assert.deepEqual(JSON.parse(pinned.files.get('config/snapshots/latest-stable.json')).servers['hela-ribosome'].installScripts, ['node-pty']);
+  const unpinned = planPin({ root, pins: [{ cell: 'ribosome', commit: NEW }], now });
+  assert.equal('installScripts' in JSON.parse(unpinned.files.get('config/snapshots/latest-stable.json')).servers['hela-ribosome'], false);
+});
+
+test('untouched pins that disagree with the inventory are refused before writing', t => {
+  const root = scratch(t);
+  const inventory = JSON.parse(fs.readFileSync(path.join(root, 'config/inventory.json'), 'utf8'));
+  inventory.inventory['hela-genome'].revision = 'b'.repeat(40);
+  fs.writeFileSync(path.join(root, 'config/inventory.json'), JSON.stringify(inventory, null, 2));
+  assert.throws(() => planPin({ root, pins: [{ cell: 'runtime', commit: NEW }] }),
+    /hela-genome inventory pins bbbbbbb but snapshot pins/);
+});
+
 test('the planned files agree on the version the way check-release-consistency expects', t => {
   const root = scratch(t);
   const plan = planPin({ root, pins: [{ cell: 'hela-genome', commit: NEW }], bump: 'minor', now });
@@ -75,7 +108,7 @@ test('the planned files agree on the version the way check-release-consistency e
 
 test('bad input is refused before anything is planned', t => {
   const root = scratch(t);
-  assert.throws(() => planPin({ root, pins: [] }), /at least one pin/);
+  assert.throws(() => planPin({ root, pins: null }), /Pins must be a list/);
   assert.throws(() => planPin({ root, pins: [{ cell: 'runtime', commit: 'abc123' }] }), /40-character/);
   assert.throws(() => planPin({ root, pins: [{ cell: 'nope', commit: NEW }] }), /Unknown cell/);
   const current = JSON.parse(fs.readFileSync(path.join(root, 'config/snapshots/latest-stable.json'), 'utf8')).servers['hela-runtime'].commit;
@@ -167,6 +200,7 @@ test('a pin whose lockfile adds an unreviewed install script is refused', t => {
   const verify = installScripts => () => ({ serverVersion: '9.0.0', installScripts });
   const [pin] = verifyPins({ root, pins: [{ cell: 'ribosome', commit: NEW }], verify: verify(['node-pty']) });
   assert.equal(pin.serverVersion, '9.0.0');
+  assert.deepEqual(pin.installScripts, ['node-pty'], 'the reviewed list travels with the verified pin');
   assert.throws(() => verifyPins({ root, pins: [{ cell: 'ribosome', commit: NEW }], verify: verify(['node-pty', 'evil-postinstall']) }),
     /hela-ribosome: unreviewed dependency install scripts evil-postinstall/);
   assert.throws(() => verifyPins({ root, pins: [{ cell: 'plastid', commit: NEW }], verify: verify(['sqlite3']) }), /hela-plastid: unreviewed .* sqlite3/);
@@ -187,6 +221,8 @@ test('verifyCommit reads a nested manifest from a real repository', t => {
   assert.deepEqual(verifyCommit(source, commit, 'brain'), { serverVersion: '4.5.6', installScripts: ['@s/b', 'sqlite3'] });
   assert.match(verifyCommit(source, commit).problem, /cannot read package\.json/);
   assert.throws(() => verifyCommit(source, NEW), /was not found/);
+  const tree = git('rev-parse', 'HEAD^{tree}');
+  assert.throws(() => verifyCommit(source, tree, ''), /not a commit|was not found/, 'a tree object is not a pin');
 });
 
 test('a failing step restores every file, so the same pin can be applied again', t => {

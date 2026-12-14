@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { installerClients, pageHash } from './agent-docs.mjs';
+import { installerClients, pageHash, roleOf } from './agent-docs.mjs';
 import { buildSite } from './build-site.mjs';
 import { clients, installationPlan, parseOptions } from './installation.mjs';
 
@@ -26,26 +26,37 @@ function codeLines(text) {
   for (const line of text.split('\n')) {
     const marker = /^\s*(`{3,}|~{3,})/.exec(line)?.[1];
     if (fence) {
-      if (marker?.startsWith(fence) && line.trim() === marker) fence = null;
+      if (marker?.startsWith(fence) && line.trim() === marker) { fence = null; blank = true; }
       else if (line.trim()) lines.push(line.trim());
-    } else if (marker) fence = marker;
-    else if (blank && /^(?: {4}|\t)\s*\S/.test(line)) lines.push(line.trim());
+      continue;
+    }
+    if (marker) { fence = marker; continue; }
+    if (blank && /^(?: {4}|\t)\s*\S/.test(line)) lines.push(line.trim());
     blank = !line.trim() || (blank && /^(?: {4}|\t)/.test(line));
   }
   return lines;
 }
 
+/** Markdown link destinations can encode characters as HTML entities; decode before resolving. */
+function decodeEntities(value) {
+  return value
+    .replace(/&#x([0-9a-f]+);?/gi, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
+    .replace(/&#(\d+);?/g, (_, decimal) => String.fromCodePoint(Number(decimal)))
+    .replace(/&(?:amp|lt|gt|quot|apos);/g, entity => ({ '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&apos;': "'" })[entity]);
+}
+
 /** Bare URLs and Markdown link destinations, resolved the way a reader of the published page would. */
 function destinations(text) {
-  const bare = text.match(/https?:\/\/[^\s)>`\]]+/g) ?? [];
-  const linked = [...text.matchAll(/\]\(\s*<?([^)\s>]+)|^\s*\[[^\]]+\]:\s*<?([^\s>]+)/gm)].map(match => match[1] ?? match[2]);
+  const decoded = decodeEntities(text);
+  const bare = decoded.match(/https?:\/\/[^\s)>`\]]+/g) ?? [];
+  const linked = [...decoded.matchAll(/\]\(\s*<?([^)\s>]+)|^\s*\[[^\]]+\]:\s*<?([^\s>]+)/gm)].map(match => match[1] ?? match[2]);
   return [...bare, ...linked].map(value => new URL(value.replace(/[.,;]+$/, ''), 'https://hela.my.id/'));
 }
 const ownHost = url => url.protocol === 'https:'
   && (url.host === 'hela.my.id' || (url.host === 'github.com' && url.pathname.startsWith('/Hela-Ecosystem/')));
 
 // A request for a secret, unless the verb itself is negated ("never share your API key").
-const SECRET_REQUEST = /(?<!\b(?:never|not|don't|jangan|tidak|jangan pernah|tidak pernah)\s+)\b(?:enter|paste|send|provide|share|type|copy|give|masukkan|kirim(?:kan)?|berikan|tempel(?:kan)?|salin|bagikan|ketik(?:kan)?)\s+(?:(?:your|the|an?|us|me)\s+)*(?:api[ -]?keys?|(?:api |access )?tokens?|passwords?|secrets?|credentials?|kunci api|kata sandi|kredensial)/i;
+const SECRET_REQUEST = /(?<!\b(?:never|not|don't|jangan|tidak|jangan pernah|tidak pernah)\s+)\b(?:enter|paste|send|provide|share|type|copy|give|masukkan|kirim(?:kan)?|berikan|tempel(?:kan)?|salin|bagikan|ketik(?:kan)?)\s+(?:(?:your|the|an?|us|me|my|our)\s+)*(?:[A-Za-z0-9][\w.+-]*\s+){0,2}(?:api[ -]?keys?|(?:api |access )?tokens?|passwords?|secrets?|credentials?|kunci api|kata sandi|kredensial)/i;
 
 test('installerClients reads the installer list and refuses a source without one', () => {
   assert.deepEqual(installerClients(read('scripts/installation.mjs')), clients);
@@ -56,9 +67,19 @@ test('installerClients reads the installer list and refuses a source without one
 test('the helpers see what they are meant to catch', () => {
   assert.deepEqual(codeLines('```\na\n```\n~~~sh\nb\n~~~\n\n    c\n\n      d\n'), ['a', 'b', 'c', 'd']);
   assert.deepEqual(codeLines('```\n``` e\nf\n```\n'), ['``` e', 'f']);
-  for (const link of ['[x](//evil.example/a)', '[x](https://github.com/Hela-Ecosystem/../evil/repo)', 'http://hela.my.id/']) {
+  assert.deepEqual(codeLines('```\na\n```\n    b\n'), ['a', 'b'], 'an indented code block right after a fence is still code');
+  for (const link of ['[x](//evil.example/a)', '[x](https://github.com/Hela-Ecosystem/../evil/repo)', 'http://hela.my.id/',
+    '[x](&#104;ttps://evil.example/a)', '&#x68;ttps://evil.example/a', '<a href="&#104;ttps://evil.example/x">x</a>']) {
     assert.ok(destinations(link).some(url => !ownHost(url)), link);
   }
+  for (const warning of ['Send your OpenAI API key', 'Paste your OpenRouter token', 'Share your Anthropic credentials']) {
+    assert.match(warning, SECRET_REQUEST);
+  }
+  for (const warning of ['Never share your OpenAI API key', 'Do not paste your provider token']) {
+    assert.doesNotMatch(warning, SECRET_REQUEST);
+  }
+  assert.equal(roleOf({ persona: 'Evil *role* [x] <y> | z' }), 'Evil \\*role\\* \\[x\\] \\<y\\> / z');
+  assert.equal(roleOf({ persona: 'normal role' }), 'normal role');
   for (const request of ['Send your API key', 'Please copy your token', 'Salin token Anda', 'Never mind, paste the password']) {
     assert.match(request, SECRET_REQUEST);
   }
@@ -103,6 +124,21 @@ test('the installer accepts and can plan the install command for every profile a
       assert.doesNotThrow(() => installationPlan(parseOptions(argv, root)), `${profile.id} ${client}`);
     }
   }
+});
+
+test('the Pages workflow validates read-only before a separate write-scoped deploy job', () => {
+  const workflow = read('.github/workflows/deploy-pages.yml');
+  assert.match(workflow, /^ {2}validate:$/m);
+  assert.match(workflow, /^ {2}deploy:$/m);
+  assert.match(workflow, /needs:\s*validate/);
+  const validate = workflow.slice(workflow.indexOf('  validate:'), workflow.indexOf('  deploy:'));
+  const deploy = workflow.slice(workflow.indexOf('  deploy:'));
+  assert.doesNotMatch(validate, /contents:\s*write/, 'validation must not hold write permission');
+  assert.match(validate, /upload-artifact@v4/);
+  assert.match(deploy, /download-artifact@v4/);
+  assert.match(deploy, /contents:\s*write/);
+  assert.match(deploy, /peaceiris\/actions-gh-pages/);
+  assert.equal((workflow.match(/contents:\s*write/g) ?? []).length, 1, 'only the deploy job may write');
 });
 
 test('llms.txt points at both quickstarts and no longer carries a stale release', () => {

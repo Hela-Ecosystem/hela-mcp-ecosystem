@@ -21,8 +21,9 @@
  *       pinned commit and built.
  *
  * The tool never picks a commit for you: a pin is a reviewed decision, so it is always named explicitly.
- * The `verification` block of the snapshot is copied from the previous release; update it by hand when the
- * test counts changed.
+ * A release with no pin change is allowed by passing only a note/bump (docs or installer releases); the
+ * snapshot's dated `verification` counts and `verified_*` lists belong to the release that earned them and
+ * are not carried into a new snapshot.
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -62,7 +63,7 @@ function resolveCell(servers, name) {
 
 /** Reject malformed, unknown and repeated pins before anything is fetched or planned. */
 export function checkPins(servers, pins) {
-  if (!pins?.length) throw new Error('Name at least one pin, for example hela-runtime=<40-character commit>@1.5.1');
+  if (!Array.isArray(pins)) throw new Error('Pins must be a list, for example hela-runtime=<40-character commit>@1.5.1');
   const seen = new Set();
   return pins.map(pin => {
     if (!SHA.test(pin.commit)) throw new Error(`${pin.cell}: commit must be a full 40-character lowercase hex SHA, got ${JSON.stringify(pin.commit)}`);
@@ -87,6 +88,17 @@ export function planPin({ root = defaultRoot, pins, bump = 'patch', note = '', n
   const snapshotPath = `config/snapshots/v${version}.json`;
   if (fs.existsSync(path.join(root, snapshotPath))) throw new Error(`${snapshotPath} already exists`);
 
+  // Untouched pins must already agree between snapshot and inventory; a release that silently
+  // carries an existing disagreement forward is how the two drifted apart before.
+  const drift = [];
+  for (const [key, entry] of Object.entries(snapshot.servers)) {
+    const item = inventory.inventory[key];
+    if (!item) { drift.push(`${key} is in the snapshot but not in config/inventory.json`); continue; }
+    if (item.revision !== entry.commit) drift.push(`${key} inventory pins ${String(item.revision).slice(0, 7)} but snapshot pins ${entry.commit.slice(0, 7)}`);
+    if (item.version !== entry.serverVersion) drift.push(`${key} inventory version ${item.version} but snapshot has ${entry.serverVersion}`);
+  }
+  if (drift.length) throw new Error(`Snapshot and inventory disagree before pinning: ${drift.join('; ')}`);
+
   const lines = [];
   for (const pin of checkPins(snapshot.servers, pins)) {
     const { key } = pin;
@@ -101,21 +113,33 @@ export function planPin({ root = defaultRoot, pins, bump = 'patch', note = '', n
       entry.serverVersion = pin.serverVersion;
       item.version = pin.serverVersion;
     }
+    // The reviewed install-script list travels with the snapshot pin, so installing an older
+    // snapshot checks its lockfile against the list that was reviewed for that commit.
+    if (Array.isArray(pin.installScripts)) entry.installScripts = pin.installScripts;
+    else delete entry.installScripts;
     lines.push({ text: `${key} ${entry.serverVersion} (${pin.commit.slice(0, 7)})`, change: `${key}: ${before} -> ${entry.serverVersion}@${pin.commit.slice(0, 7)}` });
   }
 
+  const noPins = lines.length === 0;
   snapshot.snapshot_version = version;
   snapshot.created_at = now.toISOString().replace(/\.\d{3}Z$/, 'Z');
+  delete snapshot.verification;
+  snapshot.verified_profiles = [];
+  snapshot.verified_clients = [];
   pkg.version = version;
   lock.version = version;
   if (lock.packages?.['']) lock.packages[''].version = version;
 
   const date = now.toISOString().slice(0, 10);
   const pinList = lines.map(line => line.text).join('; ');
-  snapshot.description = note || `Pins ${pinList}.`;
-  const changelogEntry = `## [${version}] - ${date}\n\n### Changed\n${note ? `- ${note}\n` : ''}- Pins: ${pinList}.\n\n`;
-  const title = (note.split(/(?<=\.)\s/)[0] || 'pin update').replace(/\.$/, '').slice(0, 70).trimEnd();
-  const notesEntry = `## v${version} — ${title}\n\n${note || `Pins ${pinList}.`}\n\n`;
+  snapshot.description = note || (noPins ? 'No cell or runtime pin changes.' : `Pins ${pinList}.`);
+  const title = (note.split(/(?<=\.)\s/)[0] || (noPins ? 'No cell or runtime pin changes' : 'pin update')).replace(/\.$/, '').slice(0, 70).trimEnd();
+  const changelogEntry = noPins
+    ? `## [${version}] - ${date}\n\nNo cell or runtime pin changes.\n\n${note ? `### Changed\n- ${note}\n\n` : ''}`
+    : `## [${version}] - ${date}\n\n### Changed\n${note ? `- ${note}\n` : ''}- Pins: ${pinList}.\n\n`;
+  const notesEntry = noPins
+    ? `## v${version} — ${title}\n\n${note || 'No cell or runtime pin changes.'}\n\n`
+    : `## v${version} — ${title}\n\n${note || `Pins ${pinList}.`}\n\n`;
   const insertBefore = (file, pattern, entry) => {
     const original = fs.readFileSync(path.join(root, file), 'utf8');
     const at = original.search(pattern);
@@ -146,6 +170,8 @@ export function verifyCommit(repo, commit, packageDir = '') {
     try { git('fetch', '-q', '--depth=1', repo, commit); } catch (error) {
       throw new Error(`commit ${commit.slice(0, 7)} was not found in ${repo}: ${reason(error)}`);
     }
+    const objectType = git('cat-file', '-t', 'FETCH_HEAD').trim();
+    if (objectType !== 'commit') throw new Error(`${commit.slice(0, 7)} in ${repo} is a ${objectType}, not a commit`);
     const manifest = path.posix.join(packageDir, 'package.json');
     let serverVersion;
     try {
@@ -182,7 +208,7 @@ export function verifyPins({ root = defaultRoot, pins, verify = verifyCommit }) 
     if (pin.serverVersion && pin.serverVersion !== found.serverVersion) {
       throw new Error(`${pin.key}: you said ${pin.serverVersion} but package.json at that commit says ${found.serverVersion}`);
     }
-    return { ...pin, serverVersion: found.serverVersion };
+    return { ...pin, serverVersion: found.serverVersion, installScripts: found.installScripts };
   });
 }
 

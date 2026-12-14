@@ -156,7 +156,8 @@ export function installationPlan(options) {
     if (!/^https:\/\//.test(pin.repo) && !/^file:\/\//.test(pin.repo)) throw new Error(`Unsupported repository URL: ${id}`);
     const url = new URL(pin.repo);
     if (url.username || url.password) throw new Error('Repository URLs must not embed credentials');
-    Object.assign(spec, { revision: pin.commit, version: pin.serverVersion, repo: pin.repo });
+    Object.assign(spec, { revision: pin.commit, version: pin.serverVersion, repo: pin.repo },
+      ...(Array.isArray(pin.installScripts) ? [{ installScripts: pin.installScripts }] : []));
   }
   return { data: effective, profile, snapshot, keys, metadataRoot: options.root, ecosystemRoot: path.join(options.prefix, 'hela-mcp-ecosystem') };
 }

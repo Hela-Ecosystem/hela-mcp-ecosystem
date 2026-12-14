@@ -24,22 +24,19 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: "gh-pages-deploy"
   cancel-in-progress: true
 
 jobs:
-  build-and-sync:
-    name: Build & Deploy to gh-pages Branch
+  validate:
+    name: Validate and build documentation (read-only)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          persist-credentials: false
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -56,6 +53,26 @@ jobs:
 
       - name: Build complete static documentation distribution
         run: npm run docs:build
+
+      - name: Upload built site for the deploy job
+        uses: actions/upload-artifact@v4
+        with:
+          name: hela-site
+          path: _site
+          retention-days: 1
+
+  deploy:
+    name: Deploy validated site to gh-pages
+    needs: validate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download validated site
+        uses: actions/download-artifact@v4
+        with:
+          name: hela-site
+          path: _site
 
       - name: Deploy to Dedicated gh-pages Branch
         uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4.1.0

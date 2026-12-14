@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { run, runNpm } from './installation.mjs';
+import { cellNpmEnvironment, npmMajor, unreviewedInstallScripts } from './install-scripts.mjs';
+import { isolatedBuildEnvironment, run, runNpm } from './installation.mjs';
 import { parseScopeArgs, selectedServers, packageScripts } from './scope.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -26,30 +28,43 @@ const servers = await selectedServers(root, scope);
 if (!servers.length) throw new Error('No servers selected');
 
 let failed = 0;
-for (const server of servers) {
-  if (!fs.existsSync(server.dir)) {
-    console.warn(`[hela-update] ${server.key} not found. Skipping.`);
-    continue;
-  }
-  console.log(`[hela-update] Updating ${server.alias} (${server.key}) ...`);
-  try {
+const home = fs.mkdtempSync(path.join(os.tmpdir(), 'hela-update-'));
+try {
+  const env = isolatedBuildEnvironment(home);
+  let major;
+  for (const server of servers) {
+    if (!fs.existsSync(server.dir)) {
+      console.warn(`[hela-update] ${server.key} not found. Skipping.`);
+      continue;
+    }
+    console.log(`[hela-update] Updating ${server.alias} (${server.key}) ...`);
     try {
-      run('git', ['pull', '--quiet', 'origin', 'main'], { cwd: server.dir, stdio: 'inherit' });
-    } catch {
-      run('git', ['pull', '--quiet', 'origin', 'master'], { cwd: server.dir, stdio: 'inherit' });
-    }
-    if (fs.existsSync(path.join(server.dir, 'package.json'))) {
-      runNpm(['install', '--silent'], { cwd: server.dir, stdio: 'inherit' });
-      const build = server.spec.build;
-      if (build && packageScripts(server.dir)[build]) {
-        runNpm(['run', build], { cwd: server.dir, stdio: 'inherit' });
+      try {
+        run('git', ['pull', '--quiet', 'origin', 'main'], { cwd: server.dir, stdio: 'inherit' });
+      } catch {
+        run('git', ['pull', '--quiet', 'origin', 'master'], { cwd: server.dir, stdio: 'inherit' });
       }
+      if (fs.existsSync(path.join(server.dir, 'package.json'))) {
+        const reviewed = server.spec.installScripts ?? [];
+        const unreviewed = unreviewedInstallScripts(server.dir, reviewed);
+        if (unreviewed.length) throw new Error(`Unreviewed dependency install scripts in ${server.key}: ${unreviewed.join(', ')}. Review them, then list them under installScripts in config/inventory.json`);
+        major ??= npmMajor(env, home);
+        const cellEnv = cellNpmEnvironment(env, { id: server.key, home, allowScripts: reviewed, withoutModel: false, major });
+        const options = { cwd: server.dir, env: cellEnv, stdio: 'inherit' };
+        runNpm(['install', '--silent'], options);
+        const build = server.spec.build;
+        if (build && packageScripts(server.dir)[build]) {
+          runNpm(['run', build], options);
+        }
+      }
+      console.log(`[hela-update] Updated ${server.alias}`);
+    } catch (error) {
+      console.error(`[hela-update] Failed ${server.alias}: ${error.message}`);
+      failed += 1;
     }
-    console.log(`[hela-update] Updated ${server.alias}`);
-  } catch (error) {
-    console.error(`[hela-update] Failed ${server.alias}: ${error.message}`);
-    failed += 1;
   }
+} finally {
+  fs.rmSync(home, { recursive: true, force: true });
 }
 
 if (syncSkills) {

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { cellNpmEnvironment, installScriptsFromLock, npmInvocation, npmMajor, unreviewedInstallScripts, validInstallScripts } from './install-scripts.mjs';
 import { verifyRestored } from './update-controller.mjs';
 
@@ -11,6 +12,79 @@ function scratch(t) {
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   return dir;
 }
+
+function updateCells(t, ...keys) {
+  const dir = scratch(t);
+  const root = path.join(dir, 'ecosystem');
+  fs.mkdirSync(path.join(root, 'scripts'), { recursive: true });
+  fs.mkdirSync(path.join(root, 'config'));
+  for (const file of ['update', 'scope', 'inventory', 'installation', 'clients', 'install-scripts']) {
+    fs.copyFileSync(new URL(`./${file}.mjs`, import.meta.url), path.join(root, 'scripts', `${file}.mjs`));
+  }
+  const inventory = {};
+  for (const id of keys) {
+    const cell = path.join(dir, id);
+    fs.mkdirSync(cell);
+    const installScripts = id === 'hela-ribosome' ? ['node-pty', '@scope/native'] : undefined;
+    inventory[id] = { id, dir: id, entry: 'index.js', version: '1.0.0', build: 'build', installScripts };
+    fs.writeFileSync(path.join(cell, 'package.json'), JSON.stringify({ scripts: { build: 'exit 0' } }));
+    const packages = installScripts ? { 'node_modules/node-pty': { hasInstallScript: true } } : {};
+    fs.writeFileSync(path.join(cell, 'package-lock.json'), JSON.stringify({ packages }));
+  }
+  fs.writeFileSync(path.join(root, 'config/inventory.json'), JSON.stringify({ inventory }));
+  fs.writeFileSync(path.join(root, 'config/profiles.json'), '{"profiles":[]}');
+  fs.writeFileSync(path.join(dir, 'git'), `#!/bin/sh
+if [ "\${PWD##*/}" = hela-changed ]; then
+  echo '{"packages":{"node_modules/new-native":{"hasInstallScript":true}}}' > package-lock.json
+fi
+`, { mode: 0o700 });
+  fs.writeFileSync(path.join(dir, 'npm'), `#!/usr/bin/env node
+const fs = require('node:fs');
+const { HOME: home, npm_config_userconfig: config } = process.env;
+const args = process.argv.slice(2);
+const policy = config && fs.readFileSync(config, 'utf8');
+const mode = fs.statSync(home).mode & 0o777;
+fs.appendFileSync(__dirname + '/calls', JSON.stringify({ args, home, mode, config, policy }) + '\\n');
+if (process.env.npm_config_ignore_scripts) throw new Error('Inherited host npm settings');
+if (args[0] === '--version') console.log('12.0.0');
+`, { mode: 0o700 });
+  const result = spawnSync(process.execPath, ['scripts/update.mjs', ...keys], {
+    cwd: root, encoding: 'utf8',
+    env: { PATH: `${dir}${path.delimiter}${process.env.PATH}`, HOME: dir, npm_config_ignore_scripts: 'true' },
+  });
+  const log = path.join(dir, 'calls');
+  const calls = fs.existsSync(log) ? fs.readFileSync(log, 'utf8').trim().split('\n').map(JSON.parse) : [];
+  return { ...result, calls };
+}
+
+test('update runs npm 12 install and build with only the reviewed scripts for each cell', { skip: process.platform === 'win32' }, t => {
+  const { status, stderr, calls } = updateCells(t, 'hela-ribosome', 'hela-plain');
+  assert.equal(status, 0, stderr);
+  assert.deepEqual(calls.map(call => call.args), [
+    ['--version'], ['install', '--silent'], ['run', 'build'], ['install', '--silent'], ['run', 'build'],
+  ]);
+  const { home } = calls[0];
+  for (const call of calls) {
+    assert.equal(call.home, home);
+    assert.equal(call.mode, 0o700);
+  }
+  for (const call of calls.slice(1, 3)) {
+    assert.equal(call.config, path.join(home, 'npmrc-hela-ribosome'));
+    assert.equal(call.policy, 'strict-allow-scripts=true\nallow-scripts=node-pty,@scope/native\n');
+  }
+  for (const call of calls.slice(3)) {
+    assert.equal(call.config, path.join(home, 'npmrc-hela-plain'));
+    assert.equal(call.policy, 'strict-allow-scripts=true\n');
+  }
+  assert.equal(fs.existsSync(home), false);
+});
+
+test('update refuses a newly pulled unreviewed script before invoking npm', { skip: process.platform === 'win32' }, t => {
+  const { status, stderr, calls } = updateCells(t, 'hela-changed');
+  assert.equal(status, 1);
+  assert.match(stderr, /hela-changed.*new-native.*Review.*installScripts.*config\/inventory\.json/);
+  assert.deepEqual(calls, []);
+});
 
 const lock = { packages: {
   '': { hasInstallScript: true },

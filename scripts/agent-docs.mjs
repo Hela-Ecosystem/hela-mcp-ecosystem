@@ -27,7 +27,10 @@ export function installerClients(installerSource) {
   return names;
 }
 
-const roleOf = profile => String(profile.persona ?? profile.name ?? profile.id).replace(/\s+/g, ' ').replace(/\|/g, '/');
+export const roleOf = profile => String(profile.persona ?? profile.name ?? profile.id)
+  .replace(/\s+/g, ' ').trim()
+  .replace(/([\\`*_[\]<>])/g, '\\$1')
+  .replace(/\|/g, '/');
 
 const COPY = {
   en: {

@@ -65,6 +65,12 @@ this is enforced rather than remembered:
 | `CHANGELOG.md` | leading `## [<version>] - YYYY-MM-DD` entry |
 | `RELEASE_NOTES.md` | leading `## v<version>` entry |
 | `docs/current-versions.md` | `Ecosystem **<version>**` |
+| `config/inventory.json` | top-level `version` = new version (it supplies the standalone Docker tag) |
+
+When the cell checkouts sit beside this repository, the same check also verifies each cell's
+`package.json`/`package-lock.json` versions, changelog order and absence of a stale `[Unreleased]`
+block, and regenerates (`--check --servers`) their README version banner and `docs/TOOLS.md`. CI
+checks out only this repository, so that block is skipped there.
 
 Pinning a cell to a new commit also has to land in `config/inventory.json` (`revision` and `version`),
 which must agree with the snapshot. `scripts/pin-release.mjs` does all of it in one step:
@@ -101,6 +107,16 @@ npm version <version> --no-git-tag-version
 npm run catalog:generate     # only when the tool surface changed
 npm run docs:generate
 npm run docs:check           # includes the consistency guard
+```
+
+After the release commit is pushed, publish the tag and GitHub Release from that version's
+`CHANGELOG.md` section. The command is idempotent: an existing tag or release is verified and
+never recreated, it refuses a dirty worktree or a tag that points at another commit, and
+`--dry-run` prints the plan without touching git or GitHub:
+
+```bash
+npm run release:publish -- --dry-run
+npm run release:publish
 ```
 
 ### 2.3 Build and preview the complete documentation site

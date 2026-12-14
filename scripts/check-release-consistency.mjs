@@ -12,7 +12,9 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { loadInventory, resolveServerDir } from './inventory.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = relative => fs.readFileSync(path.join(root, relative), 'utf8');
@@ -65,10 +67,61 @@ expect('config/inventory.json version', inventoryVersion);
 const shell = read('docs/site/index.html');
 if (!shell.includes(`v${version}`)) problems.push(`docs/site/index.html does not show v${version}; run npm run docs:generate`);
 
+// 9. cell checkouts, when present, agree with the inventory: package/lockfile versions,
+//    changelog heading and order, no stale [Unreleased] block, and generated README/TOOLS.
+//    CI checks out only this repository, so the block is skipped when cells are absent.
+const inventory = loadInventory(root);
+const cellDirs = [];
+for (const [id, spec] of Object.entries(inventory.inventory)) {
+  if (spec.kind === 'runtime') continue;
+  let dir = null;
+  try { dir = resolveServerDir(spec, root); } catch { dir = null; }
+  if (!dir || !fs.existsSync(path.join(dir, 'package.json'))) { cellDirs.length = 0; break; }
+  cellDirs.push({ id, spec, dir });
+}
+let cellsChecked = false;
+if (cellDirs.length) {
+  cellsChecked = true;
+  for (const { id, spec, dir } of cellDirs) {
+    const repository = [dir, path.dirname(dir)].find(candidate => fs.existsSync(path.join(candidate, 'README.md'))) ?? dir;
+    const pkg = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
+    if (pkg.version !== spec.version) problems.push(`${id}: package.json version ${pkg.version}, inventory says ${spec.version}`);
+    const lockPath = path.join(dir, 'package-lock.json');
+    if (!fs.existsSync(lockPath)) problems.push(`${id}: package-lock.json is missing`);
+    else {
+      const lock = JSON.parse(fs.readFileSync(lockPath, 'utf8'));
+      if (lock.version !== pkg.version) problems.push(`${id}: package-lock.json version ${lock.version}, package.json says ${pkg.version}`);
+      if (lock.packages?.['']?.version !== pkg.version) problems.push(`${id}: package-lock.json root package version ${lock.packages?.['']?.version}, package.json says ${pkg.version}`);
+    }
+    const changelogPath = path.join(repository, 'CHANGELOG.md');
+    if (!fs.existsSync(changelogPath)) problems.push(`${id}: CHANGELOG.md is missing in ${path.relative(root, repository)}`);
+    else {
+      const text = fs.readFileSync(changelogPath, 'utf8');
+      if (/^## \[Unreleased\]/m.test(text)) problems.push(`${id}: CHANGELOG.md has a stale [Unreleased] block`);
+      const headings = [...text.matchAll(/^## \[([^\]]+)\]/gm)].map(match => match[1]);
+      const numeric = headings.filter(heading => /^\d+\.\d+\.\d+$/.test(heading));
+      if (numeric[0] !== pkg.version) problems.push(`${id}: CHANGELOG.md leads with ${numeric[0] ?? 'no version heading'}, package.json says ${pkg.version}`);
+      for (let i = 1; i < numeric.length; i += 1) {
+        const [a, b] = [numeric[i - 1].split('.').map(Number), numeric[i].split('.').map(Number)];
+        if (a[0] < b[0] || (a[0] === b[0] && (a[1] < b[1] || (a[1] === b[1] && a[2] <= b[2])))) {
+          problems.push(`${id}: CHANGELOG.md section ${numeric[i]} appears after older ${numeric[i - 1]}`);
+          break;
+        }
+      }
+    }
+  }
+  // Generated per-cell docs: README version banner and docs/TOOLS.md from the catalog.
+  const generated = spawnSync(process.execPath, [path.join(root, 'scripts/generate-docs.mjs'), '--check', '--servers'], { cwd: root, encoding: 'utf8' });
+  if (generated.status !== 0) {
+    const detail = `${generated.stderr ?? ''}${generated.stdout ?? ''}`.trim().split('\n').filter(Boolean).slice(-2).join(' ');
+    problems.push(`generated cell documentation is stale: ${detail || 'run npm run docs:generate -- --servers'}`);
+  }
+}
+
 if (problems.length) {
   console.error(`Release consistency: ${problems.length} mismatch(es) for v${version}`);
   for (const problem of problems) console.error(`  - ${problem}`);
   process.exit(1);
 }
 
-console.log(`Release consistency: v${version} agrees across package, README, snapshot pair, changelog, release notes and generated docs.`);
+console.log(`Release consistency: v${version} agrees across package, README, snapshot pair, changelog, release notes and generated docs${cellsChecked ? ', plus cell lockfiles, changelogs and generated cell docs' : ''}.`);
