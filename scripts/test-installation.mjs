@@ -401,14 +401,22 @@ test('harness clients name their persistent config and session-scope trap', () =
   assert.equal(openclaw.format, 'json');
   assert.equal(openclaw.keyPath, 'mcp.servers');
   assert.match(openclaw.note, /This session/u);
-  assert.equal(clientConfigTarget('cursor', {}, 'linux'), null);
+  assert.equal(clientConfigTarget('docker', {}, 'linux'), null);
+  assert.equal(clientConfigTarget('cursor', {}, 'linux').keyPath, 'mcpServers');
 });
 
 test('HTTP fragments name the transport each harness expects, and --register is validated', () => {
   assert.equal(parseOptions(['--client', 'hermes', '--mode', 'runtime', '--transport', 'http'], root).transport, 'http');
   assert.equal(parseOptions(['--client', 'openclaw', '--mode', 'runtime', '--register'], root).register, true);
-  assert.throws(() => parseOptions(['--client', 'cursor', '--mode', 'runtime', '--register'], root), /--register is supported for/);
+  assert.equal(parseOptions(['--client', 'cursor', '--mode', 'runtime', '--register'], root).register, true);
+  assert.throws(() => parseOptions(['--client', 'docker', '--mode', 'runtime', '--register'], root), /docker and skip cannot be registered/);
   assert.throws(() => parseOptions(['--client', 'hermes', '--mode', 'individual', '--register'], root), /single managed runtime entry/);
+  const multi = parseOptions(['--client', 'cursor,hermes', '--client', 'openclaw', '--mode', 'runtime'], root);
+  assert.deepEqual(multi.clients, ['cursor', 'hermes', 'openclaw']);
+  assert.equal(multi.client, 'cursor');
+  assert.throws(() => parseOptions(['--client', 'cursor,nope', '--mode', 'runtime'], root), /Unknown client: nope/);
+  assert.throws(() => parseOptions(['--client', 'cursor,hermes', '--mode', 'runtime', '--out', path.join(scratch, 'x.json')], root), /--out takes a single --client/);
+  assert.throws(() => parseOptions(['--client', 'claude', '--mode', 'runtime', '--transport', 'http'], root), /no verified HTTP configuration/);
   const hermes = run(process.execPath, [path.join(root, 'scripts/generate-config.mjs'), 'minimal', '--client', 'hermes',
     '--root', root, '--url', 'http://127.0.0.1:8080/mcp']);
   assert.match(hermes, /^mcp_servers:$/m);
@@ -418,6 +426,52 @@ test('HTTP fragments name the transport each harness expects, and --register is 
   const openclaw = JSON.parse(run(process.execPath, [path.join(root, 'scripts/generate-config.mjs'), 'minimal', '--client', 'openclaw',
     '--root', root, '--url', 'http://127.0.0.1:8080/mcp']));
   assert.deepEqual(openclaw.mcp.servers['hela-runtime'], { url: 'http://127.0.0.1:8080/mcp', transport: 'streamable-http' });
+});
+
+test('--client auto detects installed clients from config files and CLIs', () => {
+  const home = path.join(scratch, 'auto-home');
+  fs.mkdirSync(path.join(home, '.cursor'), { recursive: true });
+  fs.writeFileSync(path.join(home, '.cursor', 'mcp.json'), '{"mcpServers":{}}\n');
+  fs.writeFileSync(path.join(shimDir, 'hermes'), '#!/bin/sh\nexit 0\n', { mode: 0o700 });
+  const saved = { HOME: process.env.HOME, XDG_CONFIG_HOME: process.env.XDG_CONFIG_HOME, PATH: process.env.PATH };
+  try {
+    process.env.HOME = home;
+    process.env.XDG_CONFIG_HOME = path.join(home, '.config');
+    process.env.PATH = `${shimDir}${path.delimiter}${saved.PATH}`;
+    const auto = parseOptions(['--client', 'auto', '--mode', 'runtime'], root);
+    assert.ok(auto.clients.includes('cursor'), 'config file detects Cursor');
+    assert.ok(auto.clients.includes('hermes'), 'a CLI on PATH detects Hermes');
+    assert.equal(auto.clients.includes('openclaw'), false, 'absent clients are not invented');
+    assert.equal(parseOptions(['--client', 'cursor,auto', '--mode', 'runtime'], root).clients.filter(name => name === 'cursor').length, 1, 'explicit and detected entries are merged once');
+  } finally {
+    process.env.HOME = saved.HOME;
+    process.env.PATH = saved.PATH;
+    if (saved.XDG_CONFIG_HOME === undefined) delete process.env.XDG_CONFIG_HOME; else process.env.XDG_CONFIG_HOME = saved.XDG_CONFIG_HOME;
+  }
+});
+
+test('multi-client install writes a fragment per client and registers each one', () => {
+  const prefix = path.join(scratch, 'multi-runtime');
+  const home = path.join(scratch, 'multi-home');
+  fs.mkdirSync(path.join(home, '.cursor'), { recursive: true });
+  fs.writeFileSync(path.join(home, '.cursor', 'mcp.json'), JSON.stringify({ mcpServers: { other: { command: 'keep-me' } } }));
+  const openclawConfig = path.join(scratch, 'multi-openclaw.json');
+  fs.writeFileSync(openclawConfig, '{"mcp":{"servers":{}}}\n');
+  fs.writeFileSync(path.join(shimDir, 'openclaw'), '#!/bin/sh\n' +
+    'if [ "$1" = "mcp" ] && [ "$2" = "set" ]; then exit 0; fi\n' +
+    `if [ "$1" = "mcp" ] && [ "$2" = "show" ]; then printf 'hela-runtime\\ncommand: ${process.execPath}\\n'; exit 0; fi\n` +
+    'exit 1\n', { mode: 0o700 });
+  const result = install(prefix, ['--mode', 'runtime', '--client', 'cursor,openclaw', '--register'], {
+    HOME: home, XDG_CONFIG_HOME: path.join(home, '.config'), OPENCLAW_CONFIG_PATH: openclawConfig, HELA_TEST_NODE: process.execPath });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  const fragments = fs.readdirSync(prefix).filter(name => name.startsWith('client-'));
+  assert.deepEqual(fragments.map(name => name.replace(/-\d+\.(json|toml|yaml)$/, '')).sort(), ['client-cursor', 'client-openclaw']);
+  const logs = result.stdout + result.stderr;
+  assert.match(logs, /Registration \(cursor\): registered/);
+  assert.match(logs, /Registration \(openclaw\): registered/);
+  const cursorConfig = JSON.parse(fs.readFileSync(path.join(home, '.cursor', 'mcp.json'), 'utf8'));
+  assert.equal(cursorConfig.mcpServers.other.command, 'keep-me', 'unrelated client settings survive');
+  assert.match(JSON.stringify(cursorConfig.mcpServers['hela-runtime']), /launch\.mjs/);
 });
 
 test('Hermes and OpenClaw fragments use their formats and are never written live', () => {
@@ -444,7 +498,7 @@ test('Hermes and OpenClaw fragments use their formats and are never written live
   assert.ok(jsonFragment?.endsWith('.json'), `expected a JSON fragment, found ${jsonFragment}`);
   const parsed = JSON.parse(fs.readFileSync(path.join(prefix, jsonFragment), 'utf8'));
   assert.deepEqual(Object.keys(parsed.mcp.servers), ['hela-runtime']);
-  assert.match(openclaw.stdout + openclaw.stderr, /Register on the harness host: openclaw mcp add hela-runtime/);
+  assert.match(openclaw.stdout + openclaw.stderr, /Register on the harness host: openclaw mcp set hela-runtime/);
   assert.match(openclaw.stdout + openclaw.stderr, /Session scope: OpenClaw keeps mcp\.servers/);
 });
 
@@ -459,7 +513,7 @@ test('--register asks the harness CLI and reports the read-back', () => {
     'exit 1\n', { mode: 0o700 });
   const result = install(prefix, ['--mode', 'runtime', '--client', 'openclaw', '--register'], { OPENCLAW_CONFIG_PATH: config });
   assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.match(result.stdout + result.stderr, /Registration: registered/);
+  assert.match(result.stdout + result.stderr, /Registration \(openclaw\): registered/);
   assert.match(fs.readFileSync(log, 'utf8'), /^mcp\nset\nhela-runtime\n\{/m);
   assert.ok(fs.readdirSync(scratch).some(name => name.startsWith('openclaw-register.json.hela-')), 'the previous config is backed up');
 });

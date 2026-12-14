@@ -51,13 +51,15 @@ and dark viewers alike.
 | 7. Check loop | What runs hourly, and what may it change on its own? |
 | 8. Before/after | Why is it one launcher instead of six inline configs? |
 
-**Naming:** there are **5 client applications** and **6 config files** — Gemini keeps two
-(`~/.gemini/settings.json` and `~/.gemini/config/mcp_config.json`). Diagrams that say
-"configs" mean six; diagrams that name hosts show five. Hermes Agent and OpenClaw keep
-servers in their own config (`$HERMES_HOME/config.yaml`, `$OPENCLAW_CONFIG_PATH`), and the
-host doctor asks their CLIs (`hermes mcp get hela-runtime` or `hermes config get
-mcp_servers.hela-runtime`, `openclaw mcp show hela-runtime`) instead of parsing those files. A missing registration is an advisory WARN, never a core
-failure; `--register` and the merge instructions are the two supported fixes.
+**Naming:** the host layer now reads **nine client applications** and **ten config files** —
+Gemini keeps two (`~/.gemini/settings.json` and `~/.gemini/config/mcp_config.json`), and the
+map also covers Cursor, Zed, Kilo and Antigravity beside OpenCode, Claude, Copilot and
+Codex. Hermes Agent and OpenClaw keep servers in their own config (`$HERMES_HOME/config.yaml`,
+`$OPENCLAW_CONFIG_PATH`), and the host doctor asks their CLIs (`hermes mcp get hela-runtime`
+or `hermes config get mcp_servers.hela-runtime`, `openclaw mcp show hela-runtime`) instead
+of parsing those files; the diagrams in this document predate the wider map. A missing
+registration is an advisory WARN, never a core failure; `--register` and the merge
+instructions are the two supported fixes.
 
 ---
 

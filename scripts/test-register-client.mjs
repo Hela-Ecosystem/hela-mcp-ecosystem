@@ -129,6 +129,66 @@ exit 3`);
 test('missing CLI, unknown client and native Windows are skipped instead of guessed', () => {
   const bare = { ...process.env, PATH: scratch };
   assert.equal(registerClient({ client: 'openclaw', manifest: MANIFEST, env: bare, platform: 'linux' }).status, 'skipped');
-  assert.equal(registerClient({ client: 'cursor', manifest: MANIFEST, env: bare, platform: 'linux' }).status, 'skipped');
+  assert.equal(registerClient({ client: 'docker', manifest: MANIFEST, env: bare, platform: 'linux' }).status, 'skipped');
   assert.equal(registerClient({ client: 'hermes', manifest: MANIFEST, env: bare, platform: 'win32' }).status, 'skipped');
+});
+
+test('JSON clients merge into plain JSON, keep unrelated keys and refuse commented files', () => {
+  const home = fs.mkdtempSync(path.join(scratch, 'json-home-'));
+  const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: path.join(home, '.config'), PATH: '/usr/bin:/bin' };
+  fs.mkdirSync(path.join(home, '.cursor'), { recursive: true });
+  const cursorFile = path.join(home, '.cursor', 'mcp.json');
+  fs.writeFileSync(cursorFile, JSON.stringify({ mcpServers: { other: { command: 'keep' } }, theme: 'dark' }));
+  const cursor = registerClient({ client: 'cursor', manifest: MANIFEST, env });
+  assert.equal(cursor.status, 'registered', cursor.detail);
+  const parsed = JSON.parse(fs.readFileSync(cursorFile, 'utf8'));
+  assert.equal(parsed.theme, 'dark');
+  assert.equal(parsed.mcpServers.other.command, 'keep');
+  assert.deepEqual(parsed.mcpServers['hela-runtime'], { command: process.execPath, args: [LAUNCHER, 'hela-runtime'] });
+  assert.match(fs.readFileSync(cursor.backup, 'utf8'), /"keep"/);
+
+  const zedDir = path.join(env.XDG_CONFIG_HOME, 'zed');
+  fs.mkdirSync(zedDir, { recursive: true });
+  const zedFile = path.join(zedDir, 'settings.json');
+  fs.writeFileSync(zedFile, JSON.stringify({ context_servers: {}, vim_mode: true }));
+  assert.equal(registerClient({ client: 'zed', manifest: MANIFEST, env }).status, 'registered');
+  const zed = JSON.parse(fs.readFileSync(zedFile, 'utf8'));
+  assert.equal(zed.vim_mode, true);
+  assert.deepEqual(zed.context_servers['hela-runtime'], { command: process.execPath, args: [LAUNCHER, 'hela-runtime'] });
+
+  const opencodeDir = path.join(env.XDG_CONFIG_HOME, 'opencode');
+  fs.mkdirSync(opencodeDir, { recursive: true });
+  const opencodeFile = path.join(opencodeDir, 'opencode.json');
+  fs.writeFileSync(opencodeFile, JSON.stringify({ mcp: {} }));
+  const opencodeHttp = registerClient({ client: 'opencode', manifest: { ...MANIFEST, transport: 'http', port: 9595 }, env });
+  assert.equal(opencodeHttp.status, 'registered', opencodeHttp.detail);
+  assert.deepEqual(JSON.parse(fs.readFileSync(opencodeFile, 'utf8')).mcp['hela-runtime'],
+    { type: 'remote', url: 'http://127.0.0.1:9595/mcp', enabled: true });
+
+  fs.writeFileSync(zedFile, '{\n  // a comment makes this JSONC\n  "context_servers": {}\n}\n');
+  const before = fs.readFileSync(zedFile, 'utf8');
+  const refused = registerClient({ client: 'zed', manifest: MANIFEST, env });
+  assert.equal(refused.status, 'skipped');
+  assert.match(refused.detail, /not plain JSON/);
+  assert.equal(fs.readFileSync(zedFile, 'utf8'), before, 'a commented file is left untouched');
+});
+
+test('claude and codex register through their own CLIs', () => {
+  const directory = fs.mkdtempSync(path.join(scratch, 'cli-home-'));
+  const log = path.join(scratch, 'cli-argv.log');
+  const env = { ...process.env, HOME: path.join(directory, 'home'), CODEX_HOME: path.join(directory, 'codex'),
+    PATH: `${directory}${path.delimiter}${process.env.PATH}`, HELA_TEST_ARGV: log, HELA_TEST_NODE: process.execPath };
+  fs.mkdirSync(env.HOME, { recursive: true });
+  for (const cli of ['claude', 'codex']) {
+    shim(directory, cli, `
+printf '%s\\n' "$@" >> "$HELA_TEST_ARGV"
+if [ "$1" = "mcp" ] && [ "$2" = "add" ]; then exit 0; fi
+if [ "$1" = "mcp" ] && [ "$2" = "get" ]; then printf 'hela-runtime\\ncommand: %s\\n' "$HELA_TEST_NODE"; exit 0; fi
+exit 2`);
+    const result = registerClient({ client: cli, manifest: MANIFEST, env });
+    assert.equal(result.status, 'registered', `${cli}: ${result.detail}`);
+  }
+  const argv = fs.readFileSync(log, 'utf8');
+  assert.match(argv, /mcp\nadd\n-s\nuser\nhela-runtime\n--\n/);
+  assert.match(argv, /mcp\nadd\nhela-runtime\n--\n/);
 });

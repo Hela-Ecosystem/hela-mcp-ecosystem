@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "snapshot_version": "1.14.0",
-  "created_at": "2026-12-14T17:30:09Z",
-  "description": "Installer release with the same cell and runtime pins as 1.13.0: Hermes Agent and OpenClaw get HTTP fragments, an opt-in --register that delegates to the harness CLI with a backup and read-back, and advisory harness rows in doctor --hosts.",
+  "snapshot_version": "1.15.0",
+  "created_at": "2026-12-14T20:22:23Z",
+  "description": "Installer release with the same cell and runtime pins as 1.14.0: one install targets every local client (comma list or --client auto), and --register applies the runtime entry for all of them through native CLIs or guarded JSON merges, with doctor --hosts covering the wider client map.",
   "environment": {
     "node_minimum": ">=22.0.0",
     "recommended_node": "22 LTS (validated 22.23.4)",

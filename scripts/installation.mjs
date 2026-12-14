@@ -5,6 +5,9 @@ import { createHash } from 'node:crypto';
 import os from 'node:os';
 import { loadInventory, selectProfile } from './inventory.mjs';
 import { npmCommand, npmShell } from './install-scripts.mjs';
+import { clientConfigTarget, detectClients } from './clients.mjs';
+
+export { clientConfigTarget };
 
 export const modes = ['individual', 'runtime', 'docker', 'docker-runtime', 'nix'];
 export const clients = ['cursor', 'claude', 'gemini', 'antigravity', 'opencode', 'kilo', 'zed', 'codex', 'hermes', 'openclaw', 'docker', 'skip'];
@@ -33,36 +36,6 @@ export function runNpm(args, options = {}) {
   return run(npmCommand, args, { shell: npmShell, ...options });
 }
 
-/**
- * Agent harnesses that spawn MCP servers themselves keep their registration in their own
- * persistent config, and each has a scope that looks persistent to an agent but is not.
- * The installer never writes those files; it names the file and the trap instead.
- */
-export function clientConfigTarget(client, env = process.env, platform = process.platform) {
-  if (client === 'hermes') {
-    const base = env.HERMES_HOME || (platform === 'win32'
-      ? path.join(env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'hermes')
-      : path.join(os.homedir(), '.hermes'));
-    return {
-      format: 'yaml',
-      keyPath: 'mcp_servers',
-      path: path.join(base, 'config.yaml'),
-      note: 'Hermes reads mcp_servers from this file per profile; `hermes mcp add` prints "Cancelled." and saves nothing on a non-TTY agent terminal, so register from the harness host or edit this file, and mount $HERMES_HOME when Hermes runs in Docker.',
-    };
-  }
-  if (client === 'openclaw') {
-    const home = env.OPENCLAW_HOME || os.homedir();
-    const profile = env.OPENCLAW_PROFILE ? `-${env.OPENCLAW_PROFILE}` : '';
-    return {
-      format: 'json',
-      keyPath: 'mcp.servers',
-      path: env.OPENCLAW_CONFIG_PATH || path.join(home, `.openclaw${profile}`, 'openclaw.json'),
-      note: 'OpenClaw keeps mcp.servers here; its composer "This session" scope saves the server disabled globally with a session-only override, /debug set is memory-only, and the Gateway (not the sandbox) must be able to launch this server.',
-    };
-  }
-  return null;
-}
-
 export function atomicJson(file, value) {
   fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
   const temporary = `${file}.${process.pid}.tmp`;
@@ -85,9 +58,14 @@ export function parseOptions(argv, sourceRoot) {
   booleans.set('--without-model', 'withoutModel');
   booleans.set('--without-system-deps', 'withoutSystemDeps');
   booleans.set('--register', 'register');
+  const requestedClients = [];
   for (let i = start; i < argv.length; i++) {
     const flag = argv[i];
-    if (values.has(flag)) {
+    if (flag === '--client') {
+      const value = argv[++i];
+      if (!value || value.startsWith('--')) throw new Error('Missing value for --client');
+      requestedClients.push(value);
+    } else if (values.has(flag)) {
       const value = argv[++i];
       if (!value || value.startsWith('--')) throw new Error(`Missing value for ${flag}`);
       options[values.get(flag)] = value;
@@ -95,8 +73,32 @@ export function parseOptions(argv, sourceRoot) {
     else if (flag === '--nix') options.mode = 'nix';
     else throw new Error(`Unknown option: ${flag}`);
   }
-  if (options.register && !['hermes', 'openclaw'].includes(options.client)) {
-    throw new Error('--register is supported for --client hermes and --client openclaw only; merge the fragment for other clients');
+  // --client accepts a comma list or repeated flags; `auto` expands to the clients whose
+  // config or CLI exists on this machine, so one install can target every local agent.
+  const expandedClients = [];
+  for (const raw of requestedClients.flatMap(value => value.split(','))) {
+    const name = raw.trim();
+    if (!name) continue;
+    if (name === 'auto') {
+      for (const detected of detectClients(process.env, process.platform)) if (!expandedClients.includes(detected)) expandedClients.push(detected);
+      continue;
+    }
+    if (!clients.includes(name)) throw new Error(`Unknown client: ${name}`);
+    if (!expandedClients.includes(name)) expandedClients.push(name);
+  }
+  if (!expandedClients.length && requestedClients.some(value => value.split(',').map(item => item.trim()).includes('auto'))) {
+    throw new Error('No installed client detected for --client auto; pass an explicit --client');
+  }
+  // `skip` only means "write no fragment"; alongside real targets it is simply dropped.
+  if (expandedClients.length > 1) {
+    const index = expandedClients.indexOf('skip');
+    if (index >= 0) expandedClients.splice(index, 1);
+  }
+  options.clients = expandedClients.length ? expandedClients : ['skip'];
+  options.client = options.clients[0];
+  if (options.out && options.clients.length > 1) throw new Error('--out takes a single --client; omit it for a multi-client install');
+  if (options.register && options.clients.some(name => ['docker', 'skip'].includes(name))) {
+    throw new Error('--register needs a client with its own config; docker and skip cannot be registered');
   }
   if (options.register && !['runtime', 'nix'].includes(options.mode)) {
     throw new Error('--register registers the single managed runtime entry; install with --mode runtime or --mode nix, or merge an individual-mode fragment');
@@ -107,19 +109,18 @@ export function parseOptions(argv, sourceRoot) {
       if (!argv.includes(`--${key}`) && !(key === 'mode' && (options.runtime || argv.includes('--nix')))) options[key] = existing[key] ?? options[key];
     }
   }
-  if (options.client === 'docker' && options.mode === 'individual') options.mode = 'docker';
-  if (options.client === 'docker' && options.mode === 'runtime') options.mode = 'docker-runtime';
+  if (options.clients.includes('docker') && options.mode === 'individual') options.mode = 'docker';
+  if (options.clients.includes('docker') && options.mode === 'runtime') options.mode = 'docker-runtime';
   if (options.runtime && options.mode === 'individual') options.mode = 'runtime';
   if (options.runtime && options.mode === 'docker') options.mode = 'docker-runtime';
   if (!modes.includes(options.mode)) throw new Error(`Unknown installation mode: ${options.mode}`);
-  if (!clients.includes(options.client)) throw new Error(`Unknown client: ${options.client}`);
-  if (options.mode === 'nix' && options.client === 'docker') throw new Error('Docker client output requires a Docker installation mode');
+  if (options.mode === 'nix' && options.clients.includes('docker')) throw new Error('Docker client output requires a Docker installation mode');
   if (options.mode.startsWith('docker') && options.dev) throw new Error('Docker installations require pinned snapshots; --dev is supported for host modes');
   if (!['stdio', 'http'].includes(options.transport)) throw new Error('Unknown transport');
   if (options.transport === 'http' && !['runtime', 'docker-runtime', 'nix'].includes(options.mode)) throw new Error('HTTP transport requires a runtime installation mode');
   options.port = Number(options.port);
   if (!Number.isInteger(options.port) || options.port < 1 || options.port > 65535) throw new Error('Port must be an integer from 1 to 65535');
-  if (options.transport === 'http' && !['skip', 'docker', 'opencode', 'kilo', 'codex', 'cursor', 'hermes', 'openclaw'].includes(options.client)) throw new Error('This client backend has no verified HTTP configuration; use --client skip and configure its MCP URL manually');
+  if (options.transport === 'http' && options.clients.some(name => !['skip', 'docker', 'opencode', 'kilo', 'codex', 'cursor', 'hermes', 'openclaw'].includes(name))) throw new Error('This client backend has no verified HTTP configuration; use --client skip and configure its MCP URL manually');
   if (options.system && !['any', 'gui', 'headless'].includes(options.system)) throw new Error('Unknown target system');
   if (options.system === 'headless' && !argv.includes('--profile')) options.profile = 'headless-server';
   options.root = path.resolve(options.root);

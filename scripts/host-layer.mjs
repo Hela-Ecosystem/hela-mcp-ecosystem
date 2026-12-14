@@ -41,6 +41,10 @@ const HOSTS = {
   'gemini-config': { file: path.join(HOME, '.gemini/config/mcp_config.json'), select: ['mcpServers', 'hela-runtime'] },
   copilot: { file: path.join(HOME, '.copilot/mcp-config.json'), select: ['mcpServers', 'hela-runtime'] },
   codex: { file: path.join(HOME, '.codex/config.toml'), select: ['mcp_servers', 'hela-runtime'] },
+  cursor: { file: path.join(HOME, '.cursor/mcp.json'), select: ['mcpServers', 'hela-runtime'] },
+  zed: { file: path.join(process.env.XDG_CONFIG_HOME || path.join(HOME, '.config'), 'zed/settings.json'), select: ['context_servers', 'hela-runtime'] },
+  kilo: { file: path.join(process.env.XDG_CONFIG_HOME || path.join(HOME, '.config'), 'kilo/config.json'), select: ['mcp', 'hela-runtime'] },
+  antigravity: { file: path.join(HOME, '.gemini/antigravity-cli/mcp_config.json'), select: ['mcpServers', 'hela-runtime'] },
 };
 
 // Harness CLIs write their own config; ask them rather than parsing YAML/JSON5 here.

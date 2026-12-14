@@ -21,7 +21,7 @@ const help = `Usage: node setup.mjs [doctor|mode|update] [OPTIONS]
   --profile ID          Any of the eight canonical profiles (default minimal)
   --prefix PATH         Managed installation directory; existing unmanaged directories are refused
   --snapshot TAG|FILE   Exact snapshot (default latest-stable)
-  --client NAME         Generate a client fragment, never overwrite live client settings (default skip)
+  --client NAMES        Client list (comma-separated), auto, or skip; writes fragments, never live files (default skip)
   --out FILE            Explicit generated fragment destination; refuses existing files
   --workspace PATH      Workspace exposed to installed tools (default PREFIX/workspace)
   --runtime             Alias for runtime, or docker-runtime with --mode docker
@@ -219,17 +219,19 @@ function logRegistration(client, manifest) {
   const target = clientConfigTarget(client);
   if (!target) return;
   log(`Persistent target: ${target.path} (${target.keyPath}.hela-runtime)`);
+  const node = manifest.node || process.execPath;
+  const launcher = path.join(manifest.ecosystemRoot, 'scripts', 'launch.mjs');
+  const render = command => command.map(value => /[\s"]/u.test(value) ? JSON.stringify(value) : value).join(' ');
   if (['runtime', 'nix', 'docker-runtime'].includes(manifest.mode)) {
-    const node = manifest.node || process.execPath;
-    const launcher = path.join(manifest.ecosystemRoot, 'scripts', 'launch.mjs');
-    const command = client === 'hermes'
-      ? ['hermes', 'mcp', 'add', 'hela-runtime', '--command', node, '--args', launcher, 'hela-runtime']
-      : ['openclaw', 'mcp', 'add', 'hela-runtime', '--command', node, '--arg', launcher, '--arg', 'hela-runtime'];
-    log(`Register on the harness host: ${command.map(value => /[\s"]/u.test(value) ? JSON.stringify(value) : value).join(' ')}`);
+    if (client === 'hermes') log(`Register on the harness host: ${render(['hermes', 'mcp', 'add', 'hela-runtime', '--command', node, '--args', launcher, 'hela-runtime'])}`);
+    else if (client === 'openclaw') log(`Register on the harness host: ${render(['openclaw', 'mcp', 'set', 'hela-runtime', JSON.stringify({ command: node, args: [launcher, 'hela-runtime'] })])}`);
+    else if (client === 'claude') log(`Register from the host shell: ${render(['claude', 'mcp', 'add', '-s', 'user', 'hela-runtime', '--', node, launcher, 'hela-runtime'])}`);
+    else if (client === 'codex') log(`Register from the host shell: ${render(['codex', 'mcp', 'add', 'hela-runtime', '--', node, launcher, 'hela-runtime'])}`);
+    else log(`Merge the hela-runtime entry into ${target.path} or re-run with --register.`);
   } else {
     log(`Register the profile's cells from this fragment on the harness host; this installer never writes ${target.path}.`);
   }
-  log(`Session scope: ${target.note}`);
+  if (target.note) log(`Session scope: ${target.note}`);
 }
 
 function logDurability(prefix, workspace) {
@@ -237,25 +239,31 @@ function logDurability(prefix, workspace) {
 }
 
 async function generateFragment(options, manifest) {
-  if (options.client === 'skip') return;
-  const suffix = FRAGMENT_EXTENSIONS[options.client] ?? 'json';
-  const out = path.resolve(options.out || path.join(options.prefix, `client-${options.client}-${Date.now()}.${suffix}`));
-  if (fs.existsSync(out)) throw new Error('Refusing to overwrite an existing configuration fragment');
-  fs.mkdirSync(path.dirname(out), { recursive: true, mode: 0o700 });
-  const args = [path.join(sourceRoot, 'scripts/generate-config.mjs'), '--profile', options.profile, '--client', options.client,
-    '--root', manifest.ecosystemRoot, '--mode', options.mode, '--prefix', options.prefix, '--out', out];
-  if (options.transport === 'http') args.push('--url', `http://127.0.0.1:${options.port}/mcp`);
-  run(process.execPath, args, { stdio: ['ignore', 'inherit', 'inherit'] });
-  fs.chmodSync(out, 0o600);
-  log(`Client fragment: ${out}. Review and merge it; live client files were not changed.`);
-  logRegistration(options.client, manifest);
-  logDurability(manifest.prefix, manifest.workspace);
-  if (options.register) {
-    const registration = registerClient({ client: options.client, manifest, onStatus: message => log(message) });
-    if (registration.status === 'failed') throw new Error(`Harness registration failed: ${registration.detail}. The installation and fragment are still on disk.`);
-    log(`Registration: ${registration.status}${registration.detail ? ` — ${registration.detail}` : ''}`);
-    if (registration.backup) log(`Registration backup: ${registration.backup}`);
+  const selected = (options.clients ?? [options.client]).filter(name => name !== 'skip');
+  if (!selected.length) return;
+  for (const client of selected) {
+    const suffix = FRAGMENT_EXTENSIONS[client] ?? 'json';
+    const out = path.resolve(options.out || path.join(options.prefix, `client-${client}-${Date.now()}.${suffix}`));
+    if (fs.existsSync(out)) throw new Error('Refusing to overwrite an existing configuration fragment');
+    fs.mkdirSync(path.dirname(out), { recursive: true, mode: 0o700 });
+    const args = [path.join(sourceRoot, 'scripts/generate-config.mjs'), '--profile', options.profile, '--client', client,
+      '--root', manifest.ecosystemRoot, '--mode', options.mode, '--prefix', options.prefix, '--out', out];
+    if (options.transport === 'http') args.push('--url', `http://127.0.0.1:${options.port}/mcp`);
+    run(process.execPath, args, { stdio: ['ignore', 'inherit', 'inherit'] });
+    fs.chmodSync(out, 0o600);
+    log(`Client fragment: ${out}. Review and merge it; live client files were not changed.`);
+    logRegistration(client, manifest);
   }
+  logDurability(manifest.prefix, manifest.workspace);
+  if (!options.register) return;
+  const failed = [];
+  for (const client of selected) {
+    const registration = registerClient({ client, manifest, onStatus: message => log(message) });
+    log(`Registration (${client}): ${registration.status}${registration.detail ? ` — ${registration.detail}` : ''}`);
+    if (registration.backup) log(`Registration backup (${client}): ${registration.backup}`);
+    if (registration.status === 'failed') failed.push(`${client}: ${registration.detail}`);
+  }
+  if (failed.length) throw new Error(`Harness registration failed (${failed.join('; ')}). The installation and fragments are still on disk.`);
 }
 
 async function switchMode(options) {

@@ -1,3 +1,16 @@
+## [1.15.0] - 2026-12-15
+
+No cell or runtime pin changes.
+
+### Added
+- Multi-client installs: `--client` accepts a comma list or repeated flags (`--client cursor,claude,hermes,openclaw`), and `--client auto` expands to every client whose config file or CLI exists on the machine (`~/.cursor/mcp.json`, `~/.claude.json`, `~/.config/{opencode,kilo,zed}`, `~/.gemini/...`, `$CODEX_HOME/config.toml`, `$HERMES_HOME/config.yaml`, `$OPENCLAW_CONFIG_PATH`, or a `hermes`/`openclaw` binary on `PATH`) and fails when nothing is detected. `skip` is dropped when combined with real targets, and `--out` stays single-client. One run writes one fragment per selected client and logs each target separately.
+- `scripts/clients.mjs`: one registry for all ten host configs (cursor, claude, gemini, antigravity, opencode, kilo, zed, codex, hermes, openclaw; docker/skip stay manual-only), shared by detection, `--register`, and `doctor --hosts`. `doctor --hosts` now reads nine client applications / ten config files (Gemini's second path plus Cursor, Zed, Kilo and Antigravity) and keeps the advisory `harness:hermes` / `harness:openclaw` CLI rows.
+- `--register` covers every selected client, not only the two harnesses: native CLI writers for `hermes mcp add` (stdin-answered prompts), `openclaw mcp set`, `claude mcp add -s user` and `codex mcp add`; strict-JSON merges for `cursor`, `gemini`, `antigravity`, `opencode`, `kilo` and `zed` that preserve unrelated keys, refuse commented/JSONC files (falling back to the fragment), write a 0600 backup and read the entry back. Each client reports its own `registered` / `unverified` / `skipped` status; a CLI rejection fails the run after the installation and fragments are written.
+
+### Changed
+- Registration status lines are per client (`Registration (cursor): registered`), the printed host-side commands include `claude mcp add -s user …` and `codex mcp add …` forms, and `--client` help text/quickstarts describe the list and `auto` forms.
+- Tests: `--client auto` detection with a temporary HOME/PATH, a two-client install (`cursor,openclaw`) asserting both fragments and registrations while preserving unrelated Cursor settings, JSON merge/JSONC-refusal cases, and fake-CLI coverage for Claude and Codex.
+
 ## [1.14.0] - 2026-12-15
 
 No cell or runtime pin changes.
