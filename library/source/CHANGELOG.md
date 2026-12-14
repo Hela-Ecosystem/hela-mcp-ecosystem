@@ -1,3 +1,9 @@
+## [1.16.1] - 2026-12-14
+
+### Changed
+- Runtime 1.5.4: catalog search scopes cell ids, stdio shuts down when the client closes stdin, linear domain scan, explicit ./ paths stay in cwd, HTTP transport owns HELA_HTTP_PORT (RT-14, RT-15, RT-20, RT-21, ISS-50).
+- Pins: hela-runtime 1.5.4 (27c114d).
+
 ## [1.16.0] - 2026-12-15
 
 No cell or runtime pin changes.

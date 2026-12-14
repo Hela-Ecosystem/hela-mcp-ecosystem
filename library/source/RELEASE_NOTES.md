@@ -1,5 +1,9 @@
 # HeLa MCP Ecosystem Release Notes
 
+## v1.16.1 — Runtime 1.5.4: catalog search scopes cell ids, stdio shuts down when t
+
+Runtime 1.5.4: catalog search scopes cell ids, stdio shuts down when the client closes stdin, linear domain scan, explicit ./ paths stay in cwd, HTTP transport owns HELA_HTTP_PORT (RT-14, RT-15, RT-20, RT-21, ISS-50).
+
 ## v1.16.0 — release tooling and install-script policy hardening
 
 Same cell and runtime pins as 1.15.2. `npm run release:publish` tags the release commit and creates the GitHub Release from the changelog section, idempotently and with a `--dry-run` plan, so releases cannot lag behind the version again. `docs:check` now also verifies cell lockfiles, changelogs and generated cell docs whenever the checkouts are present, and the pin tool rejects tree objects, refuses snapshot/inventory drift on untouched pins, supports releases with no pin change, stops carrying stale verification counts, and stores reviewed `installScripts` in the snapshot for the installer to honour. `update:cells` applies the npm 12 allow-list policy to sibling updates, and prerelease runtime versions regenerate docs cleanly. The quickstart tests and Pages workflow are hardened (escaped roles, provider-qualified secret asks, indented code after fences, entity-decoded links; read-only validation before a write-scoped deploy job).
