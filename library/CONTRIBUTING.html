@@ -13,13 +13,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../style.css">
-  <link rel="stylesheet" href="../library.css?v=1.15.2&amp;rev=f4fb3976fbca">
+  <link rel="stylesheet" href="../library.css?v=1.16.0&amp;rev=f4fb3976fbca">
 </head>
 <body class="library-page" data-page-prefix="../">
   <a href="#main-content" class="skip-link">Skip to main content</a>
   <div class="doc-shell">
     <aside class="doc-sidebar" aria-label="Documentation sections">
-      <div class="doc-brand"><a href="../index.html" class="doc-brand-title">HeLa MCP Ecosystem</a><div class="doc-brand-meta">v1.15.2 · Runtime 1.5.3 · 10 CELLS</div></div>
+      <div class="doc-brand"><a href="../index.html" class="doc-brand-title">HeLa MCP Ecosystem</a><div class="doc-brand-meta">v1.16.0 · Runtime 1.5.3 · 10 CELLS</div></div>
       <nav aria-label="Documentation"><details class="doc-mobile-nav" open><summary>Browse documentation</summary><ol class="doc-nav" start="0"><li><a href="../library.html" aria-current="page"><span class="doc-nav-num">00</span> <span>Document library</span></a></li></ol>
 <div class="doc-nav-section">GETTING STARTED</div><ol class="doc-nav" start="1"><li><a href="../index.html"><span class="doc-nav-num">01</span> <span>Overview</span></a></li>
 <li><a href="../index.html#installation"><span class="doc-nav-num">02</span> <span>Installation</span></a></li>
@@ -120,8 +120,16 @@ this is enforced rather than remembered:</p>
 <td><code>docs/current-versions.md</code></td>
 <td><code>Ecosystem **&lt;version&gt;**</code></td>
 </tr>
+<tr>
+<td><code>config/inventory.json</code></td>
+<td>top-level <code>version</code> = new version (it supplies the standalone Docker tag)</td>
+</tr>
 </tbody>
 </table></div>
+<p>When the cell checkouts sit beside this repository, the same check also verifies each cell's
+<code>package.json</code>/<code>package-lock.json</code> versions, changelog order and absence of a stale <code>[Unreleased]</code>
+block, and regenerates (<code>--check --servers</code>) their README version banner and <code>docs/TOOLS.md</code>. CI
+checks out only this repository, so that block is skipped there.</p>
 <p>Pinning a cell to a new commit also has to land in <code>config/inventory.json</code> (<code>revision</code> and <code>version</code>),
 which must agree with the snapshot. <code>scripts/pin-release.mjs</code> does all of it in one step:</p>
 <div class="code-dossier library-code"><button class="copy-btn library-copy" type="button">Copy code</button><pre><code class="language-bash">npm run release:status                                   # which pins are behind their branch, read only
@@ -151,6 +159,14 @@ rest rather than editing by hand:</p>
 npm run catalog:generate     # only when the tool surface changed
 npm run docs:generate
 npm run docs:check           # includes the consistency guard
+</code></pre>
+</div>
+<p>After the release commit is pushed, publish the tag and GitHub Release from that version's
+<code>CHANGELOG.md</code> section. The command is idempotent: an existing tag or release is verified and
+never recreated, it refuses a dirty worktree or a tag that points at another commit, and
+<code>--dry-run</code> prints the plan without touching git or GitHub:</p>
+<div class="code-dossier library-code"><button class="copy-btn library-copy" type="button">Copy code</button><pre><code class="language-bash">npm run release:publish -- --dry-run
+npm run release:publish
 </code></pre>
 </div>
 <h3 id="23-build-and-preview-the-complete-documentation-site">2.3 Build and preview the complete documentation site</h3>
@@ -187,9 +203,9 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory _site
     </div>
   </div>
   <div class="cmd-backdrop" id="cmdPalette" role="dialog" aria-label="Search documentation and tools" aria-modal="true"><div class="cmd-modal"><div class="cmd-input-row"><label class="visually-hidden" for="cmdInput">Search documentation and tools</label><input class="cmd-input" id="cmdInput" placeholder="Search documentation and tools" type="search"><button class="btn cmd-close" type="button">Close</button></div><div class="cmd-results" id="cmdResults"></div></div></div>
-  <script src="../release-data.js?v=1.15.2"></script>
-  <script src="../library-data.js?v=1.15.2&amp;rev=ffb1982e2d32"></script>
-  <script src="../library.js?v=1.15.2&amp;rev=e4e7b2f0ebad"></script>
-  <script src="../app.js?v=1.15.2&amp;rev=4c794578deeb"></script>
+  <script src="../release-data.js?v=1.16.0"></script>
+  <script src="../library-data.js?v=1.16.0&amp;rev=f42784085ecd"></script>
+  <script src="../library.js?v=1.16.0&amp;rev=e4e7b2f0ebad"></script>
+  <script src="../app.js?v=1.16.0&amp;rev=4c794578deeb"></script>
 </body>
 </html>

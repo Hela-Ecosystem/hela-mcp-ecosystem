@@ -1,6 +1,20 @@
 # Source: CHANGELOG.md
 URL: https://hela.my.id/library/CHANGELOG.html
 
+## [1.16.0] - 2026-12-15
+
+No cell or runtime pin changes.
+
+### Added
+- `npm run release:publish` (`scripts/release-publish.mjs`): tags the release commit and creates the GitHub Release from the current version's `CHANGELOG.md` section. It is idempotent (an existing tag or release is verified, never recreated), refuses a dirty worktree or a tag pointing at another commit, scrubs nothing it does not own, supports `--dry-run` and `--json`, and is covered by `test:release` (INS-33).
+- `check-release-consistency` now checks cell checkouts when they are present: `package.json`/`package-lock.json` versions, changelog leading section, section order and absence of a stale `[Unreleased]` block, plus `generate-docs --check --servers` for cell README banners and `docs/TOOLS.md`. CI without cell checkouts skips that block with a note in the success line (INS-33).
+- `pin-release` hardening (INS-36): a tree or other non-commit object is rejected by `verifyCommit`; untouched pins that disagree between snapshot and inventory are refused before planning; a release with no pin change is allowed with `--note`; dated `verification` counts and `verified_*` lists are no longer carried into a new snapshot; a verified pin now stores its reviewed `installScripts` in the snapshot, and the installer prefers that pinned list with the current inventory as fallback (INS-37 part 2).
+- `generate-docs` handles prerelease runtime versions (`9.9.9-rc.1`): runtime prose, the README line and the `llms.txt` discovery line regenerate twice without stale or doubled suffixes, with a regression test.
+- Quickstart/Pages hardening (INS-36): profile roles are Markdown-escaped in generated tables, the secret-request guard catches provider-qualified asks (`Send your OpenAI API key`) while keeping negations safe, code-block collection treats indented code directly after a fence as code, link destinations decode HTML entities before the own-host check, and the Pages workflow is split into a read-only `validate` job that uploads the built site and a write-scoped `deploy` job that only downloads and publishes it.
+
+### Fixed
+- `npm run update:cells` (`scripts/update.mjs`) now applies the same npm 12 install-script policy as the installer (INS-37): one private 0700 build home, `isolatedBuildEnvironment`, `npmMajor`, and `cellNpmEnvironment` with the cell's reviewed `installScripts` for both the install and the build. A cell whose pulled lockfile adds an unreviewed install script is refused before npm runs, with the packages named (codex, INS-37 part 1).
+
 ## [1.15.2] - 2026-12-15
 
 No cell or runtime pin changes.
@@ -733,6 +747,12 @@ this is enforced rather than remembered:
 | `CHANGELOG.md` | leading `## [<version>] - YYYY-MM-DD` entry |
 | `RELEASE_NOTES.md` | leading `## v<version>` entry |
 | `docs/current-versions.md` | `Ecosystem **<version>**` |
+| `config/inventory.json` | top-level `version` = new version (it supplies the standalone Docker tag) |
+
+When the cell checkouts sit beside this repository, the same check also verifies each cell's
+`package.json`/`package-lock.json` versions, changelog order and absence of a stale `[Unreleased]`
+block, and regenerates (`--check --servers`) their README version banner and `docs/TOOLS.md`. CI
+checks out only this repository, so that block is skipped there.
 
 Pinning a cell to a new commit also has to land in `config/inventory.json` (`revision` and `version`),
 which must agree with the snapshot. `scripts/pin-release.mjs` does all of it in one step:
@@ -769,6 +789,16 @@ npm version <version> --no-git-tag-version
 npm run catalog:generate     # only when the tool surface changed
 npm run docs:generate
 npm run docs:check           # includes the consistency guard
+```
+
+After the release commit is pushed, publish the tag and GitHub Release from that version's
+`CHANGELOG.md` section. The command is idempotent: an existing tag or release is verified and
+never recreated, it refuses a dirty worktree or a tag that points at another commit, and
+`--dry-run` prints the plan without touching git or GitHub:
+
+```bash
+npm run release:publish -- --dry-run
+npm run release:publish
 ```
 
 ### 2.3 Build and preview the complete documentation site
@@ -853,7 +883,7 @@ A modular, immortal cellular AI tooling ecosystem built on the Model Context Pro
 
 **Read all documentation on the website:** [Document library](https://hela.my.id/library.html) · [Navigasi Bahasa Indonesia](https://hela.my.id/id/library.html). Guides, release history, contribution rules, and verification reports are published in full, with search and source downloads. Documents retain their source language.
 
-Current source snapshot: **v1.15.2**, with runtime **1.5.3**. True first-call startup, fingerprinted discovery caches, canonical inventory tooling, profile-aware local capabilities, and managed snapshot updates are implemented; see [on-demand runtime](docs/on-demand-runtime.md) and [installation updates](docs/installation.md#updates-and-automatic-checks). Authenticated Zed/Codex ACP sessions, hardware integrations, and live vault conflict resolution remain separate; see [release notes](RELEASE_NOTES.md).
+Current source snapshot: **v1.16.0**, with runtime **1.5.3**. True first-call startup, fingerprinted discovery caches, canonical inventory tooling, profile-aware local capabilities, and managed snapshot updates are implemented; see [on-demand runtime](docs/on-demand-runtime.md) and [installation updates](docs/installation.md#updates-and-automatic-checks). Authenticated Zed/Codex ACP sessions, hardware integrations, and live vault conflict resolution remain separate; see [release notes](RELEASE_NOTES.md).
 
 ![Blotcat plugging MCP server cables into the central AI Hub](assets/blotcat-hero.jpg)
 
@@ -990,7 +1020,7 @@ node setup.mjs --profile headless-server --client claude --non-interactive
 
 **Pinned Immutable Release Snapshot:**
 ```bash
-node setup.mjs --profile dev-workspace --client cursor --snapshot v1.15.2 --non-interactive
+node setup.mjs --profile dev-workspace --client cursor --snapshot v1.16.0 --non-interactive
 ```
 
 **Single-endpoint Runtime (one MCP connection for the selected profile):**
@@ -1144,6 +1174,10 @@ The HeLa project respectfully recognizes **Henrietta Lacks** and the enduring sc
 URL: https://hela.my.id/library/RELEASE_NOTES.html
 
 # HeLa MCP Ecosystem Release Notes
+
+## v1.16.0 — release tooling and install-script policy hardening
+
+Same cell and runtime pins as 1.15.2. `npm run release:publish` tags the release commit and creates the GitHub Release from the changelog section, idempotently and with a `--dry-run` plan, so releases cannot lag behind the version again. `docs:check` now also verifies cell lockfiles, changelogs and generated cell docs whenever the checkouts are present, and the pin tool rejects tree objects, refuses snapshot/inventory drift on untouched pins, supports releases with no pin change, stops carrying stale verification counts, and stores reviewed `installScripts` in the snapshot for the installer to honour. `update:cells` applies the npm 12 allow-list policy to sibling updates, and prerelease runtime versions regenerate docs cleanly. The quickstart tests and Pages workflow are hardened (escaped roles, provider-qualified secret asks, indented code after fences, entity-decoded links; read-only validation before a write-scoped deploy job).
 
 ## v1.15.2 — proxy and custom CA forwarded to dependency setup
 
@@ -2328,7 +2362,7 @@ URL: https://hela.my.id/library/docs/current-versions.html
 
 # Current versions and tool surfaces
 
-Generated from package metadata, inventory, and the schema catalog. Ecosystem **1.15.2**; runtime **1.5.3**.
+Generated from package metadata, inventory, and the schema catalog. Ecosystem **1.16.0**; runtime **1.5.3**.
 
 - **HeLa Mitosis** (`hela-mitosis`): server **3.2.0**, GPL-3.0-or-later, 24–29 canonical tools; [source](https://github.com/Hela-Ecosystem/chaining-mcp).
 - **HeLa Genome** (`hela-genome`): server **3.3.0**, GPL-3.0-or-later, 31 canonical tools; [source](https://github.com/Hela-Ecosystem/project-mcp).
