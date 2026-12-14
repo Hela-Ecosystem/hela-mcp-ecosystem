@@ -24,10 +24,16 @@ export function profileCapabilities(profile) {
   };
 }
 
+/** Strip credentials embedded in proxy URLs before any command output reaches a log. */
+export function scrubSecrets(text) {
+  return String(text ?? '').replace(/([a-z][a-z0-9+.-]*:\/\/)[^/\s@]+@/gi, '$1***@');
+}
+
 export function run(command, args, options = {}) {
   const result = spawnSync(command, args, { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, timeout: 600000, ...options });
   if (result.error || result.status !== 0) {
-    throw new Error(`${command} failed${result.error ? `: ${result.error.code}` : ` (exit ${result.status})`}${result.stderr ? `\n${result.stderr.slice(-3000)}` : ''}`);
+    const detail = result.stderr ? `\n${scrubSecrets(result.stderr.slice(-3000))}` : '';
+    throw new Error(`${command} failed${result.error ? `: ${result.error.code}` : ` (exit ${result.status})`}${detail}`);
   }
   return result.stdout?.trim() ?? '';
 }
@@ -168,10 +174,27 @@ export function readInstallation(prefix) {
   return manifest;
 }
 
+// Dependency setup runs with a minimal allowlist, not the whole host environment:
+// no unrelated credentials and never NODE_TLS_REJECT_UNAUTHORIZED. Proxy variables and
+// an extra CA are forwarded so managed Git/npm installs work behind a corporate proxy
+// with TLS verification still on (issue #13).
+const BUILD_ENV_ALLOWLIST = ['PATH', 'LANG', 'LC_ALL', 'TMPDIR', 'SystemRoot', 'SSL_CERT_FILE', 'NIX_SSL_CERT_FILE',
+  'IN_NIX_SHELL', 'HELA_PROBE_DEBUG', 'NODE_EXTRA_CA_CERTS',
+  'HTTP_PROXY', 'HTTPS_PROXY', 'NO_PROXY', 'ALL_PROXY', 'http_proxy', 'https_proxy', 'no_proxy', 'all_proxy'];
+
 export function isolatedBuildEnvironment(home) {
-  return { ...Object.fromEntries(['PATH', 'LANG', 'LC_ALL', 'TMPDIR', 'SystemRoot', 'SSL_CERT_FILE', 'NIX_SSL_CERT_FILE', 'IN_NIX_SHELL', 'HELA_PROBE_DEBUG']
-    .filter(key => process.env[key] !== undefined).map(key => [key, process.env[key]])), HOME: home, USERPROFILE: home,
-  NODE_ENV: 'development', npm_config_cache: path.join(home, '.npm'), npm_config_audit: 'false', npm_config_fund: 'false' };
+  const inherited = {};
+  const seen = new Set();
+  for (const key of BUILD_ENV_ALLOWLIST) {
+    const value = process.env[key];
+    if (value === undefined) continue;
+    const identity = process.platform === 'win32' ? key.toLowerCase() : key;
+    if (seen.has(identity)) continue;
+    seen.add(identity);
+    inherited[key] = value;
+  }
+  return { ...inherited, HOME: home, USERPROFILE: home,
+    NODE_ENV: 'development', npm_config_cache: path.join(home, '.npm'), npm_config_audit: 'false', npm_config_fund: 'false' };
 }
 
 export function artifactDigest(directory, entry) {

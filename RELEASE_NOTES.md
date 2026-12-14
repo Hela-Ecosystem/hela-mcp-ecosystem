@@ -1,5 +1,9 @@
 # HeLa MCP Ecosystem Release Notes
 
+## v1.15.2 — proxy and custom CA forwarded to dependency setup
+
+Same cell and runtime pins as 1.15.1. Installs behind an HTTPS proxy or a private CA now work: the installer's isolated build environment forwards `HTTP_PROXY`/`HTTPS_PROXY`/`NO_PROXY`/`ALL_PROXY` (both cases) and `NODE_EXTRA_CA_CERTS` to Git and npm, while keeping `NODE_TLS_REJECT_UNAUTHORIZED` and unrelated host secrets out and scrubbing `user:pass@` from failure output (#13). The Windows `npm failed: ENOENT` report (#14) was already fixed in 1.11.33 via the shared `npm.cmd`-through-shell mapping and is included here.
+
 ## v1.15.1 — inventory version caught up, missing releases published
 
 Same cell and runtime pins as 1.15.0. `config/inventory.json` was still stamped `1.9.0`; it now follows `package.json` and `check-release-consistency` rejects any drift, closing the gap that mislabelled standalone Docker fallback tags. The GitHub tags and releases for `v1.11.33`, `v1.12.0`, `v1.13.0`, `v1.14.0` and `v1.15.0` are published alongside this one, so the Releases page is no longer stuck at `v1.11.32`.

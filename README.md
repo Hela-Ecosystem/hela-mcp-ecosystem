@@ -6,7 +6,7 @@ A modular, immortal cellular AI tooling ecosystem built on the Model Context Pro
 
 **Read all documentation on the website:** [Document library](https://hela.my.id/library.html) · [Navigasi Bahasa Indonesia](https://hela.my.id/id/library.html). Guides, release history, contribution rules, and verification reports are published in full, with search and source downloads. Documents retain their source language.
 
-Current source snapshot: **v1.15.1**, with runtime **1.5.3**. True first-call startup, fingerprinted discovery caches, canonical inventory tooling, profile-aware local capabilities, and managed snapshot updates are implemented; see [on-demand runtime](docs/on-demand-runtime.md) and [installation updates](docs/installation.md#updates-and-automatic-checks). Authenticated Zed/Codex ACP sessions, hardware integrations, and live vault conflict resolution remain separate; see [release notes](RELEASE_NOTES.md).
+Current source snapshot: **v1.15.2**, with runtime **1.5.3**. True first-call startup, fingerprinted discovery caches, canonical inventory tooling, profile-aware local capabilities, and managed snapshot updates are implemented; see [on-demand runtime](docs/on-demand-runtime.md) and [installation updates](docs/installation.md#updates-and-automatic-checks). Authenticated Zed/Codex ACP sessions, hardware integrations, and live vault conflict resolution remain separate; see [release notes](RELEASE_NOTES.md).
 
 ![Blotcat plugging MCP server cables into the central AI Hub](assets/blotcat-hero.jpg)
 
@@ -74,6 +74,7 @@ flowchart TB
 * **Node.js**: use Node 22 LTS for the tested full stack. Individual packages declare their own engine ranges; Receptor requires 22 and Enzyme requires at least 20.18.1.
 * **Git**: `>= 2.30.0`
 * **SQLite**: Genome uses Node bindings; the SQLite CLI is optional for inspection.
+* **Proxies and custom CAs**: export `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY` (or the lowercase forms) and `NODE_EXTRA_CA_CERTS` in the environment that launches `node setup.mjs`; dependency clones and npm builds receive them unchanged, TLS verification stays on, and unrelated variables are not inherited.
 
 ### 🤖 Install via AI Agent (One-Click Copy)
 
@@ -142,7 +143,7 @@ node setup.mjs --profile headless-server --client claude --non-interactive
 
 **Pinned Immutable Release Snapshot:**
 ```bash
-node setup.mjs --profile dev-workspace --client cursor --snapshot v1.15.1 --non-interactive
+node setup.mjs --profile dev-workspace --client cursor --snapshot v1.15.2 --non-interactive
 ```
 
 **Single-endpoint Runtime (one MCP connection for the selected profile):**

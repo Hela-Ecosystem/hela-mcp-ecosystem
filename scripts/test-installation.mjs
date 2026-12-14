@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { test, after } from 'node:test';
-import { parseOptions, installationPlan, readInstallation, modes, run, profileCapabilities, clientConfigTarget } from './installation.mjs';
+import { parseOptions, installationPlan, readInstallation, modes, run, profileCapabilities, clientConfigTarget, isolatedBuildEnvironment, scrubSecrets } from './installation.mjs';
 import { checkInstallation, checkContainerInstallation, missingFromRuntimeCatalog } from './doctor-installation.mjs';
 import { probeMcp } from './mcp-probe.mjs';
 import { downloadVerified } from './provision-needle.mjs';
@@ -426,6 +426,49 @@ test('HTTP fragments name the transport each harness expects, and --register is 
   const openclaw = JSON.parse(run(process.execPath, [path.join(root, 'scripts/generate-config.mjs'), 'minimal', '--client', 'openclaw',
     '--root', root, '--url', 'http://127.0.0.1:8080/mcp']));
   assert.deepEqual(openclaw.mcp.servers['hela-runtime'], { url: 'http://127.0.0.1:8080/mcp', transport: 'streamable-http' });
+});
+
+test('isolated build environment forwards proxy settings and an extra CA, and nothing else', () => {
+  const keys = ['HTTP_PROXY', 'HTTPS_PROXY', 'NO_PROXY', 'ALL_PROXY', 'http_proxy', 'https_proxy', 'no_proxy', 'all_proxy',
+    'NODE_EXTRA_CA_CERTS', 'NODE_TLS_REJECT_UNAUTHORIZED', 'AWS_SECRET_ACCESS_KEY', 'GITHUB_TOKEN', 'OPENROUTER_API_KEY'];
+  const saved = Object.fromEntries(keys.map(key => [key, process.env[key]]));
+  try {
+    for (const key of keys) delete process.env[key];
+    Object.assign(process.env, {
+      HTTP_PROXY: 'http://proxy.example:3128', HTTPS_PROXY: 'http://proxy.example:3128', NO_PROXY: 'localhost,.internal',
+      http_proxy: 'http://lower.example:3128', https_proxy: 'http://lower.example:3128', no_proxy: 'localhost',
+      all_proxy: 'http://all.example:3128', NODE_EXTRA_CA_CERTS: path.join(scratch, 'ca.pem'),
+      NODE_TLS_REJECT_UNAUTHORIZED: '0', AWS_SECRET_ACCESS_KEY: 'sentinel-host-secret', GITHUB_TOKEN: 'ghp_unrelated', OPENROUTER_API_KEY: 'sk-unrelated',
+    });
+    const home = path.join(scratch, 'isolated-home-env');
+    const env = isolatedBuildEnvironment(home);
+    assert.equal(env.HTTP_PROXY, 'http://proxy.example:3128');
+    assert.equal(env.https_proxy, 'http://lower.example:3128');
+    assert.equal(env.no_proxy, 'localhost');
+    assert.equal(env.all_proxy, 'http://all.example:3128');
+    assert.equal(env.NODE_EXTRA_CA_CERTS, path.join(scratch, 'ca.pem'));
+    assert.equal(env.HOME, home);
+    assert.equal(env.USERPROFILE, home);
+    for (const excluded of ['NODE_TLS_REJECT_UNAUTHORIZED', 'AWS_SECRET_ACCESS_KEY', 'GITHUB_TOKEN', 'OPENROUTER_API_KEY']) {
+      assert.equal(env[excluded], undefined, `${excluded} must not reach dependency setup`);
+    }
+    const child = JSON.parse(run(process.execPath, ['-e',
+      'process.stdout.write(JSON.stringify({ proxy: process.env.HTTPS_PROXY, lower: process.env.http_proxy, ca: process.env.NODE_EXTRA_CA_CERTS, tls: process.env.NODE_TLS_REJECT_UNAUTHORIZED ?? null, secret: process.env.AWS_SECRET_ACCESS_KEY ?? null }))'], { env }));
+    assert.deepEqual(child, { proxy: 'http://proxy.example:3128', lower: 'http://lower.example:3128', ca: path.join(scratch, 'ca.pem'), tls: null, secret: null });
+  } finally {
+    for (const key of keys) { if (saved[key] === undefined) delete process.env[key]; else process.env[key] = saved[key]; }
+  }
+});
+
+test('credential-bearing proxy URLs are scrubbed from failure output', () => {
+  assert.equal(scrubSecrets('fatal https://alice:s3cret@proxy.example:8443/repo.git'), 'fatal https://***@proxy.example:8443/repo.git');
+  assert.equal(scrubSecrets('http://token@proxy:8080 ok https://example.com/a@b'), 'http://***@proxy:8080 ok https://example.com/a@b');
+  assert.throws(() => run(process.execPath, ['-e', 'console.error("npm ERR! proxy https://user:pass@proxy.internal:8080"); process.exit(1)']),
+    error => {
+      assert.match(error.message, /https:\/\/\*\*\*@proxy\.internal:8080/);
+      assert.doesNotMatch(error.message, /user:pass/);
+      return true;
+    });
 });
 
 test('--client auto detects installed clients from config files and CLIs', () => {

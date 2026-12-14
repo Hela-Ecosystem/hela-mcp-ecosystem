@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "snapshot_version": "1.15.1",
-  "created_at": "2026-12-14T20:26:43Z",
-  "description": "Installer release with the same cell and runtime pins as 1.15.0: config/inventory.json now carries the package version, check-release-consistency enforces it, and the missing v1.11.33 through v1.15.0 GitHub tags and releases are published.",
+  "snapshot_version": "1.15.2",
+  "created_at": "2026-12-14T20:33:35Z",
+  "description": "Installer release with the same cell and runtime pins as 1.15.1: dependency setup forwards proxy settings (both cases) and NODE_EXTRA_CA_CERTS, never inherits TLS-disable or unrelated secrets, and scrubs credential-bearing URLs from failure output (issue #13).",
   "environment": {
     "node_minimum": ">=22.0.0",
     "recommended_node": "22 LTS (validated 22.23.4)",
