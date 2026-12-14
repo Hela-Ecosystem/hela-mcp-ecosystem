@@ -1,6 +1,15 @@
 # Source: CHANGELOG.md
 URL: https://hela.my.id/library/CHANGELOG.html
 
+## [1.15.2] - 2026-12-15
+
+No cell or runtime pin changes.
+
+### Fixed
+- Dependency setup behind a proxy or custom CA (#13): `isolatedBuildEnvironment()` now forwards `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY` and `ALL_PROXY` in both cases, plus `NODE_EXTRA_CA_CERTS`, to the Git and npm subprocesses. `NODE_TLS_REJECT_UNAUTHORIZED`, provider keys and unrelated host secrets stay excluded, `HOME`/npm-cache isolation is unchanged, TLS verification stays on, and `run()` scrubs `scheme://user:pass@` credentials from command output before an error is printed.
+- Documentation and regression tests for #13: README Quick Start, `docs/installation.md` requirements and `llms.txt` list the supported variables and where to set them; tests assert the forwarded/withheld variables, that a child process receives them unchanged, and that credential-bearing proxy URLs never appear in a thrown error.
+- Refs #14: the Windows `npm failed: ENOENT` failure was already fixed in 1.11.33 (`runNpm` spawns `npm.cmd` through the shell on Windows, matching `npmMajor`); this release is the first with both fixes published together.
+
 ## [1.15.1] - 2026-12-15
 
 No cell or runtime pin changes.
@@ -844,7 +853,7 @@ A modular, immortal cellular AI tooling ecosystem built on the Model Context Pro
 
 **Read all documentation on the website:** [Document library](https://hela.my.id/library.html) · [Navigasi Bahasa Indonesia](https://hela.my.id/id/library.html). Guides, release history, contribution rules, and verification reports are published in full, with search and source downloads. Documents retain their source language.
 
-Current source snapshot: **v1.15.1**, with runtime **1.5.3**. True first-call startup, fingerprinted discovery caches, canonical inventory tooling, profile-aware local capabilities, and managed snapshot updates are implemented; see [on-demand runtime](docs/on-demand-runtime.md) and [installation updates](docs/installation.md#updates-and-automatic-checks). Authenticated Zed/Codex ACP sessions, hardware integrations, and live vault conflict resolution remain separate; see [release notes](RELEASE_NOTES.md).
+Current source snapshot: **v1.15.2**, with runtime **1.5.3**. True first-call startup, fingerprinted discovery caches, canonical inventory tooling, profile-aware local capabilities, and managed snapshot updates are implemented; see [on-demand runtime](docs/on-demand-runtime.md) and [installation updates](docs/installation.md#updates-and-automatic-checks). Authenticated Zed/Codex ACP sessions, hardware integrations, and live vault conflict resolution remain separate; see [release notes](RELEASE_NOTES.md).
 
 ![Blotcat plugging MCP server cables into the central AI Hub](assets/blotcat-hero.jpg)
 
@@ -912,6 +921,7 @@ flowchart TB
 * **Node.js**: use Node 22 LTS for the tested full stack. Individual packages declare their own engine ranges; Receptor requires 22 and Enzyme requires at least 20.18.1.
 * **Git**: `>= 2.30.0`
 * **SQLite**: Genome uses Node bindings; the SQLite CLI is optional for inspection.
+* **Proxies and custom CAs**: export `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY` (or the lowercase forms) and `NODE_EXTRA_CA_CERTS` in the environment that launches `node setup.mjs`; dependency clones and npm builds receive them unchanged, TLS verification stays on, and unrelated variables are not inherited.
 
 ### 🤖 Install via AI Agent (One-Click Copy)
 
@@ -980,7 +990,7 @@ node setup.mjs --profile headless-server --client claude --non-interactive
 
 **Pinned Immutable Release Snapshot:**
 ```bash
-node setup.mjs --profile dev-workspace --client cursor --snapshot v1.15.1 --non-interactive
+node setup.mjs --profile dev-workspace --client cursor --snapshot v1.15.2 --non-interactive
 ```
 
 **Single-endpoint Runtime (one MCP connection for the selected profile):**
@@ -1134,6 +1144,10 @@ The HeLa project respectfully recognizes **Henrietta Lacks** and the enduring sc
 URL: https://hela.my.id/library/RELEASE_NOTES.html
 
 # HeLa MCP Ecosystem Release Notes
+
+## v1.15.2 — proxy and custom CA forwarded to dependency setup
+
+Same cell and runtime pins as 1.15.1. Installs behind an HTTPS proxy or a private CA now work: the installer's isolated build environment forwards `HTTP_PROXY`/`HTTPS_PROXY`/`NO_PROXY`/`ALL_PROXY` (both cases) and `NODE_EXTRA_CA_CERTS` to Git and npm, while keeping `NODE_TLS_REJECT_UNAUTHORIZED` and unrelated host secrets out and scrubbing `user:pass@` from failure output (#13). The Windows `npm failed: ENOENT` report (#14) was already fixed in 1.11.33 via the shared `npm.cmd`-through-shell mapping and is included here.
 
 ## v1.15.1 — inventory version caught up, missing releases published
 
@@ -2314,7 +2328,7 @@ URL: https://hela.my.id/library/docs/current-versions.html
 
 # Current versions and tool surfaces
 
-Generated from package metadata, inventory, and the schema catalog. Ecosystem **1.15.1**; runtime **1.5.3**.
+Generated from package metadata, inventory, and the schema catalog. Ecosystem **1.15.2**; runtime **1.5.3**.
 
 - **HeLa Mitosis** (`hela-mitosis`): server **3.2.0**, GPL-3.0-or-later, 24–29 canonical tools; [source](https://github.com/Hela-Ecosystem/chaining-mcp).
 - **HeLa Genome** (`hela-genome`): server **3.3.0**, GPL-3.0-or-later, 31 canonical tools; [source](https://github.com/Hela-Ecosystem/project-mcp).
@@ -2621,6 +2635,7 @@ See [local acceptance evidence](installation-acceptance.md) for the tested mecha
 ## Requirements and boundaries
 
 - Use Node 22+ and Git. Native modules need Python, make, a C/C++ compiler, and platform headers. `--mode nix` supplies a pinned development toolchain and packages the runtime with Nix.
+- Dependency setup runs behind an HTTPS proxy when `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY` or `ALL_PROXY` (lowercase forms included) and `NODE_EXTRA_CA_CERTS` are set before `setup.mjs` starts. Those variables are forwarded unchanged to the Git and npm subprocesses; `NODE_TLS_REJECT_UNAUTHORIZED` and unrelated host secrets are never inherited, and credential-bearing URLs are scrubbed from failure output.
 - Docker modes require a working Docker daemon and Compose v2. Their images build the selected cells from pinned source; they do not require host npm dependencies or per-cell Dockerfiles.
 - The installer and maintenance commands are Node-first and run on Linux, macOS, and native Windows. Use `node setup.mjs` on Unix-like systems, `.\setup.ps1` in PowerShell, or `setup.cmd` in Command Prompt. The Bash files remain compatibility shims; Nix mode still requires a Unix-compatible Nix environment such as WSL.
 - The repository build, test, clean, and update runners use Node scripts, including the Windows `npm.cmd` executable where required. The installer, its rollback, and those runners share one mapping: `npm.cmd` through the shell on Windows, `npm` directly elsewhere, because Node refuses to spawn a `.cmd` file without a shell. Native Windows cold-install acceptance is still a separate verification boundary; optional browser, Android, Blender, provider, and client integrations remain platform-specific.

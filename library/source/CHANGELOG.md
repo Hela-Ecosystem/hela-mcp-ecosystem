@@ -1,3 +1,12 @@
+## [1.15.2] - 2026-12-15
+
+No cell or runtime pin changes.
+
+### Fixed
+- Dependency setup behind a proxy or custom CA (#13): `isolatedBuildEnvironment()` now forwards `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY` and `ALL_PROXY` in both cases, plus `NODE_EXTRA_CA_CERTS`, to the Git and npm subprocesses. `NODE_TLS_REJECT_UNAUTHORIZED`, provider keys and unrelated host secrets stay excluded, `HOME`/npm-cache isolation is unchanged, TLS verification stays on, and `run()` scrubs `scheme://user:pass@` credentials from command output before an error is printed.
+- Documentation and regression tests for #13: README Quick Start, `docs/installation.md` requirements and `llms.txt` list the supported variables and where to set them; tests assert the forwarded/withheld variables, that a child process receives them unchanged, and that credential-bearing proxy URLs never appear in a thrown error.
+- Refs #14: the Windows `npm failed: ENOENT` failure was already fixed in 1.11.33 (`runNpm` spawns `npm.cmd` through the shell on Windows, matching `npmMajor`); this release is the first with both fixes published together.
+
 ## [1.15.1] - 2026-12-15
 
 No cell or runtime pin changes.
