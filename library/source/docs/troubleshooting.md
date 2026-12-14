@@ -107,6 +107,8 @@ node <entrypoint-file>
    * **Kilo CLI**: `cat ~/.config/kilo/config.json`
    * **Zed Editor**: `cat ~/.config/zed/settings.json`
    * **Codex / ChatGPT**: `cat ~/.codex/config.toml`
+   * **Hermes Agent**: `cat "${HERMES_HOME:-$HOME/.hermes}/config.yaml"` (profiles use `~/.hermes/profiles/<name>/config.yaml`)
+   * **OpenClaw**: `cat "${OPENCLAW_CONFIG_PATH:-$HOME/.openclaw/openclaw.json}"`
 3. **Check reload behavior**: some clients require a restart; Zed can restart context servers immediately when settings are saved. Back up active memory/vault state before changing sync hooks. Never paste raw client configuration containing credentials into an issue or chat.
 
 ### Zed forwards a server that Codex already defines

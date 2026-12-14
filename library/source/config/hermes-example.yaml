@@ -1,0 +1,10 @@
+# Hermes Agent configuration fragment: merge `mcp_servers` into
+# $HERMES_HOME/config.yaml (default ~/.hermes/config.yaml). The installer never
+# writes this file; it prints the fragment it generated instead.
+mcp_servers:
+  hela-runtime:
+    command: "node"
+    args: ["/absolute/path/to/MCPservers/hela-runtime/dist/index.js"]
+    env:
+      HELA_PROFILE: "dev-workspace"
+      HELA_ECOSYSTEM_ROOT: "/absolute/path/to/MCPservers/hela-mcp-ecosystem"

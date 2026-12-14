@@ -22,7 +22,7 @@ cd hela-mcp-ecosystem
 node setup.mjs --mode runtime --profile dev-workspace --client opencode --non-interactive
 ```
 
-On Windows PowerShell, run `.\setup.ps1 --mode runtime --profile dev-workspace --client opencode --non-interactive`; in Command Prompt, use `setup.cmd` with the same arguments. Change the client to `cursor`, `claude`, `gemini`, `antigravity`, `kilo`, `zed`, or `codex` as appropriate. The installer prints its managed prefix and a private client fragment: review and merge that fragment into your client settings. It does not overwrite existing client files or reuse your working repositories. Run `node setup.mjs` without flags for interactive profile/mode/client selection.
+On Windows PowerShell, run `.\setup.ps1 --mode runtime --profile dev-workspace --client opencode --non-interactive`; in Command Prompt, use `setup.cmd` with the same arguments. Change the client to `cursor`, `claude`, `gemini`, `antigravity`, `kilo`, `zed`, `codex`, `hermes`, or `openclaw` as appropriate. The installer prints its managed prefix and a private client fragment: review and merge that fragment into your client settings. It does not overwrite existing client files or reuse your working repositories. Run `node setup.mjs` without flags for interactive profile/mode/client selection.
 
 All eight profiles are supported:
 

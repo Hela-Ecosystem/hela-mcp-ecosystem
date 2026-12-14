@@ -1,6 +1,18 @@
 # Source: CHANGELOG.md
 URL: https://hela.my.id/library/CHANGELOG.html
 
+## [1.13.0] - 2026-12-14
+
+No cell or runtime pin changes.
+
+### Added
+- Hermes Agent (`--client hermes`) and OpenClaw (`--client openclaw`) are first-class clients. The fragment uses the format each harness reads: YAML `mcp_servers` for `$HERMES_HOME/config.yaml` (default `~/.hermes/config.yaml`, `%LOCALAPPDATA%\hermes` on native Windows) and JSON `mcp.servers` for `$OPENCLAW_CONFIG_PATH` (default `~/.openclaw/openclaw.json`, moved by `OPENCLAW_HOME`/`OPENCLAW_PROFILE`). Both are stdio-only: HTTP fragments still fail rather than emit unverified syntax. `config/hermes-example.yaml` and `config/openclaw-example.json` document the shapes.
+- The installer reports what a harness install needs to survive a cleared session: the fragment path, the persistent target and key path, the host-side `hermes mcp add` / `openclaw mcp add` form, and a durability line naming the prefix and workspace. It still never writes a live client config.
+- `docs/installation.md` documents the session-scope traps that make a registration look durable when it is not: OpenClaw's composer "This session" scope (server saved disabled globally with a session-only override) and memory-only `/debug set`, Hermes' non-TTY `mcp add` answering its own prompt with "Cancelled." and saving nothing, per-profile config homes, and Dockerized harnesses mounted without their state volume.
+
+### Changed
+- The client matrix derives its client list from `scripts/installation.mjs` instead of a copy, so it now covers 12 clients × 8 profiles (96 combinations). The mode-switch acceptance fixture, browser configurator, generated quickstarts, README and troubleshooting targets include both harnesses.
+
 ## [1.12.0] - 2026-12-12
 
 No cell or runtime pin changes.
@@ -796,7 +808,7 @@ A modular, immortal cellular AI tooling ecosystem built on the Model Context Pro
 
 **Read all documentation on the website:** [Document library](https://hela.my.id/library.html) · [Navigasi Bahasa Indonesia](https://hela.my.id/id/library.html). Guides, release history, contribution rules, and verification reports are published in full, with search and source downloads. Documents retain their source language.
 
-Current source snapshot: **v1.12.0**, with runtime **1.5.3**. True first-call startup, fingerprinted discovery caches, canonical inventory tooling, profile-aware local capabilities, and managed snapshot updates are implemented; see [on-demand runtime](docs/on-demand-runtime.md) and [installation updates](docs/installation.md#updates-and-automatic-checks). Authenticated Zed/Codex ACP sessions, hardware integrations, and live vault conflict resolution remain separate; see [release notes](RELEASE_NOTES.md).
+Current source snapshot: **v1.13.0**, with runtime **1.5.3**. True first-call startup, fingerprinted discovery caches, canonical inventory tooling, profile-aware local capabilities, and managed snapshot updates are implemented; see [on-demand runtime](docs/on-demand-runtime.md) and [installation updates](docs/installation.md#updates-and-automatic-checks). Authenticated Zed/Codex ACP sessions, hardware integrations, and live vault conflict resolution remain separate; see [release notes](RELEASE_NOTES.md).
 
 ![Blotcat plugging MCP server cables into the central AI Hub](assets/blotcat-hero.jpg)
 
@@ -932,7 +944,7 @@ node setup.mjs --profile headless-server --client claude --non-interactive
 
 **Pinned Immutable Release Snapshot:**
 ```bash
-node setup.mjs --profile dev-workspace --client cursor --snapshot v1.12.0 --non-interactive
+node setup.mjs --profile dev-workspace --client cursor --snapshot v1.13.0 --non-interactive
 ```
 
 **Single-endpoint Runtime (one MCP connection for the selected profile):**
@@ -964,9 +976,11 @@ The installer writes private fragments inside its prefix, never directly into li
 - OpenCode and Kilo: `mcp` JSON with an installed local launcher, or a runtime HTTP URL.
 - Zed: `context_servers` JSON; preserve unrelated settings when merging.
 - Codex: `[mcp_servers.*]` TOML, with a launcher or HTTP URL.
+- Hermes Agent: YAML `mcp_servers` for `$HERMES_HOME/config.yaml` (default `~/.hermes/config.yaml`).
+- OpenClaw: `mcp.servers` JSON for `$OPENCLAW_CONFIG_PATH` (default `~/.openclaw/openclaw.json`).
 - Docker: functional `compose.json` for the built image, not speculative per-cell Dockerfiles or stdio port mappings.
 
-`--client skip` installs without generating a client fragment. Client authentication and GUI acceptance remain separate.
+Hermes and OpenClaw spawn MCP servers themselves, so their fragment is only a registration candidate: merge it into the config the harness host reads, and keep the prefix and workspace on a volume that survives the session. `--client skip` installs without generating a client fragment. Client authentication and GUI acceptance remain separate.
 
 ---
 
@@ -1082,6 +1096,10 @@ The HeLa project respectfully recognizes **Henrietta Lacks** and the enduring sc
 URL: https://hela.my.id/library/RELEASE_NOTES.html
 
 # HeLa MCP Ecosystem Release Notes
+
+## v1.13.0 — Hermes and OpenClaw clients, plus a persistence contract
+
+Same cell and runtime pins as 1.12.0. `--client hermes` and `--client openclaw` now emit the format each harness reads — YAML `mcp_servers` for `$HERMES_HOME/config.yaml`, JSON `mcp.servers` for `$OPENCLAW_CONFIG_PATH`/`~/.openclaw/openclaw.json` — stdio-only, with example files. Because both harnesses spawn MCP servers themselves, setup also prints the persistent target, the host-side `hermes mcp add` / `openclaw mcp add` form, and a durability line: an install and its unmerged fragment die with a discarded sandbox, so keep the prefix and workspace on a volume that outlives the session. It names the traps too — OpenClaw's "This session" composer scope and memory-only `/debug set`, Hermes' non-TTY `mcp add` cancelling itself — and still never writes a live client config. The client matrix now derives its list from the installer: 96 profile × client combinations.
 
 ## v1.12.0 — Nucleus profiles install RTK during setup
 
@@ -1943,7 +1961,7 @@ cd hela-mcp-ecosystem
 node setup.mjs --mode runtime --profile dev-workspace --client opencode --non-interactive
 ```
 
-On Windows PowerShell, run `.\setup.ps1 --mode runtime --profile dev-workspace --client opencode --non-interactive`; in Command Prompt, use `setup.cmd` with the same arguments. Change the client to `cursor`, `claude`, `gemini`, `antigravity`, `kilo`, `zed`, or `codex` as appropriate. The installer prints its managed prefix and a private client fragment: review and merge that fragment into your client settings. It does not overwrite existing client files or reuse your working repositories. Run `node setup.mjs` without flags for interactive profile/mode/client selection.
+On Windows PowerShell, run `.\setup.ps1 --mode runtime --profile dev-workspace --client opencode --non-interactive`; in Command Prompt, use `setup.cmd` with the same arguments. Change the client to `cursor`, `claude`, `gemini`, `antigravity`, `kilo`, `zed`, `codex`, `hermes`, or `openclaw` as appropriate. The installer prints its managed prefix and a private client fragment: review and merge that fragment into your client settings. It does not overwrite existing client files or reuse your working repositories. Run `node setup.mjs` without flags for interactive profile/mode/client selection.
 
 All eight profiles are supported:
 
@@ -2246,7 +2264,7 @@ URL: https://hela.my.id/library/docs/current-versions.html
 
 # Current versions and tool surfaces
 
-Generated from package metadata, inventory, and the schema catalog. Ecosystem **1.12.0**; runtime **1.5.3**.
+Generated from package metadata, inventory, and the schema catalog. Ecosystem **1.13.0**; runtime **1.5.3**.
 
 - **HeLa Mitosis** (`hela-mitosis`): server **3.2.0**, GPL-3.0-or-later, 24–29 canonical tools; [source](https://github.com/Hela-Ecosystem/chaining-mcp).
 - **HeLa Genome** (`hela-genome`): server **3.3.0**, GPL-3.0-or-later, 31 canonical tools; [source](https://github.com/Hela-Ecosystem/project-mcp).
@@ -2624,6 +2642,21 @@ node setup.mjs doctor --mode runtime --profile dev-workspace
 
 The selected-profile catalog is generated from fresh probes. Runtime verification checks exact cold catalog parity and zero cell startup, including its HTTP transport. The first actual cell call starts only its target.
 
+## Installing from an agent harness (Hermes, OpenClaw)
+
+`--client hermes` and `--client openclaw` emit the format each harness reads: YAML `mcp_servers` for `$HERMES_HOME/config.yaml` (default `~/.hermes/config.yaml`, `%LOCALAPPDATA%\hermes` on native Windows) and JSON `mcp.servers` for `$OPENCLAW_CONFIG_PATH` (default `~/.openclaw/openclaw.json`; `OPENCLAW_HOME`, `OPENCLAW_PROFILE`/`--profile` move it). Both are stdio-only in this release; HTTP fragments stay rejected until a real harness connection is verified. Like every other client, the installer writes only a private fragment and never edits the live harness file.
+
+Both harnesses spawn MCP servers themselves, so a registration survives only if it lands in the config the harness host reads and if the install it points at survives the session. The installer prints the fragment path, the persistent target, the host-side `hermes mcp add` / `openclaw mcp add` form, and this durability contract. Installs run inside a disposable harness sandbox must use `--prefix` and `--workspace` on a volume that outlives the session, or be repeated from the host; a discarded sandbox takes the prefix, the workspace, and any unmerged fragment with it.
+
+Scope traps make a registration look persistent when it is not: OpenClaw's composer "This session" scope saves the server disabled globally with a session-only override, and `/debug set` is memory-only; use the host CLI or the Gateway config instead, and restart or reload after editing. `hermes mcp add` probes the server and, on a non-TTY agent terminal, answers its own tool prompt with "Cancelled." and saves nothing — register from the harness host shell or edit `config.yaml`, then reload MCP. Hermes profiles (`-p`/`HERMES_HOME`) and an OpenClaw profile keep separate config files, and a Dockerized harness needs its state volume mounted.
+
+```bash
+node setup.mjs --mode runtime --profile dev-workspace --client hermes --non-interactive
+node setup.mjs --mode runtime --profile dev-workspace --client openclaw --non-interactive
+```
+
+Merge one `hela-runtime` entry, not one server per cell; keep the generated fragment private because it can contain supplied provider keys.
+
 ## Docker: separate cells or runtime
 
 ```bash
@@ -2765,8 +2798,10 @@ Output may contain credentials supplied through environment variables or options
 - **OpenCode / Kilo:** `mcp` JSON. Local entries have `type: "local"` and a command array.
 - **Zed:** `context_servers` JSON in `~/.config/zed/settings.json`. Preserve unrelated settings and shared server definitions.
 - **Codex:** TOML under **`[mcp_servers.<name>]`**, not `[mcpServers.<name>]`, in `~/.codex/config.toml`.
+- **Hermes Agent:** YAML under **`mcp_servers.<name>`** in `$HERMES_HOME/config.yaml` (default `~/.hermes/config.yaml`; profiles use their own home).
+- **OpenClaw:** JSON/JSON5 under **`mcp.servers.<name>`** in `$OPENCLAW_CONFIG_PATH` (default `~/.openclaw/openclaw.json`; `--profile`/`OPENCLAW_PROFILE` and `OPENCLAW_HOME` change it).
 
-Generate a private output file with `--out <path>` and review/merge it instead of replacing an existing client configuration blindly. Eight profiles and ten generator backends, including Docker and skip, are checked by the CLI matrix. Browser previews use placeholder paths; the CLI is the installation/configuration source.
+Generate a private output file with `--out <path>` and review/merge it instead of replacing an existing client configuration blindly. Eight profiles and twelve generator backends, including Hermes, OpenClaw, Docker and skip, are checked by the CLI matrix. Browser previews use placeholder paths; the CLI is the installation/configuration source.
 
 ## Single-endpoint runtime
 
@@ -3794,6 +3829,8 @@ node <entrypoint-file>
    * **Kilo CLI**: `cat ~/.config/kilo/config.json`
    * **Zed Editor**: `cat ~/.config/zed/settings.json`
    * **Codex / ChatGPT**: `cat ~/.codex/config.toml`
+   * **Hermes Agent**: `cat "${HERMES_HOME:-$HOME/.hermes}/config.yaml"` (profiles use `~/.hermes/profiles/<name>/config.yaml`)
+   * **OpenClaw**: `cat "${OPENCLAW_CONFIG_PATH:-$HOME/.openclaw/openclaw.json}"`
 3. **Check reload behavior**: some clients require a restart; Zed can restart context servers immediately when settings are saved. Back up active memory/vault state before changing sync hooks. Never paste raw client configuration containing credentials into an issue or chat.
 
 ### Zed forwards a server that Codex already defines

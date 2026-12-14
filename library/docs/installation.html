@@ -13,13 +13,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../style.css">
-  <link rel="stylesheet" href="../../library.css?v=1.12.0&amp;rev=f4fb3976fbca">
+  <link rel="stylesheet" href="../../library.css?v=1.13.0&amp;rev=f4fb3976fbca">
 </head>
 <body class="library-page" data-page-prefix="../../">
   <a href="#main-content" class="skip-link">Skip to main content</a>
   <div class="doc-shell">
     <aside class="doc-sidebar" aria-label="Documentation sections">
-      <div class="doc-brand"><a href="../../index.html" class="doc-brand-title">HeLa MCP Ecosystem</a><div class="doc-brand-meta">v1.12.0 · Runtime 1.5.3 · 10 CELLS</div></div>
+      <div class="doc-brand"><a href="../../index.html" class="doc-brand-title">HeLa MCP Ecosystem</a><div class="doc-brand-meta">v1.13.0 · Runtime 1.5.3 · 10 CELLS</div></div>
       <nav aria-label="Documentation"><details class="doc-mobile-nav" open><summary>Browse documentation</summary><ol class="doc-nav" start="0"><li><a href="../../library.html" aria-current="page"><span class="doc-nav-num">00</span> <span>Document library</span></a></li></ol>
 <div class="doc-nav-section">GETTING STARTED</div><ol class="doc-nav" start="1"><li><a href="../../index.html"><span class="doc-nav-num">01</span> <span>Overview</span></a></li>
 <li><a href="../../index.html#installation"><span class="doc-nav-num">02</span> <span>Installation</span></a></li>
@@ -183,6 +183,15 @@ node setup.mjs doctor --mode runtime --profile dev-workspace
 </div>
 <p><code>--runtime</code> is an alias for <code>--mode runtime</code>. <code>--with-runtime</code> additionally builds the daemon for an individual installation without switching its client fragment to one connection.</p>
 <p>The selected-profile catalog is generated from fresh probes. Runtime verification checks exact cold catalog parity and zero cell startup, including its HTTP transport. The first actual cell call starts only its target.</p>
+<h2 id="installing-from-an-agent-harness-hermes-openclaw">Installing from an agent harness (Hermes, OpenClaw)</h2>
+<p><code>--client hermes</code> and <code>--client openclaw</code> emit the format each harness reads: YAML <code>mcp_servers</code> for <code>$HERMES_HOME/config.yaml</code> (default <code>~/.hermes/config.yaml</code>, <code>%LOCALAPPDATA%\hermes</code> on native Windows) and JSON <code>mcp.servers</code> for <code>$OPENCLAW_CONFIG_PATH</code> (default <code>~/.openclaw/openclaw.json</code>; <code>OPENCLAW_HOME</code>, <code>OPENCLAW_PROFILE</code>/<code>--profile</code> move it). Both are stdio-only in this release; HTTP fragments stay rejected until a real harness connection is verified. Like every other client, the installer writes only a private fragment and never edits the live harness file.</p>
+<p>Both harnesses spawn MCP servers themselves, so a registration survives only if it lands in the config the harness host reads and if the install it points at survives the session. The installer prints the fragment path, the persistent target, the host-side <code>hermes mcp add</code> / <code>openclaw mcp add</code> form, and this durability contract. Installs run inside a disposable harness sandbox must use <code>--prefix</code> and <code>--workspace</code> on a volume that outlives the session, or be repeated from the host; a discarded sandbox takes the prefix, the workspace, and any unmerged fragment with it.</p>
+<p>Scope traps make a registration look persistent when it is not: OpenClaw's composer &quot;This session&quot; scope saves the server disabled globally with a session-only override, and <code>/debug set</code> is memory-only; use the host CLI or the Gateway config instead, and restart or reload after editing. <code>hermes mcp add</code> probes the server and, on a non-TTY agent terminal, answers its own tool prompt with &quot;Cancelled.&quot; and saves nothing — register from the harness host shell or edit <code>config.yaml</code>, then reload MCP. Hermes profiles (<code>-p</code>/<code>HERMES_HOME</code>) and an OpenClaw profile keep separate config files, and a Dockerized harness needs its state volume mounted.</p>
+<div class="code-dossier library-code"><button class="copy-btn library-copy" type="button">Copy code</button><pre><code class="language-bash">node setup.mjs --mode runtime --profile dev-workspace --client hermes --non-interactive
+node setup.mjs --mode runtime --profile dev-workspace --client openclaw --non-interactive
+</code></pre>
+</div>
+<p>Merge one <code>hela-runtime</code> entry, not one server per cell; keep the generated fragment private because it can contain supplied provider keys.</p>
 <h2 id="docker-separate-cells-or-runtime">Docker: separate cells or runtime</h2>
 <div class="code-dossier library-code"><button class="copy-btn library-copy" type="button">Copy code</button><pre><code class="language-bash">node setup.mjs --mode docker --profile dev-workspace --client cursor --non-interactive
 node setup.mjs doctor --mode docker --profile dev-workspace
@@ -250,13 +259,13 @@ node setup.mjs mode --prefix /path/to/existing/prefix --mode docker-runtime --cl
 <p>Doctor exits nonzero for missing or incomplete installations, modified builds, wrong revisions/versions, missing images, failed MCP replies, and runtime catalog/HTTP failures. A remote <code>--url</code> check verifies MCP initialize/discovery and the runtime version, not remote filesystem pins or hardware. Existing standalone sibling/nested checkouts remain diagnosable when no managed installation is selected.</p>
 <p>Never overwrite live SQLite files or force vault conflicts to resolve installation warnings. Use validated backups and a deliberate migration if you intend to move existing memory into a new managed prefix.</p>
 </article><footer class="doc-footer"><span>MIT SUITE · GPL-3.0 + MIT CELLS · HELA ECOSYSTEM</span><a href="../../library.html">Document library</a></footer></main>
-      <nav class="doc-toc" aria-label="On this page"><div class="doc-toc-title">ON THIS PAGE</div><ol id="tocList"><li><a href="#requirements-and-boundaries">Requirements and boundaries</a></li><li><a href="#measure-persona-and-discovery-payload-size">Measure persona and discovery payload size</a></li><li><a href="#managed-layout">Managed layout</a></li><li><a href="#individual-servers">Individual servers</a></li><li><a href="#single-stdio-runtime">Single stdio runtime</a></li><li><a href="#docker-separate-cells-or-runtime">Docker: separate cells or runtime</a></li><li><a href="#nix-runtime">Nix runtime</a></li><li><a href="#http-runtime">HTTP runtime</a></li><li><a href="#updates-and-automatic-checks">Updates and automatic checks</a></li><li><a href="#snapshots-reconfiguration-and-failures">Snapshots, reconfiguration, and failures</a></li><li><a href="#switch-modes-in-place">Switch modes in place</a></li></ol></nav>
+      <nav class="doc-toc" aria-label="On this page"><div class="doc-toc-title">ON THIS PAGE</div><ol id="tocList"><li><a href="#requirements-and-boundaries">Requirements and boundaries</a></li><li><a href="#measure-persona-and-discovery-payload-size">Measure persona and discovery payload size</a></li><li><a href="#managed-layout">Managed layout</a></li><li><a href="#individual-servers">Individual servers</a></li><li><a href="#single-stdio-runtime">Single stdio runtime</a></li><li><a href="#installing-from-an-agent-harness-hermes-openclaw">Installing from an agent harness (Hermes, OpenClaw)</a></li><li><a href="#docker-separate-cells-or-runtime">Docker: separate cells or runtime</a></li><li><a href="#nix-runtime">Nix runtime</a></li><li><a href="#http-runtime">HTTP runtime</a></li><li><a href="#updates-and-automatic-checks">Updates and automatic checks</a></li><li><a href="#snapshots-reconfiguration-and-failures">Snapshots, reconfiguration, and failures</a></li><li><a href="#switch-modes-in-place">Switch modes in place</a></li></ol></nav>
     </div>
   </div>
   <div class="cmd-backdrop" id="cmdPalette" role="dialog" aria-label="Search documentation and tools" aria-modal="true"><div class="cmd-modal"><div class="cmd-input-row"><label class="visually-hidden" for="cmdInput">Search documentation and tools</label><input class="cmd-input" id="cmdInput" placeholder="Search documentation and tools" type="search"><button class="btn cmd-close" type="button">Close</button></div><div class="cmd-results" id="cmdResults"></div></div></div>
-  <script src="../../release-data.js?v=1.12.0"></script>
-  <script src="../../library-data.js?v=1.12.0&amp;rev=5c06d4e56a44"></script>
-  <script src="../../library.js?v=1.12.0&amp;rev=e4e7b2f0ebad"></script>
-  <script src="../../app.js?v=1.12.0&amp;rev=2dfe17383063"></script>
+  <script src="../../release-data.js?v=1.13.0"></script>
+  <script src="../../library-data.js?v=1.13.0&amp;rev=79070e72d6e8"></script>
+  <script src="../../library.js?v=1.13.0&amp;rev=e4e7b2f0ebad"></script>
+  <script src="../../app.js?v=1.13.0&amp;rev=79116985b244"></script>
 </body>
 </html>
