@@ -3369,10 +3369,10 @@
       ]
     },
     "hela-genome": {
-      "revision": "c0e3e107546ad2e6a989fbccc9956b6906ae883c",
-      "version": "3.3.0",
+      "revision": "9c4573070bfab17384ddc097218bf9bba3156274",
+      "version": "3.3.1",
       "digests": [
-        "6146a7d969b9e29e55d0203a241e3cd15b83fd02a1a3ebd769c7d2089505928d"
+        "83fe8013220c5f598863a7137724111dd62610981cb98857cccd9e03f2551f40"
       ],
       "variants": [
         {

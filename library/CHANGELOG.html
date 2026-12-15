@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>[1.16.1] - 2026-12-14 — HeLa MCP Ecosystem</title>
-  <meta name="description" content="Runtime 1.5.4: catalog search scopes cell ids, stdio shuts down when the client closes stdin, linear domain scan, explicit ./ paths stay in cwd, HTTP transport owns…">
+  <title>[1.16.2] - 2026-12-15 — HeLa MCP Ecosystem</title>
+  <meta name="description" content="Genome 3.3.1: explicit GUARDIAN_CENTRAL_DB is authoritative and no longer seeded from legacy except the default path (INS-29).">
   <link rel="canonical" href="https://hela.my.id/library/CHANGELOG.html">
   <link rel="alternate" hreflang="en" href="https://hela.my.id/library/CHANGELOG.html">
   <link rel="alternate" hreflang="id" href="https://hela.my.id/id/library/CHANGELOG.html">
@@ -13,13 +13,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../style.css">
-  <link rel="stylesheet" href="../library.css?v=1.16.1&amp;rev=f4fb3976fbca">
+  <link rel="stylesheet" href="../library.css?v=1.16.2&amp;rev=f4fb3976fbca">
 </head>
 <body class="library-page" data-page-prefix="../">
   <a href="#main-content" class="skip-link">Skip to main content</a>
   <div class="doc-shell">
     <aside class="doc-sidebar" aria-label="Documentation sections">
-      <div class="doc-brand"><a href="../index.html" class="doc-brand-title">HeLa MCP Ecosystem</a><div class="doc-brand-meta">v1.16.1 · Runtime 1.5.4 · 10 CELLS</div></div>
+      <div class="doc-brand"><a href="../index.html" class="doc-brand-title">HeLa MCP Ecosystem</a><div class="doc-brand-meta">v1.16.2 · Runtime 1.5.4 · 10 CELLS</div></div>
       <nav aria-label="Documentation"><details class="doc-mobile-nav" open><summary>Browse documentation</summary><ol class="doc-nav" start="0"><li><a href="../library.html" aria-current="page"><span class="doc-nav-num">00</span> <span>Document library</span></a></li></ol>
 <div class="doc-nav-section">GETTING STARTED</div><ol class="doc-nav" start="1"><li><a href="../index.html"><span class="doc-nav-num">01</span> <span>Overview</span></a></li>
 <li><a href="../index.html#installation"><span class="doc-nav-num">02</span> <span>Installation</span></a></li>
@@ -34,8 +34,14 @@
     </aside>
     <div class="doc-main">
       <div class="doc-topbar"><a class="doc-topbar-title" href="../library.html">Document library</a><div class="topbar-actions"><div class="lang-switcher" aria-label="Language"><a class="lang-btn active" data-lang="en" href="CHANGELOG.html">EN</a><a class="lang-btn" data-lang="id" href="../id/library/CHANGELOG.html">ID</a></div><button class="btn open-cmd-palette" type="button">Search <kbd>Ctrl K</kbd></button><a class="btn" href="https://github.com/Hela-Ecosystem/hela-mcp-ecosystem">GitHub</a></div></div>
-      <main id="main-content" class="doc-content library-content"><article class="library-article" lang="en"><header class="library-document-meta" lang="en"><p class="library-kicker">Release history</p><p class="library-source">CHANGELOG.md</p><p>Original source language. <a href="source/CHANGELOG.md" download>Download source</a> · <a href="../library.html">All documents</a></p></header><h2 id="1161---2026-12-14">[1.16.1] - 2026-12-14</h2>
+      <main id="main-content" class="doc-content library-content"><article class="library-article" lang="en"><header class="library-document-meta" lang="en"><p class="library-kicker">Release history</p><p class="library-source">CHANGELOG.md</p><p>Original source language. <a href="source/CHANGELOG.md" download>Download source</a> · <a href="../library.html">All documents</a></p></header><h2 id="1162---2026-12-15">[1.16.2] - 2026-12-15</h2>
 <h3 id="changed">Changed</h3>
+<ul>
+<li>Genome 3.3.1: explicit GUARDIAN_CENTRAL_DB is authoritative and no longer seeded from legacy except the default path (INS-29).</li>
+<li>Pins: hela-genome 3.3.1 (9c45730).</li>
+</ul>
+<h2 id="1161---2026-12-14">[1.16.1] - 2026-12-14</h2>
+<h3 id="changed-1">Changed</h3>
 <ul>
 <li>Runtime 1.5.4: catalog search scopes cell ids, stdio shuts down when the client closes stdin, linear domain scan, explicit ./ paths stay in cwd, HTTP transport owns HELA_HTTP_PORT (RT-14, RT-15, RT-20, RT-21, ISS-50).</li>
 <li>Pins: hela-runtime 1.5.4 (27c114d).</li>
@@ -77,7 +83,7 @@
 <li><code>scripts/clients.mjs</code>: one registry for all ten host configs (cursor, claude, gemini, antigravity, opencode, kilo, zed, codex, hermes, openclaw; docker/skip stay manual-only), shared by detection, <code>--register</code>, and <code>doctor --hosts</code>. <code>doctor --hosts</code> now reads nine client applications / ten config files (Gemini's second path plus Cursor, Zed, Kilo and Antigravity) and keeps the advisory <code>harness:hermes</code> / <code>harness:openclaw</code> CLI rows.</li>
 <li><code>--register</code> covers every selected client, not only the two harnesses: native CLI writers for <code>hermes mcp add</code> (stdin-answered prompts), <code>openclaw mcp set</code>, <code>claude mcp add -s user</code> and <code>codex mcp add</code>; strict-JSON merges for <code>cursor</code>, <code>gemini</code>, <code>antigravity</code>, <code>opencode</code>, <code>kilo</code> and <code>zed</code> that preserve unrelated keys, refuse commented/JSONC files (falling back to the fragment), write a 0600 backup and read the entry back. Each client reports its own <code>registered</code> / <code>unverified</code> / <code>skipped</code> status; a CLI rejection fails the run after the installation and fragments are written.</li>
 </ul>
-<h3 id="changed-1">Changed</h3>
+<h3 id="changed-2">Changed</h3>
 <ul>
 <li>Registration status lines are per client (<code>Registration (cursor): registered</code>), the printed host-side commands include <code>claude mcp add -s user …</code> and <code>codex mcp add …</code> forms, and <code>--client</code> help text/quickstarts describe the list and <code>auto</code> forms.</li>
 <li>Tests: <code>--client auto</code> detection with a temporary HOME/PATH, a two-client install (<code>cursor,openclaw</code>) asserting both fragments and registrations while preserving unrelated Cursor settings, JSON merge/JSONC-refusal cases, and fake-CLI coverage for Claude and Codex.</li>
@@ -91,7 +97,7 @@
 <li>Live acceptance on 2026-12-15 replaced the documented-only claim: OpenClaw 2026.12.11 (Node 24) and Hermes Agent 0.19 with its MCP extra registered the managed launcher through their real CLIs, read it back, and completed an <code>initialize</code>/<code>tools/list</code> probe for both stdio and Streamable HTTP (<code>openclaw mcp doctor --probe</code>, <code>hermes mcp test</code>), against a fixture MCP server behind the installed launcher. The full HeLa runtime is not part of that fixture; it is exercised separately by doctor.</li>
 <li><code>doctor --hosts</code> gains advisory <code>harness:hermes</code> / <code>harness:openclaw</code> rows: it asks each CLI whether <code>hela-runtime</code> is registered and reports <code>WARN</code> (never a core failure) when the CLI is missing or does not confirm. The host doctor still does not parse either harness config itself.</li>
 </ul>
-<h3 id="changed-2">Changed</h3>
+<h3 id="changed-3">Changed</h3>
 <ul>
 <li><code>docs/installation.md</code>, <code>docs/integration.md</code>, <code>docs/reliability.md</code>, the troubleshooting entry, README, <code>llms.txt</code>, the site install prompts and the generated quickstarts describe registration, the read-back contract and the two HTTP shapes.</li>
 <li>Tests: a new <code>test-register-client</code> suite covers stdio/HTTP payloads, backups, read-back, rejection, an unverified read-back, a missing CLI and native Windows; <code>test:install</code> now includes an end-to-end <code>--register</code> install against a fake harness CLI and asserts the HTTP fragment shapes.</li>
@@ -104,7 +110,7 @@
 <li>The installer reports what a harness install needs to survive a cleared session: the fragment path, the persistent target and key path, the host-side <code>hermes mcp add</code> / <code>openclaw mcp add</code> form, and a durability line naming the prefix and workspace. It still never writes a live client config.</li>
 <li><code>docs/installation.md</code> documents the session-scope traps that make a registration look durable when it is not: OpenClaw's composer &quot;This session&quot; scope (server saved disabled globally with a session-only override) and memory-only <code>/debug set</code>, Hermes' non-TTY <code>mcp add</code> answering its own prompt with &quot;Cancelled.&quot; and saving nothing, per-profile config homes, and Dockerized harnesses mounted without their state volume.</li>
 </ul>
-<h3 id="changed-3">Changed</h3>
+<h3 id="changed-4">Changed</h3>
 <ul>
 <li>The client matrix derives its client list from <code>scripts/installation.mjs</code> instead of a copy, so it now covers 12 clients × 8 profiles (96 combinations). The mode-switch acceptance fixture, browser configurator, generated quickstarts, README and troubleshooting targets include both harnesses.</li>
 <li>The numbers that drift with a catalog or client change are now derived by <code>generate-docs</code> instead of typed: the default cell tool count (295) and the profile × client matrix (96) in README, CONTRIBUTING, the beginner guide, troubleshooting, the runtime page and the docs site (hero badges, meta descriptions, configurator leads, showcase). <code>docs:check</code> fails, naming the file, when one of those sentences stops matching.</li>
@@ -117,7 +123,7 @@
 <li><code>doctor</code> reports the RTK row for host installations and names drift when a binary recorded at install time disappears or changes version. A failed download never fails the install: it is recorded as <code>skipped</code> and commands stay unoptimised.</li>
 <li><code>HELA_RTK_INSTALL=1</code> runs the bootstrap under CI; <code>--without-system-deps</code> skips it, since RTK writes to the user's data directory rather than the prefix.</li>
 </ul>
-<h3 id="changed-4">Changed</h3>
+<h3 id="changed-5">Changed</h3>
 <ul>
 <li><code>docs/installation.md</code> documents the RTK capability and states the single npm mapping the installer, rollback, build, test, clean and update runners share.</li>
 </ul>
@@ -140,19 +146,19 @@
 <li><code>update-controller apply</code> runs the rollback code already installed, so the first update to 1.11.32 still has the old rollback. Run it from an npm 11 shell.</li>
 </ul>
 <h2 id="11131---2026-12-04">[1.11.31] - 2026-12-04</h2>
-<h3 id="changed-5">Changed</h3>
+<h3 id="changed-6">Changed</h3>
 <ul>
 <li>Runtime 1.5.3: memory_edit deletes only what the task orders deleted, and every entity it touches must be named in the task; &quot;Remember …&quot; never deletes (RT-19, hela-runtime#16). Enzyme 4.3.6: cross-spawn 7.1.2 (researcher-mcp#47).</li>
 <li>Pins: hela-runtime 1.5.3 (3be1006); hela-enzyme 4.3.6 (04b41a7).</li>
 </ul>
 <h2 id="11130---2026-12-03">[1.11.30] - 2026-12-03</h2>
-<h3 id="changed-6">Changed</h3>
+<h3 id="changed-7">Changed</h3>
 <ul>
 <li>Runtime 1.5.2 and Enzyme 4.3.5: hela.pipe fails a step whose tool the cell does not expose, or whose cell is unavailable, instead of reporting ok; a cell-local name on a namespaced endpoint is refused with the advertised name in the error; unknown names are logged; the cell loader reads every tools/list page; Enzyme marks unknown-tool and failure replies as errors (hela-mcp-ecosystem#11).</li>
 <li>Pins: hela-runtime 1.5.2 (7e5cb1e); hela-enzyme 4.3.5 (bfb4adb).</li>
 </ul>
 <h2 id="11129---2026-12-03">[1.11.29] - 2026-12-03</h2>
-<h3 id="changed-7">Changed</h3>
+<h3 id="changed-8">Changed</h3>
 <ul>
 <li>Runtime 1.5.1: the native agent runs no model-written shell command unless the task opens with a run order, refuses to overwrite an existing path when the task protects its original input, and extracts paths and search terms correctly (hela-runtime#14, #11, #12).</li>
 <li>Pins: hela-runtime 1.5.1 (2344c7d).</li>
@@ -182,7 +188,7 @@
 <li>Mitosis waits for a locked run database instead of failing.</li>
 </ul>
 <h2 id="11126---2026-11-27">[1.11.26] - 2026-11-27</h2>
-<h3 id="changed-8">Changed</h3>
+<h3 id="changed-9">Changed</h3>
 <ul>
 <li>Version housekeeping, no cell version changes. Nucleus and Receptor lockfiles state their package versions; Cytosol, Mitosis, Ribosome and Genome changelogs drop <code>[Unreleased]</code> blocks that had already shipped; Membrane, Nucleus and Receptor changelogs are ordered by version; the Membrane, Genome and Ribosome tool documents match the catalog; the runtime README names 1.4.5. Phenotype pins the zod advisory fix in its Remotion test fixture.</li>
 </ul>
@@ -283,7 +289,7 @@
 <li><code>hela-phenotype</code> 3.2.2 publishes only derived numbers: 37 slop gates, 68 brands in 9 categories, 14 motion categories, 19 themes, 18 systems, and the tool count from <code>tools/list</code>. Two rules that contradicted the code are removed, <code>get_reference</code> no longer leaks its absolute path, and a consistency test fails when a claim drifts.</li>
 </ul>
 <h2 id="1119---2026-11-23">[1.11.9] - 2026-11-23</h2>
-<h3 id="changed-9">Changed</h3>
+<h3 id="changed-10">Changed</h3>
 <ul>
 <li><code>hela-genome</code> 3.2.0 requires <code>HELA_GENOME_ALLOW_DESTRUCTIVE=true</code> for <code>insert_data</code>, <code>update_data</code> and <code>import_data</code>, matching <code>delete_data</code>; <code>read_graph</code> is paged with <code>nextCursor</code>. <strong>Breaking for bulk writes.</strong></li>
 </ul>
@@ -373,7 +379,7 @@
 <li><code>researcher-mcp</code> 4.2.1: the enzyme fixes from 4.1.0/4.2.0 were compiled into a module the shipped entry never loads. The real <code>research_brief</code> (root <code>research-server.ts</code>) now backs off once on an empty ranked result, discloses it, returns the feedback handle, and appends spool signals from <code>extract_content</code>. Found by post-deploy verification: the pinned 4.2.0 cell still behaved like 4.0.9.</li>
 </ul>
 <h2 id="1106---2026-11-22">[1.10.6] - 2026-11-22</h2>
-<h3 id="changed-10">Changed</h3>
+<h3 id="changed-11">Changed</h3>
 <ul>
 <li><strong><code>hela.pipe</code> fails closed.</strong> A chain whose middle step failed returned <code>ok: true</code> and piped the error text into the next step, which produced a confident result computed from <code>ENOENT</code>. <code>ok</code> now reflects every step, <code>failedStep</code> names the first failure, <code>onError</code> defaults to <code>stop</code>, and each result carries its own <code>ok</code>. This is a breaking default by intent: callers that checked <code>ok</code> were getting a wrong answer. Runtime 1.4.0.</li>
 </ul>
@@ -411,7 +417,7 @@
 <li><code>scripts/host-entry.sh</code> is the canonical client entry point, installed as <code>~/.local/bin/hela-runtime-mcp</code>. It resolves the interpreter at spawn time, refuses to start below the required major, sources one 0600 credentials file, and logs failures because MCP hosts swallow child stderr. It is PATH-independent: every external command is absolute, so it reports a stripped environment instead of failing inside it.</li>
 <li><code>docs/reliability.md</code> documents the host-to-cell failure model with eight diagrams. Sources are Mermaid under <code>assets/diagrams/</code>, renders are SVG beside them, because the document renderer carries <code>markdown-it</code> without Mermaid and escapes raw HTML.</li>
 </ul>
-<h3 id="changed-11">Changed</h3>
+<h3 id="changed-12">Changed</h3>
 <ul>
 <li>Credentials found in client-config backups were copied into mema-vault before those backups were deleted, so the host doctor reports a clean backup surface instead of a permanent warning. <code>docs/reliability.md</code> documents vault-based recovery.</li>
 </ul>
@@ -433,7 +439,7 @@
 <li>The priors carry a collapse guard, because a feedback loop can starve itself: one unlucky run lowers a source's multiplier, the lower multiplier keeps its results under the relevance floor, no further samples arrive, and the mistake becomes permanent. A source with no samples in an active class, or whose newest sample is over 30 days old, is floored at 1.0 and lifted by 0.15 so it stays reachable. Three tests in each repo fail if the guard is removed.</li>
 <li><code>scripts/check-prose-facts.mjs</code> now fails <code>docs:check</code> when hand-written prose restates a fact the build knows: an unknown Hela repository name, a live version literal, a roster claim that disagrees with the inventory or profile set, a licence no cell uses, or a per-profile server count that drifted. Ten tests prove each rule fires. It found two real drifts on its first run (a page claiming runtime 1.3.6 after the runtime moved, and a setup page pinning Phenotype 3.0.3 against an inventory at 3.0.5).</li>
 </ul>
-<h3 id="changed-12">Changed</h3>
+<h3 id="changed-13">Changed</h3>
 <ul>
 <li>Runtime <code>1.3.7</code> namespaces cell tools by default: <code>hela_nucleus_execute_command</code> instead of <code>execute_command</code>. A bare name shadows whatever the host already exposes and the collision is settled by whichever server connected last. <code>HELA_NAMESPACE_TOOLS=0</code> restores the previous surface; this is breaking for clients that pin bare tool names, and the manifest cache key already covers the mode so a switching client rebuilds its fingerprints once.</li>
 <li>Genome creates the parent directory of a configured database path. <code>GUARDIAN_CENTRAL_DB</code> pointing into a directory that did not exist yet used to die with <code>SQLITE_CANTOPEN</code> on the first query.</li>
@@ -455,7 +461,7 @@
 <li>Nucleus <code>3.0.6</code> passes any command containing <code>;</code>, <code>&amp;</code> or <code>|</code> to the shell instead of treating the whole string as a working directory, so <code>cd /tmp &amp;&amp; echo marker-ok</code> runs; only a standalone <code>cd</code> updates the session directory, and it takes its first path argument so a trailing option is not swallowed.</li>
 <li>Runtime <code>1.3.6</code> types the cell RPC boundary: <code>callTool</code> resolves a validated MCP tool result and raises <code>CellProtocolError</code> on a JSON-RPC error or an unexpected shape instead of forwarding <code>undefined</code>; cell directory resolution no longer consults <code>process.cwd()</code> and names the root and every path tried when a cell is missing; and a malformed JSON-RPC frame rejects its request immediately rather than costing a full timeout.</li>
 </ul>
-<h3 id="changed-13">Changed</h3>
+<h3 id="changed-14">Changed</h3>
 <ul>
 <li>One agent tool: Mitosis's cell-local <code>agent_run</code> was advertised next to the runtime-native <code>hela.agent.run</code> and carried the runtime description, so callers could not tell which one ran. Only <code>hela.agent.run</code> is exposed now.</li>
 <li>Genome <code>3.0.5</code> adds <code>npm run vault:conflicts</code>, which archives frontmatter-only sync conflicts without rewriting the note and lists body-divergent ones for a per-note decision. First pass: 641 conflicts archived, 615 left across 302 notes.</li>
@@ -494,7 +500,7 @@
 <li>Documented the runtime update tools (<code>hela.update.check</code>, <code>hela.update.apply</code>) in the README, the on-demand guide and <code>llms.txt</code>. They already shipped with runtime 1.3.x; the docs now name them so agents can find them.</li>
 </ul>
 <h2 id="1918---2026-11-19">[1.9.18] - 2026-11-19</h2>
-<h3 id="changed-14">Changed</h3>
+<h3 id="changed-15">Changed</h3>
 <ul>
 <li><code>npm audit fix</code> across nine cells and the runtime cleared a critical advisory in Mitosis and Cytosol plus twenty others: mitosis 11 to 3, cytosol 9 to 0, nucleus 8 to 0, membrane 10 to 3, genome/ribosome/enzyme/phenotype/runtime 2 to 0, receptor 1 to 0. The remaining findings need breaking majors (zod 4, glob 14) and stay with their open dependabot PRs.</li>
 <li>Runtime <code>1.3.3</code> refreshed its Nix fixed-output dependency hash, verified with a local <code>nix build</code> before release.</li>
@@ -552,7 +558,7 @@
 <ul>
 <li>Receptor <code>3.0.3</code>: the hardware integration harness spawned a non-existent entrypoint, so <code>npm run test:integration</code> could never pass; it now runs 18 checks against a real Pixel 8 (UI hierarchy, element discovery, app lifecycle, rotation, screen recording, session, screenshot, tap/swipe, clipboard).</li>
 </ul>
-<h3 id="changed-15">Changed</h3>
+<h3 id="changed-16">Changed</h3>
 <ul>
 <li>Repins Receptor and publishes the <code>v1.9.11</code> snapshot.</li>
 </ul>
@@ -571,13 +577,13 @@
 <li>Mitosis <code>3.0.4</code> splits <code>terminal.execute</code> into one-shot execution (Nucleus) and <code>terminal.session</code> (Ribosome), so planning can tell &quot;run pytest&quot; from &quot;drive a tmux session&quot;.</li>
 <li>Runtime <code>1.3.1</code> adds structured per-cell logs, per-cell start/restart/failure/tool counters on <code>/healthz</code>, and separate <code>/livez</code> and <code>/readyz</code> endpoints.</li>
 </ul>
-<h3 id="changed-16">Changed</h3>
+<h3 id="changed-17">Changed</h3>
 <ul>
 <li>Ribosome <code>3.1.0</code> gains <code>npm run test:remote</code>, a live integration test for the ssh transport (spawn, tmux, reattach, kill on close, transport exit kind) verified against <code>servy</code>.</li>
 <li>Repins the coordinated <code>v1.9.9</code> snapshot; <code>latest-stable</code> moves to it.</li>
 </ul>
 <h2 id="198---2026-11-18">[1.9.8] - 2026-11-18</h2>
-<h3 id="changed-17">Changed</h3>
+<h3 id="changed-18">Changed</h3>
 <ul>
 <li>Repin every changed cell in <code>config/inventory.json</code> and publish the coordinated <code>v1.9.8</code> snapshot: Nucleus <code>3.0.3</code>, Ribosome <code>3.1.0</code>, Membrane <code>3.0.2</code>, Enzyme <code>4.0.2</code>, Receptor <code>3.0.2</code>, Plastid <code>3.0.2</code>, Phenotype <code>3.0.3</code>, and Mitosis at the mema-vault backup commit.</li>
 <li>Regenerate <code>config/tool-catalog.json</code> and the per-cell canonical tool references from the new pins; the catalog still advertises 292 base tools across ten cells.</li>
@@ -722,18 +728,18 @@
 <li>Record native x86_64/aarch64 Linux Nix builds separately from client authentication, hardware testing, and unresolved vault conflicts.</li>
 </ul>
 <h2 id="300---2026-10-31">[3.0.0] - 2026-10-31</h2>
-<h3 id="changed-18">Changed</h3>
+<h3 id="changed-19">Changed</h3>
 <ul>
 <li><strong>Version reset to 3.0.0</strong> — per-server version metadata baseline reset (Phase 7). All <code>package.json</code>, MCP <code>ServerInfo.version</code>, and HTTP metadata now report <code>3.0.0</code>. This is a metadata/interface baseline reset; for <code>hela-plastid</code> it is not an upgrade from the previous <code>4.2.0</code> advert.</li>
 </ul>
 </article><footer class="doc-footer"><span>MIT SUITE · GPL-3.0 + MIT CELLS · HELA ECOSYSTEM</span><a href="../library.html">Document library</a></footer></main>
-      <nav class="doc-toc" aria-label="On this page"><div class="doc-toc-title">ON THIS PAGE</div><ol id="tocList"><li><a href="#1161---2026-12-14">[1.16.1] - 2026-12-14</a></li><li><a href="#1160---2026-12-15">[1.16.0] - 2026-12-15</a></li><li><a href="#1152---2026-12-15">[1.15.2] - 2026-12-15</a></li><li><a href="#1151---2026-12-15">[1.15.1] - 2026-12-15</a></li><li><a href="#1150---2026-12-15">[1.15.0] - 2026-12-15</a></li><li><a href="#1140---2026-12-15">[1.14.0] - 2026-12-15</a></li><li><a href="#1130---2026-12-14">[1.13.0] - 2026-12-14</a></li><li><a href="#1120---2026-12-12">[1.12.0] - 2026-12-12</a></li><li><a href="#11133---2026-12-12">[1.11.33] - 2026-12-12</a></li><li><a href="#11132---2026-12-05">[1.11.32] - 2026-12-05</a></li><li><a href="#11131---2026-12-04">[1.11.31] - 2026-12-04</a></li><li><a href="#11130---2026-12-03">[1.11.30] - 2026-12-03</a></li><li><a href="#11129---2026-12-03">[1.11.29] - 2026-12-03</a></li><li><a href="#11128---2026-12-01">[1.11.28] - 2026-12-01</a></li><li><a href="#11127---2026-11-27">[1.11.27] - 2026-11-27</a></li><li><a href="#11126---2026-11-27">[1.11.26] - 2026-11-27</a></li><li><a href="#11125---2026-11-26">[1.11.25] - 2026-11-26</a></li><li><a href="#11124---2026-11-25">[1.11.24] - 2026-11-25</a></li><li><a href="#11123---2026-11-25">[1.11.23] - 2026-11-25</a></li><li><a href="#11122---2026-11-25">[1.11.22] - 2026-11-25</a></li><li><a href="#11121---2026-11-25">[1.11.21] - 2026-11-25</a></li><li><a href="#11120---2026-11-24">[1.11.20] - 2026-11-24</a></li><li><a href="#11119---2026-11-24">[1.11.19] - 2026-11-24</a></li><li><a href="#11118---2026-11-24">[1.11.18] - 2026-11-24</a></li><li><a href="#11117---2026-11-24">[1.11.17] - 2026-11-24</a></li><li><a href="#11116---2026-11-23">[1.11.16] - 2026-11-23</a></li><li><a href="#11115---2026-11-23">[1.11.15] - 2026-11-23</a></li><li><a href="#11114---2026-11-23">[1.11.14] - 2026-11-23</a></li><li><a href="#11113---2026-11-23">[1.11.13] - 2026-11-23</a></li><li><a href="#11112---2026-11-23">[1.11.12] - 2026-11-23</a></li><li><a href="#11111---2026-11-23">[1.11.11] - 2026-11-23</a></li><li><a href="#11110---2026-11-23">[1.11.10] - 2026-11-23</a></li><li><a href="#1119---2026-11-23">[1.11.9] - 2026-11-23</a></li><li><a href="#1118---2026-11-22">[1.11.8] - 2026-11-22</a></li><li><a href="#1117---2026-11-22">[1.11.7] - 2026-11-22</a></li><li><a href="#1116---2026-11-22">[1.11.6] - 2026-11-22</a></li><li><a href="#1115---2026-11-22">[1.11.5] - 2026-11-22</a></li><li><a href="#1114---2026-11-22">[1.11.4] - 2026-11-22</a></li><li><a href="#1113---2026-11-22">[1.11.3] - 2026-11-22</a></li><li><a href="#1112---2026-11-22">[1.11.2] - 2026-11-22</a></li><li><a href="#1111---2026-11-22">[1.11.1] - 2026-11-22</a></li><li><a href="#1110---2026-11-22">[1.11.0] - 2026-11-22</a></li><li><a href="#11010---2026-11-22">[1.10.10] - 2026-11-22</a></li><li><a href="#1109---2026-11-22">[1.10.9] - 2026-11-22</a></li><li><a href="#1108---2026-11-22">[1.10.8] - 2026-11-22</a></li><li><a href="#1107---2026-11-22">[1.10.7] - 2026-11-22</a></li><li><a href="#1106---2026-11-22">[1.10.6] - 2026-11-22</a></li><li><a href="#1105---2026-11-22">[1.10.5] - 2026-11-22</a></li><li><a href="#1104---2026-11-22">[1.10.4] - 2026-11-22</a></li><li><a href="#1103---2026-11-22">[1.10.3] - 2026-11-22</a></li><li><a href="#1102---2026-11-22">[1.10.2] - 2026-11-22</a></li><li><a href="#1101---2026-11-22">[1.10.1] - 2026-11-22</a></li><li><a href="#1100---2026-11-21">[1.10.0] - 2026-11-21</a></li><li><a href="#1927---2026-11-19">[1.9.27] - 2026-11-19</a></li><li><a href="#1926---2026-11-19">[1.9.26] - 2026-11-19</a></li><li><a href="#1925---2026-11-19">[1.9.25] - 2026-11-19</a></li><li><a href="#1924---2026-11-19">[1.9.24] - 2026-11-19</a></li><li><a href="#1923---2026-11-19">[1.9.23] - 2026-11-19</a></li><li><a href="#1922---2026-11-19">[1.9.22] - 2026-11-19</a></li><li><a href="#1921---2026-11-19">[1.9.21] - 2026-11-19</a></li><li><a href="#1920---2026-11-19">[1.9.20] - 2026-11-19</a></li><li><a href="#1919---2026-11-19">[1.9.19] - 2026-11-19</a></li><li><a href="#1918---2026-11-19">[1.9.18] - 2026-11-19</a></li><li><a href="#1917---2026-11-19">[1.9.17] - 2026-11-19</a></li><li><a href="#1916---2026-11-19">[1.9.16] - 2026-11-19</a></li><li><a href="#1915---2026-11-18">[1.9.15] - 2026-11-18</a></li><li><a href="#1914---2026-11-18">[1.9.14] - 2026-11-18</a></li><li><a href="#1913---2026-11-18">[1.9.13] - 2026-11-18</a></li><li><a href="#1912---2026-11-18">[1.9.12] - 2026-11-18</a></li><li><a href="#1911---2026-11-18">[1.9.11] - 2026-11-18</a></li><li><a href="#1910---2026-11-18">[1.9.10] - 2026-11-18</a></li><li><a href="#199---2026-11-18">[1.9.9] - 2026-11-18</a></li><li><a href="#198---2026-11-18">[1.9.8] - 2026-11-18</a></li><li><a href="#197---2026-11-18">[1.9.7] - 2026-11-18</a></li><li><a href="#196---2026-11-15">[1.9.6] - 2026-11-15</a></li><li><a href="#195---2026-11-15">[1.9.5] - 2026-11-15</a></li><li><a href="#194---2026-11-15">[1.9.4] - 2026-11-15</a></li><li><a href="#193---2026-11-15">[1.9.3] - 2026-11-15</a></li><li><a href="#192---2026-11-14">[1.9.2] - 2026-11-14</a></li><li><a href="#191---2026-11-14">[1.9.1] - 2026-11-14</a></li><li><a href="#190---2026-11-14">[1.9.0] - 2026-11-14</a></li><li><a href="#180---2026-11-13">[1.8.0] - 2026-11-13</a></li><li><a href="#170---2026-11-13">[1.7.0] - 2026-11-13</a></li><li><a href="#164---2026-11-13">[1.6.4] - 2026-11-13</a></li><li><a href="#163---2026-11-13">[1.6.3] - 2026-11-13</a></li><li><a href="#162---2026-11-08">[1.6.2] - 2026-11-08</a></li><li><a href="#161---2026-11-08">[1.6.1] - 2026-11-08</a></li><li><a href="#160---2026-11-08">[1.6.0] - 2026-11-08</a></li><li><a href="#153---2026-11-07">[1.5.3] - 2026-11-07</a></li><li><a href="#152---2026-11-07">[1.5.2] - 2026-11-07</a></li><li><a href="#151---2026-11-06">[1.5.1] - 2026-11-06</a></li><li><a href="#150---2026-11-06">[1.5.0] - 2026-11-06</a></li><li><a href="#140---2026-11-06">[1.4.0] - 2026-11-06</a></li><li><a href="#300---2026-10-31">[3.0.0] - 2026-10-31</a></li></ol></nav>
+      <nav class="doc-toc" aria-label="On this page"><div class="doc-toc-title">ON THIS PAGE</div><ol id="tocList"><li><a href="#1162---2026-12-15">[1.16.2] - 2026-12-15</a></li><li><a href="#1161---2026-12-14">[1.16.1] - 2026-12-14</a></li><li><a href="#1160---2026-12-15">[1.16.0] - 2026-12-15</a></li><li><a href="#1152---2026-12-15">[1.15.2] - 2026-12-15</a></li><li><a href="#1151---2026-12-15">[1.15.1] - 2026-12-15</a></li><li><a href="#1150---2026-12-15">[1.15.0] - 2026-12-15</a></li><li><a href="#1140---2026-12-15">[1.14.0] - 2026-12-15</a></li><li><a href="#1130---2026-12-14">[1.13.0] - 2026-12-14</a></li><li><a href="#1120---2026-12-12">[1.12.0] - 2026-12-12</a></li><li><a href="#11133---2026-12-12">[1.11.33] - 2026-12-12</a></li><li><a href="#11132---2026-12-05">[1.11.32] - 2026-12-05</a></li><li><a href="#11131---2026-12-04">[1.11.31] - 2026-12-04</a></li><li><a href="#11130---2026-12-03">[1.11.30] - 2026-12-03</a></li><li><a href="#11129---2026-12-03">[1.11.29] - 2026-12-03</a></li><li><a href="#11128---2026-12-01">[1.11.28] - 2026-12-01</a></li><li><a href="#11127---2026-11-27">[1.11.27] - 2026-11-27</a></li><li><a href="#11126---2026-11-27">[1.11.26] - 2026-11-27</a></li><li><a href="#11125---2026-11-26">[1.11.25] - 2026-11-26</a></li><li><a href="#11124---2026-11-25">[1.11.24] - 2026-11-25</a></li><li><a href="#11123---2026-11-25">[1.11.23] - 2026-11-25</a></li><li><a href="#11122---2026-11-25">[1.11.22] - 2026-11-25</a></li><li><a href="#11121---2026-11-25">[1.11.21] - 2026-11-25</a></li><li><a href="#11120---2026-11-24">[1.11.20] - 2026-11-24</a></li><li><a href="#11119---2026-11-24">[1.11.19] - 2026-11-24</a></li><li><a href="#11118---2026-11-24">[1.11.18] - 2026-11-24</a></li><li><a href="#11117---2026-11-24">[1.11.17] - 2026-11-24</a></li><li><a href="#11116---2026-11-23">[1.11.16] - 2026-11-23</a></li><li><a href="#11115---2026-11-23">[1.11.15] - 2026-11-23</a></li><li><a href="#11114---2026-11-23">[1.11.14] - 2026-11-23</a></li><li><a href="#11113---2026-11-23">[1.11.13] - 2026-11-23</a></li><li><a href="#11112---2026-11-23">[1.11.12] - 2026-11-23</a></li><li><a href="#11111---2026-11-23">[1.11.11] - 2026-11-23</a></li><li><a href="#11110---2026-11-23">[1.11.10] - 2026-11-23</a></li><li><a href="#1119---2026-11-23">[1.11.9] - 2026-11-23</a></li><li><a href="#1118---2026-11-22">[1.11.8] - 2026-11-22</a></li><li><a href="#1117---2026-11-22">[1.11.7] - 2026-11-22</a></li><li><a href="#1116---2026-11-22">[1.11.6] - 2026-11-22</a></li><li><a href="#1115---2026-11-22">[1.11.5] - 2026-11-22</a></li><li><a href="#1114---2026-11-22">[1.11.4] - 2026-11-22</a></li><li><a href="#1113---2026-11-22">[1.11.3] - 2026-11-22</a></li><li><a href="#1112---2026-11-22">[1.11.2] - 2026-11-22</a></li><li><a href="#1111---2026-11-22">[1.11.1] - 2026-11-22</a></li><li><a href="#1110---2026-11-22">[1.11.0] - 2026-11-22</a></li><li><a href="#11010---2026-11-22">[1.10.10] - 2026-11-22</a></li><li><a href="#1109---2026-11-22">[1.10.9] - 2026-11-22</a></li><li><a href="#1108---2026-11-22">[1.10.8] - 2026-11-22</a></li><li><a href="#1107---2026-11-22">[1.10.7] - 2026-11-22</a></li><li><a href="#1106---2026-11-22">[1.10.6] - 2026-11-22</a></li><li><a href="#1105---2026-11-22">[1.10.5] - 2026-11-22</a></li><li><a href="#1104---2026-11-22">[1.10.4] - 2026-11-22</a></li><li><a href="#1103---2026-11-22">[1.10.3] - 2026-11-22</a></li><li><a href="#1102---2026-11-22">[1.10.2] - 2026-11-22</a></li><li><a href="#1101---2026-11-22">[1.10.1] - 2026-11-22</a></li><li><a href="#1100---2026-11-21">[1.10.0] - 2026-11-21</a></li><li><a href="#1927---2026-11-19">[1.9.27] - 2026-11-19</a></li><li><a href="#1926---2026-11-19">[1.9.26] - 2026-11-19</a></li><li><a href="#1925---2026-11-19">[1.9.25] - 2026-11-19</a></li><li><a href="#1924---2026-11-19">[1.9.24] - 2026-11-19</a></li><li><a href="#1923---2026-11-19">[1.9.23] - 2026-11-19</a></li><li><a href="#1922---2026-11-19">[1.9.22] - 2026-11-19</a></li><li><a href="#1921---2026-11-19">[1.9.21] - 2026-11-19</a></li><li><a href="#1920---2026-11-19">[1.9.20] - 2026-11-19</a></li><li><a href="#1919---2026-11-19">[1.9.19] - 2026-11-19</a></li><li><a href="#1918---2026-11-19">[1.9.18] - 2026-11-19</a></li><li><a href="#1917---2026-11-19">[1.9.17] - 2026-11-19</a></li><li><a href="#1916---2026-11-19">[1.9.16] - 2026-11-19</a></li><li><a href="#1915---2026-11-18">[1.9.15] - 2026-11-18</a></li><li><a href="#1914---2026-11-18">[1.9.14] - 2026-11-18</a></li><li><a href="#1913---2026-11-18">[1.9.13] - 2026-11-18</a></li><li><a href="#1912---2026-11-18">[1.9.12] - 2026-11-18</a></li><li><a href="#1911---2026-11-18">[1.9.11] - 2026-11-18</a></li><li><a href="#1910---2026-11-18">[1.9.10] - 2026-11-18</a></li><li><a href="#199---2026-11-18">[1.9.9] - 2026-11-18</a></li><li><a href="#198---2026-11-18">[1.9.8] - 2026-11-18</a></li><li><a href="#197---2026-11-18">[1.9.7] - 2026-11-18</a></li><li><a href="#196---2026-11-15">[1.9.6] - 2026-11-15</a></li><li><a href="#195---2026-11-15">[1.9.5] - 2026-11-15</a></li><li><a href="#194---2026-11-15">[1.9.4] - 2026-11-15</a></li><li><a href="#193---2026-11-15">[1.9.3] - 2026-11-15</a></li><li><a href="#192---2026-11-14">[1.9.2] - 2026-11-14</a></li><li><a href="#191---2026-11-14">[1.9.1] - 2026-11-14</a></li><li><a href="#190---2026-11-14">[1.9.0] - 2026-11-14</a></li><li><a href="#180---2026-11-13">[1.8.0] - 2026-11-13</a></li><li><a href="#170---2026-11-13">[1.7.0] - 2026-11-13</a></li><li><a href="#164---2026-11-13">[1.6.4] - 2026-11-13</a></li><li><a href="#163---2026-11-13">[1.6.3] - 2026-11-13</a></li><li><a href="#162---2026-11-08">[1.6.2] - 2026-11-08</a></li><li><a href="#161---2026-11-08">[1.6.1] - 2026-11-08</a></li><li><a href="#160---2026-11-08">[1.6.0] - 2026-11-08</a></li><li><a href="#153---2026-11-07">[1.5.3] - 2026-11-07</a></li><li><a href="#152---2026-11-07">[1.5.2] - 2026-11-07</a></li><li><a href="#151---2026-11-06">[1.5.1] - 2026-11-06</a></li><li><a href="#150---2026-11-06">[1.5.0] - 2026-11-06</a></li><li><a href="#140---2026-11-06">[1.4.0] - 2026-11-06</a></li><li><a href="#300---2026-10-31">[3.0.0] - 2026-10-31</a></li></ol></nav>
     </div>
   </div>
   <div class="cmd-backdrop" id="cmdPalette" role="dialog" aria-label="Search documentation and tools" aria-modal="true"><div class="cmd-modal"><div class="cmd-input-row"><label class="visually-hidden" for="cmdInput">Search documentation and tools</label><input class="cmd-input" id="cmdInput" placeholder="Search documentation and tools" type="search"><button class="btn cmd-close" type="button">Close</button></div><div class="cmd-results" id="cmdResults"></div></div></div>
-  <script src="../release-data.js?v=1.16.1"></script>
-  <script src="../library-data.js?v=1.16.1&amp;rev=607518a03776"></script>
-  <script src="../library.js?v=1.16.1&amp;rev=e4e7b2f0ebad"></script>
-  <script src="../app.js?v=1.16.1&amp;rev=4c794578deeb"></script>
+  <script src="../release-data.js?v=1.16.2"></script>
+  <script src="../library-data.js?v=1.16.2&amp;rev=4543632b6c23"></script>
+  <script src="../library.js?v=1.16.2&amp;rev=e4e7b2f0ebad"></script>
+  <script src="../app.js?v=1.16.2&amp;rev=4c794578deeb"></script>
 </body>
 </html>

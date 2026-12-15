@@ -1,5 +1,9 @@
 # HeLa MCP Ecosystem Release Notes
 
+## v1.16.2 — Genome 3.3.1: explicit GUARDIAN_CENTRAL_DB is authoritative and no lon
+
+Genome 3.3.1: explicit GUARDIAN_CENTRAL_DB is authoritative and no longer seeded from legacy except the default path (INS-29).
+
 ## v1.16.1 — Runtime 1.5.4: catalog search scopes cell ids, stdio shuts down when t
 
 Runtime 1.5.4: catalog search scopes cell ids, stdio shuts down when the client closes stdin, linear domain scan, explicit ./ paths stay in cwd, HTTP transport owns HELA_HTTP_PORT (RT-14, RT-15, RT-20, RT-21, ISS-50).
