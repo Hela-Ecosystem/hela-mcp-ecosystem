@@ -1,3 +1,9 @@
+## [1.16.2] - 2026-12-15
+
+### Changed
+- Genome 3.3.1: explicit GUARDIAN_CENTRAL_DB is authoritative and no longer seeded from legacy except the default path (INS-29).
+- Pins: hela-genome 3.3.1 (9c45730).
+
 ## [1.16.1] - 2026-12-14
 
 ### Changed
