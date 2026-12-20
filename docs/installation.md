@@ -210,3 +210,9 @@ The command verifies the converted installation with the same doctor checks used
 Doctor exits nonzero for missing or incomplete installations, modified builds, wrong revisions/versions, missing images, failed MCP replies, and runtime catalog/HTTP failures. A remote `--url` check verifies MCP initialize/discovery and the runtime version, not remote filesystem pins or hardware. Existing standalone sibling/nested checkouts remain diagnosable when no managed installation is selected.
 
 Never overwrite live SQLite files or force vault conflicts to resolve installation warnings. Use validated backups and a deliberate migration if you intend to move existing memory into a new managed prefix.
+
+## Hosted mode: HTTP, bearer tokens and HeLa Console
+
+From runtime 1.6.0, HTTP transport binds `127.0.0.1` by default and requires a bearer token (`Authorization: Bearer hlk_…`) on `/mcp`; `/healthz` reveals only `{"status":"ok"}` without a valid token. `--no-auth` is accepted on loopback; opening a non-loopback listener without auth requires the explicit `--allow-insecure-no-auth` compatibility flag and prints a warning. Generated HTTP-mode launches from the installer keep working through that loopback compatibility path, while public or domain-hosted deployments should use bearer tokens with TLS instead.
+
+The runtime admin API listens on `127.0.0.1:8091` (`--admin-port`, token in `<state>/admin.token`) and the separate [HeLa Console](https://github.com/Hela-Ecosystem/hela-console) dashboard manages tokens, cells, catalog, playground, logs/audit, and updates. See [Hosted control plane](hosted-control-plane.md) for the local quick start, token scopes and presets, limits, the Docker Compose + Caddy deployment, and the admin API summary.

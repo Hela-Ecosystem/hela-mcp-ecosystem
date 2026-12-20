@@ -28,6 +28,7 @@ const ecosystem = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'u
 const KNOWN_REPOS = new Set([
   ...Object.values(inventory).map((item) => item.source),
   'hela-runtime',
+  'hela-console',
   'hela-mcp-ecosystem',
 ]);
 const LIVE_VERSIONS = new Set([

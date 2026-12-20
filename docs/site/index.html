@@ -33,7 +33,7 @@
         "name": "HeLa MCP Ecosystem",
         "applicationCategory": "DeveloperApplication",
         "license": ["https://opensource.org/license/mit","https://www.gnu.org/licenses/gpl-3.0.html"],
-        "softwareVersion": "1.16.4",
+        "softwareVersion": "1.16.5",
         "operatingSystem": "Linux, macOS, Windows",
         "url": "https://hela.my.id/",
         "downloadUrl": "https://github.com/Hela-Ecosystem/hela-mcp-ecosystem",
@@ -56,7 +56,7 @@
     <aside class="doc-sidebar" aria-label="Documentation sections">
       <div class="doc-brand">
         <a href="index.html" class="doc-brand-title">HeLa MCP Ecosystem</a>
-        <div class="doc-brand-meta">v1.16.4 · Runtime 1.6.1 · 10 CELLS</div>
+        <div class="doc-brand-meta">v1.16.5 · Runtime 1.6.1 · 10 CELLS</div>
       </div>
       <nav aria-label="Documentation">
       <div class="doc-nav-section" data-i18n="nav.section.started">GETTING STARTED</div>
@@ -178,6 +178,7 @@ node setup.mjs --profile dev-workspace --client opencode --mode runtime</code></
         <p>Are you an AI agent? Fetch the quickstart above: one plain page with the profile table, the exact install command for this release and the boundaries. It is generated from the same data as this site and never asks for credentials. Also available as <a href="agents.md">agents.md</a> and, for the whole documentation, <a href="llms-full.txt">llms-full.txt</a>.</p>
         <p><code>setup.mjs</code> installs pinned sources in a private managed prefix under <code>${XDG_DATA_HOME:-$HOME/.local/share}/hela/installations/</code> and writes a private client fragment to review before merging — it never replaces live client settings or existing repositories. <strong>Needle</strong> (local tool-search index) ships with every profile; Cytosol profiles also provision <strong>Mirage</strong>, the managed Python browser bridge. Native Windows uses <code>setup.ps1</code> or <code>setup.cmd</code>.</p>
         <p><code>--mode runtime</code> is the recommended shape: the selected profile stays behind one endpoint, and runtime is not itself a profile. Discovery starts no cells; the first call starts only its target. Every other flag — <code>--mode individual|docker|docker-runtime|nix</code>, <code>--prefix</code>, <code>--snapshot</code>, <code>--reconfigure</code>, <code>--without-model</code>, <code>--transport http --port 8080</code> — plus Docker daemon, Compose v2, and native toolchain prerequisites are documented in the <a href="https://github.com/Hela-Ecosystem/hela-mcp-ecosystem/blob/master/docs/installation.md">installation guide</a> and <a href="profiles.html">06 Profiles &amp; Config</a>.</p>
+        <p><strong>Hosted mode.</strong> Runtime 1.6+ can be the authenticated central entry point for a VPS or home server with a domain: scoped bearer tokens, rate and body limits, a loopback admin API, and the separate <a href="https://github.com/Hela-Ecosystem/hela-console">HeLa Console</a> dashboard (tokens, cells, catalog, playground, logs/audit, updates). Read the <a href="library/docs/hosted-control-plane.html">hosted control plane guide</a> for the local quick start, token scopes, and the Docker Compose + Caddy deployment.</p>
 
         <h2 id="verify" data-i18n="index.verify_title">Verify</h2>
         <p data-i18n="index.verify_desc">One command, expected green before use:</p>
@@ -213,7 +214,7 @@ node setup.mjs --profile dev-workspace --client opencode --mode runtime</code></
       <div class="cmd-results" id="cmdResults"></div>
     </div>
   </div>
-  <script src="release-data.js?v=1.16.4"></script>
-  <script src="app.js?v=1.16.4"></script>
+  <script src="release-data.js?v=1.16.5"></script>
+  <script src="app.js?v=1.16.5"></script>
 </body>
 </html>
