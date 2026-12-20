@@ -1,3 +1,9 @@
+## [1.16.6] - 2026-12-20
+
+### Changed
+- Runtime 1.6.2: refresh flake.nix npmDepsHash for the 1.6.x lockfile so pinned Nix builds pass in CI and installations.
+- Pins: hela-runtime 1.6.2 (477a3a8).
+
 ## [1.16.5] - 2026-12-20
 
 No cell or runtime pin changes.
