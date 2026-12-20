@@ -1,4 +1,4 @@
-# HeLa MCP Ecosystem v1.16.4
+# HeLa MCP Ecosystem v1.16.5
 
 > A reproducible, 10-server MCP (Model Context Protocol) distribution suite for AI
 > agents: dual-backbone orchestration (Mitosis reasoning + Genome memory graphs),
@@ -22,10 +22,11 @@
 - [Profiles & Config](https://hela.my.id/profiles.html): eight deployment profiles and the client configuration workbench.
 - [Showcase](https://hela.my.id/showcase.html): verified outputs and production deployments.
 - [Diagnostics](https://hela.my.id/troubleshooting.html): doctor diagnostics, failure scenarios, fixes.
+- [Hosted control plane](https://hela.my.id/library/docs/hosted-control-plane.html): runtime 1.6+ authentication, scoped tokens, admin API and the HeLa Console dashboard.
 - [Privacy](https://hela.my.id/privacy.html): what the site collects (nothing), third parties, local-first software.
 - [Terms](https://hela.my.id/terms.html): MIT suite with per-cell licences (six GPL-3.0-or-later), as-is warranty, operator responsibility.
 
-## Server roster (v1.16.4 source snapshot)
+## Server roster (v1.16.5 source snapshot)
 
 - HeLa Mitosis (orchestrator / agent runtime, 24–29 tools depending on enabled features)
 - HeLa Genome (state & memory knowledge graph, 31 tools)
@@ -44,7 +45,7 @@ starts only an invoked cell. Caches separate profile/root/namespace, revision,
 build, declared environment and feature configuration. inventory.json remains
 canonical; tool-catalog.json and profile-count docs are generated artifacts.
 
-Verification: the v1.16.4 catalog contains up to 300 canonical cell tools across the 10 servers listed above (feature-dependent Mitosis tools included). Each profile exposes the tools of its own cells plus the runtime's `hela.*` tools; per-profile counts are in docs/generated-profile-counts.md in the source repository. Native Nix package builds and client configuration checks remain separate from authenticated GUI and hardware checks.
+Verification: the v1.16.5 catalog contains up to 300 canonical cell tools across the 10 servers listed above (feature-dependent Mitosis tools included). Each profile exposes the tools of its own cells plus the runtime's `hela.*` tools; per-profile counts are in docs/generated-profile-counts.md in the source repository. Native Nix package builds and client configuration checks remain separate from authenticated GUI and hardware checks.
 
 ## Notes for AI consumers
 
@@ -60,7 +61,7 @@ Verification: the v1.16.4 catalog contains up to 300 canonical cell tools across
 - [Document library](https://hela.my.id/library.html)
 - [Full documentation text](https://hela.my.id/llms-full.txt)
 
-- [[1.16.4] - 2026-12-20](https://hela.my.id/library/CHANGELOG.html): CHANGELOG.md
+- [[1.16.5] - 2026-12-20](https://hela.my.id/library/CHANGELOG.html): CHANGELOG.md
 - [Contributing to the HeLa MCP Ecosystem](https://hela.my.id/library/CONTRIBUTING.html): CONTRIBUTING.md
 - [MIT License](https://hela.my.id/library/LICENSE.html): LICENSE
 - [HeLa MCP Ecosystem](https://hela.my.id/library/README.html): README.md
@@ -73,6 +74,7 @@ Verification: the v1.16.4 catalog contains up to 300 canonical cell tools across
 - [Servy runtime update — 2026-11-19](https://hela.my.id/library/docs/deployment-2026-11-19.html): docs/deployment-2026-11-19.md
 - [Documentation refresh — 2026-11-06](https://hela.my.id/library/docs/documentation-refresh-2026-11-06.html): docs/documentation-refresh-2026-11-06.md
 - [Generated profile counts](https://hela.my.id/library/docs/generated-profile-counts.html): docs/generated-profile-counts.md
+- [Hosted control plane: authenticated runtime and HeLa Console](https://hela.my.id/library/docs/hosted-control-plane.html): docs/hosted-control-plane.md
 - [Installer acceptance — 2026-11-07 (historical record)](https://hela.my.id/library/docs/installation-acceptance.html): docs/installation-acceptance.md
 - [Installation modes and doctor](https://hela.my.id/library/docs/installation.html): docs/installation.md
 - [MCP client integration](https://hela.my.id/library/docs/integration.html): docs/integration.md

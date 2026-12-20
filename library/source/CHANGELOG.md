@@ -1,3 +1,10 @@
+## [1.16.5] - 2026-12-20
+
+No cell or runtime pin changes.
+
+### Changed
+- Document the hosted control plane and HeLa Console: new docs/hosted-control-plane.md (tokens, scopes, limits, admin API, Compose + Caddy), links from README, installation guide, site overview (EN/ID) and llms.txt; prose-fact checker recognises the hela-console repository.
+
 ## [1.16.4] - 2026-12-20
 
 ### Changed

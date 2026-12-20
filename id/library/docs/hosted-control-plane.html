@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hosted control plane: authenticated runtime and HeLa Console — HeLa MCP Ecosystem</title>
+  <meta name="description" content="Since runtime 1.6.0, one HeLa Runtime can serve as the centralized entry point for every MCP client on a VPS or home server with a domain — protected by scoped bearer tokens…">
+  <link rel="canonical" href="https://hela.my.id/id/library/docs/hosted-control-plane.html">
+  <link rel="alternate" hreflang="en" href="https://hela.my.id/library/docs/hosted-control-plane.html">
+  <link rel="alternate" hreflang="id" href="https://hela.my.id/id/library/docs/hosted-control-plane.html">
+  <link rel="icon" type="image/svg+xml" href="../../../assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../../style.css">
+  <link rel="stylesheet" href="../../../library.css?v=1.16.5&amp;rev=f4fb3976fbca">
+</head>
+<body class="library-page" data-page-prefix="../../">
+  <a href="#main-content" class="skip-link">Langsung ke isi</a>
+  <div class="doc-shell">
+    <aside class="doc-sidebar" aria-label="Bagian dokumentasi">
+      <div class="doc-brand"><a href="../../index.html" class="doc-brand-title">Ekosistem HeLa MCP</a><div class="doc-brand-meta">v1.16.5 · Runtime 1.6.1 · 10 SEL</div></div>
+      <nav aria-label="Dokumentasi"><details class="doc-mobile-nav" open><summary>Jelajahi dokumentasi</summary><ol class="doc-nav" start="0"><li><a href="../../library.html" aria-current="page"><span class="doc-nav-num">00</span> <span>Pustaka dokumentasi</span></a></li></ol>
+<div class="doc-nav-section">MEMULAI</div><ol class="doc-nav" start="1"><li><a href="../../index.html"><span class="doc-nav-num">01</span> <span>Ikhtisar</span></a></li>
+<li><a href="../../index.html#installation"><span class="doc-nav-num">02</span> <span>Instalasi</span></a></li>
+<li><a href="../../index.html#verify"><span class="doc-nav-num">03</span> <span>Verifikasi</span></a></li></ol>
+<div class="doc-nav-section">REFERENSI</div><ol class="doc-nav" start="4"><li><a href="../../architecture.html"><span class="doc-nav-num">04</span> <span>Arsitektur</span></a></li>
+<li><a href="../../workflows.html"><span class="doc-nav-num">05</span> <span>Alur Kerja</span></a></li>
+<li><a href="../../profiles.html"><span class="doc-nav-num">06</span> <span>Profil &amp; Konfigurasi</span></a></li></ol>
+<div class="doc-nav-section">PENGOPERASIAN</div><ol class="doc-nav" start="7"><li><a href="../../showcase.html"><span class="doc-nav-num">07</span> <span>Pameran &amp; Demo</span></a></li>
+<li><a href="../../troubleshooting.html"><span class="doc-nav-num">08</span> <span>Diagnostik</span></a></li></ol>
+<div class="doc-nav-section">LEGAL &amp; HUKUM</div><ol class="doc-nav" start="9"><li><a href="../../privacy.html"><span class="doc-nav-num">09</span> <span>Privasi</span></a></li>
+<li><a href="../../terms.html"><span class="doc-nav-num">10</span> <span>Ketentuan</span></a></li></ol></details></nav>
+    </aside>
+    <div class="doc-main">
+      <div class="doc-topbar"><a class="doc-topbar-title" href="../../library.html">Pustaka dokumentasi</a><div class="topbar-actions"><div class="lang-switcher" aria-label="Language"><a class="lang-btn" data-lang="en" href="../../../library/docs/hosted-control-plane.html">EN</a><a class="lang-btn active" data-lang="id" href="hosted-control-plane.html">ID</a></div><button class="btn open-cmd-palette" type="button">Cari <kbd>Ctrl K</kbd></button><a class="btn" href="https://github.com/Hela-Ecosystem/hela-mcp-ecosystem">GitHub</a></div></div>
+      <main id="main-content" class="doc-content library-content"><article class="library-article" lang="en"><h1 id="hosted-control-plane-authenticated-runtime-and-hela-console" class="doc-title">Hosted control plane: authenticated runtime and HeLa Console</h1>
+<header class="library-document-meta" lang="id"><p class="library-kicker">Referensi</p><p class="library-source">docs/hosted-control-plane.md</p><p>Isi dalam bahasa sumber. <a href="../../../library/source/docs/hosted-control-plane.md" download>Unduh sumber</a> · <a href="../../library.html">Semua dokumen</a></p></header><p>Since runtime <strong>1.6.0</strong>, one HeLa Runtime can serve as the centralized entry point for every MCP client on a VPS or home server with a domain — protected by scoped bearer tokens and managed from a browser dashboard, <strong>HeLa Console</strong>.</p>
+<p>The same runtime binary and console work with any profile: a slim <code>minimal</code> install (3 cells), a full <code>dev-workspace</code> install (8 cells), or <code>all</code> (10 cells). Stdio transport is unchanged and still needs no token.</p>
+<p><img src="../../../assets/blotcat-hero.jpg" alt="Blotcat plugging MCP server cables into the central AI Hub" loading="lazy"></p>
+<h2 id="components">Components</h2>
+<div class="doc-table-wrap"><table class="doc-table"><caption class="visually-hidden">Hosted control plane: authenticated runtime and HeLa Console — tabel 1</caption>
+<thead>
+<tr>
+<th scope="col">Component</th>
+<th scope="col">Repository</th>
+<th scope="col">Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HeLa Runtime</td>
+<td><a href="https://github.com/Hela-Ecosystem/hela-runtime">Hela-Ecosystem/hela-runtime</a></td>
+<td>MCP endpoint (<code>/mcp</code>), bearer auth, per-token scopes and limits, local admin API</td>
+</tr>
+<tr>
+<td>HeLa Console</td>
+<td><a href="https://github.com/Hela-Ecosystem/hela-console">Hela-Ecosystem/hela-console</a></td>
+<td>Browser dashboard + single-admin login; authenticates and proxies to the runtime admin API</td>
+</tr>
+<tr>
+<td>Deployment recipe</td>
+<td><a href="https://github.com/Hela-Ecosystem/hela-runtime/tree/master/deploy">hela-runtime/deploy</a></td>
+<td>Docker Compose file, Caddy TLS config, <code>.env.example</code>, rollout notes</td>
+</tr>
+</tbody>
+</table></div>
+<p>The console is a separate process and package. It never talks to MCP clients directly; it calls the runtime's loopback admin API with a shared admin token. You can upgrade or restart it without touching cell processes.</p>
+<h2 id="topology">Topology</h2>
+<div class="code-dossier library-code"><button class="copy-btn library-copy" type="button">Salin kode</button><pre><code class="language-text">MCP clients ── HTTPS ──▶ reverse proxy (Caddy) ── /mcp, /healthz ──▶ runtime 127.0.0.1:8787
+operator browser ── HTTPS ── / ─────────────────▶ console 127.0.0.1:8092 ──▶ admin API 127.0.0.1:8091
+</code></pre>
+</div>
+<ul>
+<li>The reverse proxy is the only public listener (ports 80/443). It terminates TLS and routes <code>/mcp*</code> (plus <code>/healthz</code>) to the runtime and everything else to the console.</li>
+<li>The admin API (<code>--admin-port</code>, default <code>8091</code>) binds <code>127.0.0.1</code> by default and requires <code>X-Admin-Token</code>. <code>--admin-host</code> is only for a private container network such as the Compose example; never publish it through the proxy.</li>
+<li>Runtime state lives under <code>--state-dir</code> / <code>HELA_STATE_DIR</code> (default <code>~/.local/state/hela-runtime</code>): <code>tokens.json</code>, <code>audit.jsonl</code>, and <code>admin.token</code>, all mode 0600. Console state lives under <code>--state-dir</code> / <code>HELA_CONSOLE_STATE_DIR</code> (default <code>~/.local/state/hela-console</code>).</li>
+</ul>
+<h2 id="quick-start-local-no-docker">Quick start (local, no Docker)</h2>
+<p>Build the runtime and console:</p>
+<div class="code-dossier library-code"><button class="copy-btn library-copy" type="button">Salin kode</button><pre><code class="language-bash">git clone https://github.com/Hela-Ecosystem/hela-runtime.git
+cd hela-runtime &amp;&amp; npm ci &amp;&amp; npm run build
+
+git clone https://github.com/Hela-Ecosystem/hela-console.git
+cd ../hela-console &amp;&amp; npm ci &amp;&amp; npm run build
+</code></pre>
+</div>
+<p>Start the runtime in HTTP mode on loopback with a chosen profile, then start the console:</p>
+<div class="code-dossier library-code"><button class="copy-btn library-copy" type="button">Salin kode</button><pre><code class="language-bash"># terminal 1 — runtime (auth on by default; 127.0.0.1:8080)
+HELA_PROFILE=all node /path/to/hela-runtime/dist/index.js --transport http --port 8090 --admin-port 8091
+
+# terminal 2 — console (reads &lt;state&gt;/admin.token automatically when shared HELA_STATE_DIR)
+HELA_ADMIN_URL=http://127.0.0.1:8091 node /path/to/hela-console/dist/index.js --port 8092
+</code></pre>
+</div>
+<ol>
+<li>On first start the console prints a one-time bootstrap token to stderr and writes it to <code>&lt;console-state-dir&gt;/bootstrap.token</code> (mode 0600). Enter it on <code>http://127.0.0.1:8092</code> with a new admin password (12+ characters; optional TOTP).</li>
+<li>Open <strong>Clients</strong>, create a token (<code>read-only</code>, <code>standard</code>, <code>full</code>, or custom scope), and copy the MCP client configuration snippet shown once. It points clients at <code>http://127.0.0.1:8090/mcp</code> with <code>Authorization: Bearer hlk_…</code>.</li>
+<li>For a hosted domain, put a TLS reverse proxy in front or use the Compose recipe below.</li>
+</ol>
+<p>If the runtime and console run as different users or on different hosts, set the same secret with <code>HELA_ADMIN_TOKEN</code> or point the console at the token file with <code>HELA_ADMIN_TOKEN_FILE</code>.</p>
+<h2 id="docker-compose--caddy">Docker Compose + Caddy</h2>
+<p>The runtime repository ships a production-oriented layout under <code>deploy/</code> (see <a href="https://github.com/Hela-Ecosystem/hela-runtime/blob/master/deploy/README.md">deploy/README.md</a>):</p>
+<div class="code-dossier library-code"><button class="copy-btn library-copy" type="button">Salin kode</button><pre><code class="language-text">hela-mcp-ecosystem/   # mounted read-only at /ecosystem
+hela-runtime/         # includes deploy/
+hela-console/         # console UI + API
+</code></pre>
+</div>
+<div class="code-dossier library-code"><button class="copy-btn library-copy" type="button">Salin kode</button><pre><code class="language-bash">cd hela-runtime/deploy
+cp .env.example .env
+# set DOMAIN and HELA_ADMIN_TOKEN=$(openssl rand -hex 32), choose HELA_PROFILE
+docker compose up -d --build
+docker compose logs -f console    # first-run bootstrap token
+</code></pre>
+</div>
+<p>Open <code>https://$DOMAIN/</code>, complete setup, and create tokens under <strong>Clients</strong>. Caddy obtains and renews certificates automatically; only ports 80/443 are published. Runtime HTTP <code>8787</code>, admin API <code>8091</code>, and console <code>8092</code> stay on the internal Docker network. To reset a lost console password or TOTP device, stop the console container, remove <code>&lt;console-state-dir&gt;/console-state.json</code>, and start it again to issue a new bootstrap token.</p>
+<p>The same files work behind an existing nginx/Caddy reverse proxy without Docker: route <code>/mcp*</code> to the runtime and <code>/</code> to the console, set <code>HELA_CONSOLE_COOKIE_SECURE=1</code> (or rely on <code>X-Forwarded-Proto: https</code>), and optionally <code>HELA_CONSOLE_TRUST_PROXY=1</code> so login rate limiting uses the first <code>X-Forwarded-For</code> hop. Leave trust-proxy off when the console port is directly reachable.</p>
+<h2 id="client-tokens-and-scopes">Client tokens and scopes</h2>
+<p>Tokens use the format <code>hlk_&lt;keyId&gt;_&lt;secret&gt;</code>. Only a SHA-256 hash of the secret is stored; the raw token is shown once at creation. Revocation and expiry take effect on the next request.</p>
+<div class="doc-table-wrap"><table class="doc-table"><caption class="visually-hidden">Hosted control plane: authenticated runtime and HeLa Console — tabel 2</caption>
+<thead>
+<tr>
+<th scope="col">Scope</th>
+<th scope="col">Cells</th>
+<th scope="col">Runtime tools</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>read-only</code></td>
+<td><code>hela-membrane</code>, <code>hela-genome</code>, <code>hela-enzyme</code></td>
+<td><code>hela.catalog.list</code>, <code>hela.catalog.search</code></td>
+</tr>
+<tr>
+<td><code>standard</code></td>
+<td>read-only plus <code>hela-cytosol</code>, <code>hela-phenotype</code>, <code>hela-mitosis</code>, <code>hela-plastid</code> (those present in the profile)</td>
+<td>catalog tools + <code>hela.pipe</code>, <code>hela.agent.plan</code></td>
+</tr>
+<tr>
+<td><code>full</code></td>
+<td>every cell in the profile</td>
+<td>every runtime tool</td>
+</tr>
+<tr>
+<td>custom</td>
+<td>chosen cell ids (empty = no cell tools)</td>
+<td>chosen runtime tools (<code>hela.pipe</code>, <code>hela.agent.run</code>, <code>hela.agent.plan</code>, <code>hela.catalog.list</code>, <code>hela.catalog.search</code>, <code>hela.update.check</code>, <code>hela.update.apply</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Scope is enforced on <code>tools/list</code>, direct <code>tools/call</code>, every <code>hela.pipe</code> step, and every call the native agent dispatches. A token cannot choose a profile wider than the running runtime's <code>HELA_PROFILE</code>. <code>null</code> means unrestricted within the profile.</p>
+<p>Per-token request limits (environment variables on the runtime):</p>
+<div class="doc-table-wrap"><table class="doc-table"><caption class="visually-hidden">Hosted control plane: authenticated runtime and HeLa Console — tabel 3</caption>
+<thead>
+<tr>
+<th scope="col">Variable</th>
+<th scope="col">Default</th>
+<th scope="col">Behaviour over limit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>HELA_MAX_BODY_BYTES</code></td>
+<td><code>1048576</code> (1 MiB)</td>
+<td><code>413</code></td>
+</tr>
+<tr>
+<td><code>HELA_RATE_PER_MINUTE</code></td>
+<td><code>120</code></td>
+<td><code>429</code> with <code>Retry-After</code></td>
+</tr>
+<tr>
+<td><code>HELA_MAX_CONCURRENT</code></td>
+<td><code>20</code></td>
+<td><code>429</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Create a token without the console:</p>
+<div class="code-dossier library-code"><button class="copy-btn library-copy" type="button">Salin kode</button><pre><code class="language-bash">curl -s -X POST http://127.0.0.1:8091/admin/v1/tokens \
+  -H &quot;x-admin-token: $(cat ~/.local/state/hela-runtime/admin.token)&quot; \
+  -H 'content-type: application/json' \
+  -d '{&quot;label&quot;:&quot;laptop&quot;,&quot;allowedCells&quot;:[&quot;hela-membrane&quot;,&quot;hela-genome&quot;],&quot;allowedRuntimeTools&quot;:[&quot;hela.pipe&quot;]}'
+</code></pre>
+</div>
+<p>The response contains <code>token</code> once and a metadata <code>record</code>. Use it on <code>/mcp</code> with <code>Authorization: Bearer hlk_…</code>. Missing, invalid, revoked, or expired tokens receive <code>401</code> with <code>WWW-Authenticate: Bearer</code>.</p>
+<h2 id="runtime-cli-and-environment-reference">Runtime CLI and environment reference</h2>
+<div class="doc-table-wrap"><table class="doc-table"><caption class="visually-hidden">Hosted control plane: authenticated runtime and HeLa Console — tabel 4</caption>
+<thead>
+<tr>
+<th scope="col">Flag</th>
+<th scope="col">Environment</th>
+<th scope="col">Default</th>
+<th scope="col">Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--transport stdio|http</code></td>
+<td><code>HELA_TRANSPORT</code></td>
+<td><code>stdio</code></td>
+<td>Stdio needs no auth</td>
+</tr>
+<tr>
+<td><code>--host &lt;addr&gt;</code></td>
+<td><code>HELA_HTTP_HOST</code></td>
+<td><code>127.0.0.1</code></td>
+<td>Use <code>0.0.0.0</code> only behind a proxy or private network</td>
+</tr>
+<tr>
+<td><code>--port &lt;n&gt;</code></td>
+<td><code>HELA_HTTP_PORT</code></td>
+<td><code>8080</code></td>
+<td>HTTP MCP listener</td>
+</tr>
+<tr>
+<td><code>--auth</code> / <code>--no-auth</code></td>
+<td><code>HELA_AUTH=on|off</code></td>
+<td>auth on for HTTP</td>
+<td><code>--no-auth</code> is accepted on loopback</td>
+</tr>
+<tr>
+<td><code>--allow-insecure-no-auth</code></td>
+<td><code>HELA_ALLOW_INSECURE_NO_AUTH=1</code></td>
+<td>off</td>
+<td>Explicit warned opt-in for <code>--no-auth</code> on a non-loopback host; leaves <code>/mcp</code> open to anyone who can reach the port</td>
+</tr>
+<tr>
+<td><code>--admin-port &lt;n&gt;</code></td>
+<td><code>HELA_ADMIN_PORT</code></td>
+<td><code>8091</code></td>
+<td><code>0</code> disables the admin API</td>
+</tr>
+<tr>
+<td><code>--admin-host &lt;addr&gt;</code></td>
+<td><code>HELA_ADMIN_HOST</code></td>
+<td><code>127.0.0.1</code></td>
+<td>Only for a private container network</td>
+</tr>
+<tr>
+<td><code>--state-dir &lt;dir&gt;</code></td>
+<td><code>HELA_STATE_DIR</code></td>
+<td><code>~/.local/state/hela-runtime</code></td>
+<td>Tokens, audit, admin token</td>
+</tr>
+<tr>
+<td>—</td>
+<td><code>HELA_ADMIN_TOKEN</code></td>
+<td>random per start, written to <code>admin.token</code></td>
+<td>Shared secret with the console</td>
+</tr>
+<tr>
+<td>—</td>
+<td><code>HELA_PROFILE</code></td>
+<td><code>minimal</code></td>
+<td>Profile: <code>minimal</code>, <code>dev-workspace</code>, <code>all</code>, etc.</td>
+</tr>
+</tbody>
+</table></div>
+<p>For backwards compatibility with older open HTTP deployments, a busy admin API port no longer aborts startup: the runtime logs a warning and continues without the admin API. <code>--no-auth</code> on a non-loopback host still fails unless <code>--allow-insecure-no-auth</code> is passed, and stdio stays the default.</p>
+<p>Console CLI and environment:</p>
+<div class="doc-table-wrap"><table class="doc-table"><caption class="visually-hidden">Hosted control plane: authenticated runtime and HeLa Console — tabel 5</caption>
+<thead>
+<tr>
+<th scope="col">Flag</th>
+<th scope="col">Environment</th>
+<th scope="col">Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--host &lt;addr&gt;</code></td>
+<td><code>HELA_CONSOLE_HOST</code></td>
+<td><code>127.0.0.1</code></td>
+</tr>
+<tr>
+<td><code>--port &lt;n&gt;</code></td>
+<td><code>HELA_CONSOLE_PORT</code></td>
+<td><code>8092</code></td>
+</tr>
+<tr>
+<td><code>--state-dir &lt;dir&gt;</code></td>
+<td><code>HELA_CONSOLE_STATE_DIR</code></td>
+<td><code>$HELA_STATE_DIR/console</code>, else <code>~/.local/state/hela-console</code></td>
+</tr>
+<tr>
+<td>—</td>
+<td><code>HELA_ADMIN_URL</code></td>
+<td><code>http://127.0.0.1:8091</code></td>
+</tr>
+<tr>
+<td>—</td>
+<td><code>HELA_ADMIN_TOKEN</code> or <code>HELA_ADMIN_TOKEN_FILE</code></td>
+<td>reads <code>&lt;state&gt;/admin.token</code></td>
+</tr>
+<tr>
+<td>—</td>
+<td><code>HELA_CONSOLE_COOKIE_SECURE=1</code></td>
+<td><code>Secure</code> cookie also when TLS is signalled another way</td>
+</tr>
+<tr>
+<td>—</td>
+<td><code>HELA_CONSOLE_TRUST_PROXY=1</code></td>
+<td>Trust the first <code>X-Forwarded-For</code> hop for login rate limiting</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="console-pages">Console pages</h2>
+<ul>
+<li><strong>Overview</strong> — version, profile, readiness, uptime, transport/auth state, per-cell cards (state, tools, starts/restarts/failures, average/max latency) with restart, and recent runtime events (polled every 5 s).</li>
+<li><strong>Catalog</strong> — search and filter the aggregated tool catalog by cell, see live vs cached cells, open a tool's schema, and send it to the Playground.</li>
+<li><strong>Clients</strong> — create tokens from presets or custom scope, reveal the token and a ready MCP client snippet once, and revoke tokens.</li>
+<li><strong>Playground</strong> — invoke a single tool or a <code>hela.pipe</code> chain through the admin dispatch path; destructive calls require an explicit confirmation modal and are audited.</li>
+<li><strong>Logs</strong> — runtime events (live SSE stream with polling fallback) and the audit trail (allowed/denied invocations, token changes, admin actions, login events).</li>
+<li><strong>Updates</strong> — check for a newer snapshot and apply it with typed <code>APPLY</code> confirmation; applying reports that the runtime/client must restart.</li>
+<li><strong>Settings</strong> — change the admin password, enable/disable TOTP, and sign out. Sessions are in-memory (8 h idle, 24 h absolute), rotated on login, and revoked on password change.</li>
+</ul>
+<h2 id="admin-api-summary">Admin API summary</h2>
+<p>Base path <code>/admin/v1</code> on the admin listener; every request requires <code>X-Admin-Token</code>. Mutating calls are written to the audit log.</p>
+<div class="doc-table-wrap"><table class="doc-table"><caption class="visually-hidden">Hosted control plane: authenticated runtime and HeLa Console — tabel 6</caption>
+<thead>
+<tr>
+<th scope="col">Method</th>
+<th scope="col">Path</th>
+<th scope="col">Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET</td>
+<td><code>/status</code></td>
+<td>Version, profile, passive mode, transport, auth mode, uptime, readiness</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/health</code></td>
+<td>Detailed health snapshot (counters, cells, manifest sources)</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/cells</code></td>
+<td>Cell state, tool counts, counters, manifest source</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/catalog?q=&amp;cell=&amp;limit=&amp;cursor=</code></td>
+<td>Paginated tool catalog with schemas and live flags</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/config</code></td>
+<td>Effective non-secret configuration and limits</td>
+</tr>
+<tr>
+<td>GET / POST</td>
+<td><code>/tokens</code></td>
+<td>List metadata / create a token (raw token returned once)</td>
+</tr>
+<tr>
+<td>DELETE</td>
+<td><code>/tokens/:id</code></td>
+<td>Revoke a token</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/audit?limit=&amp;since=&amp;tokenId=&amp;cell=</code></td>
+<td>Audit events, newest first</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/logs?cell=&amp;since=&amp;limit=</code></td>
+<td>Runtime event ring buffer</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/events</code></td>
+<td>Server-Sent Events stream of runtime events</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/cells/:id/restart</code></td>
+<td>Stop a running cell; the next call starts it lazily</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/invoke</code></td>
+<td>Operator tool call (<code>{tool, args, confirm}</code>); destructive tools need <code>confirm: true</code></td>
+</tr>
+<tr>
+<td>GET / POST</td>
+<td><code>/updates/check</code>, <code>/updates/apply</code></td>
+<td>Update check / confirmation-gated apply</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="security-model">Security model</h2>
+<ul>
+<li>Transport is the public boundary: stdio relies on the parent process; HTTP requires a bearer token by default. The runtime binds loopback unless <code>--host</code> is given.</li>
+<li>The public <code>/healthz</code> on an auth-enabled listener returns only <code>{&quot;status&quot;:&quot;ok&quot;}</code>. Detailed health, counters, and cell lists need a valid bearer token or the admin API.</li>
+<li>Console login uses scrypt password hashing, optional single-use TOTP codes, hashed sessions, SameSite=Strict HttpOnly cookies, CSRF tokens on every mutation, per-IP failed-login throttling (5 per minute, then 30 s / 2 min / 10 min), security headers, and a restrictive Content-Security-Policy.</li>
+<li>Tool arguments, Authorization headers, and raw tokens are never written to runtime logs, audit rows, or API listings. Audit records keep token id, cell, tool, outcome, duration, and error class only.</li>
+<li>Destructive tools identified by tool annotations or known mutating/shell/agent tools require confirmation in the Playground; updates and the native agent run are always confirmation-gated.</li>
+<li>The Mitosis internal callback endpoint remains loopback-only with a random capability path and accepts no user tokens.</li>
+</ul>
+<h2 id="verification-and-troubleshooting">Verification and troubleshooting</h2>
+<ul>
+<li>Runtime: <code>npm test</code> in <code>hela-runtime</code> covers token hashing/revocation/expiry, 401/health gating, body and rate limits, scoped list/direct/pipe dispatch, admin API lifecycle, SSE, and the non-loopback <code>--no-auth</code> guard.</li>
+<li>Console: <code>npm test</code> in <code>hela-console</code> covers setup/login, TOTP, rate limits, CSRF, proxy header replacement, SSE streaming, static files, and traversal/limit handling.</li>
+<li><strong>Diagnostics:</strong> if the console returns <strong>502</strong>, the runtime admin API is unreachable or <code>admin.token</code> does not match — check that both processes are running and share the state dir or <code>HELA_ADMIN_TOKEN</code>. A <strong>401</strong> from <code>/mcp</code> means a missing/revoked/expired token; create a new one in <strong>Clients</strong>. If a cell shows <code>crashed</code>, restart the runtime or inspect <code>/logs</code>; restarting a running cell only stops it, and the next tool call boots it again.</li>
+<li>For MCP URL checks against a secured runtime, set <code>HELA_HTTP_TOKEN=hlk_…</code> so <code>node setup.mjs doctor --url https://your-domain/mcp</code> sends the bearer header.</li>
+<li>Deployment records: see <a href="installation.html">installation</a>, <a href="on-demand-runtime.html">on-demand runtime</a>, <a href="profiles.html">profiles</a>, and <a href="troubleshooting.html">troubleshooting</a>.</li>
+</ul>
+</article><footer class="doc-footer"><span>SUITE MIT · SEL GPL-3.0 + MIT · HELA ECOSYSTEM</span><a href="../../library.html">Pustaka dokumentasi</a></footer></main>
+      <nav class="doc-toc" aria-label="Di halaman ini"><div class="doc-toc-title">DI HALAMAN INI</div><ol id="tocList"><li><a href="#components">Components</a></li><li><a href="#topology">Topology</a></li><li><a href="#quick-start-local-no-docker">Quick start (local, no Docker)</a></li><li><a href="#docker-compose--caddy">Docker Compose + Caddy</a></li><li><a href="#client-tokens-and-scopes">Client tokens and scopes</a></li><li><a href="#runtime-cli-and-environment-reference">Runtime CLI and environment reference</a></li><li><a href="#console-pages">Console pages</a></li><li><a href="#admin-api-summary">Admin API summary</a></li><li><a href="#security-model">Security model</a></li><li><a href="#verification-and-troubleshooting">Verification and troubleshooting</a></li></ol></nav>
+    </div>
+  </div>
+  <div class="cmd-backdrop" id="cmdPalette" role="dialog" aria-label="Cari dokumentasi dan alat" aria-modal="true"><div class="cmd-modal"><div class="cmd-input-row"><label class="visually-hidden" for="cmdInput">Cari dokumentasi dan alat</label><input class="cmd-input" id="cmdInput" placeholder="Cari dokumentasi dan alat" type="search"><button class="btn cmd-close" type="button">Tutup</button></div><div class="cmd-results" id="cmdResults"></div></div></div>
+  <script src="../../../release-data.js?v=1.16.5"></script>
+  <script src="../../../library-data.js?v=1.16.5&amp;rev=2b353305d817"></script>
+  <script src="../../../library.js?v=1.16.5&amp;rev=e4e7b2f0ebad"></script>
+  <script src="../../../app.js?v=1.16.5&amp;rev=4c794578deeb"></script>
+</body>
+</html>

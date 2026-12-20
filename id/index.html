@@ -23,13 +23,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../style.css">
-  <link rel="stylesheet" href="../library.css?v=1.16.4&amp;rev=f4fb3976fbca">
+  <link rel="stylesheet" href="../library.css?v=1.16.5&amp;rev=f4fb3976fbca">
 </head>
 <body>
   <a href="#main-content" class="skip-link">Lewati ke konten utama</a>
   <div class="doc-shell">
     <aside class="doc-sidebar" aria-label="Bagian dokumentasi">
-      <div class="doc-brand"><a href="index.html" class="doc-brand-title">Ekosistem HeLa MCP</a><div class="doc-brand-meta">v1.16.4 · Runtime 1.6.1 · 10 SEL</div></div>
+      <div class="doc-brand"><a href="index.html" class="doc-brand-title">Ekosistem HeLa MCP</a><div class="doc-brand-meta">v1.16.5 · Runtime 1.6.1 · 10 SEL</div></div>
       <nav aria-label="Dokumentasi"><details class="doc-mobile-nav" open><summary>Jelajahi dokumentasi</summary><ol class="doc-nav" start="0"><li><a href="library.html"><span class="doc-nav-num">00</span> <span>Pustaka dokumentasi</span></a></li></ol>
 <div class="doc-nav-section">MEMULAI</div><ol class="doc-nav" start="1"><li><a href="index.html" aria-current="page"><span class="doc-nav-num">01</span> <span>Ikhtisar</span></a></li>
 <li><a href="index.html#installation"><span class="doc-nav-num">02</span> <span>Instalasi</span></a></li>
@@ -149,6 +149,7 @@ node setup.mjs --profile dev-workspace --client opencode --mode runtime</code></
         <p>Anda agen AI? Ambil panduan cepat di atas: satu halaman sederhana berisi tabel profil, perintah instal yang tepat untuk rilis ini, dan batasannya. Dihasilkan dari data yang sama dengan situs ini dan tidak pernah meminta kredensial. Tersedia juga sebagai <a href="agents.md">agents.md</a> dan, untuk seluruh dokumentasi, <a href="../llms-full.txt">llms-full.txt</a>.</p>
         <p><code>setup.mjs</code> memasang sumber terkunci ke prefix privat <code>${XDG_DATA_HOME:-$HOME/.local/share}/hela/installations/</code> lalu menulis fragmen konfigurasi klien untuk ditinjau sebelum digabungkan — pengaturan klien aktif dan repositori yang ada tidak pernah ditimpa. <strong>Needle</strong> (indeks pencarian alat lokal) ikut pada setiap profil; profil Cytosol juga memasang <strong>Mirage</strong>, bridge browser Python terkelola. Windows native memakai <code>setup.ps1</code> atau <code>setup.cmd</code>.</p>
         <p><code>--mode runtime</code> adalah bentuk yang direkomendasikan: profil terpilih berada di balik satu endpoint, dan runtime bukan profil tersendiri. Discovery tidak menjalankan sel; panggilan pertama hanya menjalankan sel tujuannya. Flag lain — <code>--mode individual|docker|docker-runtime|nix</code>, <code>--prefix</code>, <code>--snapshot</code>, <code>--reconfigure</code>, <code>--without-model</code>, <code>--transport http --port 8080</code> — beserta prasyarat daemon Docker, Compose v2, dan toolchain native ada di <a href="library/docs/installation.html">panduan instalasi</a> dan <a href="profiles.html">06 Profil &amp; Konfigurasi</a>.</p>
+        <p><strong>Mode hosted.</strong> Runtime 1.6+ dapat menjadi titik masuk terpusat yang terautentikasi untuk VPS atau server rumah dengan domain: token bearer berlingkup, batas ukuran dan laju, admin API loopback, serta dashboard <a href="https://github.com/Hela-Ecosystem/hela-console">HeLa Console</a> terpisah (token, sel, katalog, playground, log/audit, pembaruan). Baca <a href="library/docs/hosted-control-plane.html">panduan hosted control plane</a> untuk quick start lokal, cakupan token, dan deployment Docker Compose + Caddy.</p>
 
         <h2 id="verify">Verifikasi</h2>
         <p>Satu perintah, diharapkan hijau sebelum digunakan:</p>
@@ -184,9 +185,9 @@ node setup.mjs --profile dev-workspace --client opencode --mode runtime</code></
       <div class="cmd-results" id="cmdResults"></div>
     </div>
   </div>
-  <script src="../release-data.js?v=1.16.4"></script>
-  <script src="../library-data.js?v=1.16.4&amp;rev=830fea0d020f"></script>
-  <script src="../library.js?v=1.16.4&amp;rev=e4e7b2f0ebad"></script>
-  <script src="../app.js?v=1.16.4&amp;rev=4c794578deeb"></script>
+  <script src="../release-data.js?v=1.16.5"></script>
+  <script src="../library-data.js?v=1.16.5&amp;rev=2b353305d817"></script>
+  <script src="../library.js?v=1.16.5&amp;rev=e4e7b2f0ebad"></script>
+  <script src="../app.js?v=1.16.5&amp;rev=4c794578deeb"></script>
 </body>
 </html>
