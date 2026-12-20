@@ -22,6 +22,7 @@
 - [Profiles & Config](https://hela.my.id/profiles.html): eight deployment profiles and the client configuration workbench.
 - [Showcase](https://hela.my.id/showcase.html): verified outputs and production deployments.
 - [Diagnostics](https://hela.my.id/troubleshooting.html): doctor diagnostics, failure scenarios, fixes.
+- [Hosted control plane](https://hela.my.id/library/docs/hosted-control-plane.html): runtime 1.6+ authentication, scoped tokens, admin API and the HeLa Console dashboard.
 - [Privacy](https://hela.my.id/privacy.html): what the site collects (nothing), third parties, local-first software.
 - [Terms](https://hela.my.id/terms.html): MIT suite with per-cell licences (six GPL-3.0-or-later), as-is warranty, operator responsibility.
 
