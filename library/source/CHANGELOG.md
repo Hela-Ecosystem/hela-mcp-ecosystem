@@ -1,3 +1,9 @@
+## [1.16.3] - 2026-12-20
+
+### Changed
+- Runtime 1.6.0: hosted control plane with bearer auth, scoped tokens, rate/body limits, admin API and console dashboard.
+- Pins: hela-runtime 1.6.0 (b45d0f0).
+
 ## [1.16.2] - 2026-12-15
 
 ### Changed

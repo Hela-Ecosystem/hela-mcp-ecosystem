@@ -1,5 +1,9 @@
 # HeLa MCP Ecosystem Release Notes
 
+## v1.16.3 — Runtime 1.6.0: hosted control plane with bearer auth, scoped tokens, r
+
+Runtime 1.6.0: hosted control plane with bearer auth, scoped tokens, rate/body limits, admin API and console dashboard.
+
 ## v1.16.2 — Genome 3.3.1: explicit GUARDIAN_CENTRAL_DB is authoritative and no lon
 
 Genome 3.3.1: explicit GUARDIAN_CENTRAL_DB is authoritative and no longer seeded from legacy except the default path (INS-29).

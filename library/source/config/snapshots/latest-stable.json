@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "snapshot_version": "1.16.2",
-  "created_at": "2026-12-15T10:38:47Z",
-  "description": "Genome 3.3.1: explicit GUARDIAN_CENTRAL_DB is authoritative and no longer seeded from legacy except the default path (INS-29).",
+  "snapshot_version": "1.16.3",
+  "created_at": "2026-12-20T01:35:15Z",
+  "description": "Runtime 1.6.0: hosted control plane with bearer auth, scoped tokens, rate/body limits, admin API and console dashboard.",
   "environment": {
     "node_minimum": ">=22.0.0",
     "recommended_node": "22 LTS (validated 22.23.4)",
@@ -110,10 +110,10 @@
     },
     "hela-runtime": {
       "repo": "https://github.com/Hela-Ecosystem/hela-runtime.git",
-      "commit": "27c114da26c7ce8a177f9c43f9551433dd430de1",
+      "commit": "b45d0f038124f16d80fd5e8bab31951583bb7bf9",
       "branch": "master",
       "entry": "dist/index.js",
-      "serverVersion": "1.5.4",
+      "serverVersion": "1.6.0",
       "installScripts": []
     }
   },
