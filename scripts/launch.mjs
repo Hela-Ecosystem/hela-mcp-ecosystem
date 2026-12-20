@@ -55,8 +55,10 @@ try {
     }
   } else if (id === 'hela-runtime' && manifest.runtimeExecutable) { command = manifest.runtimeExecutable; args = []; }
   if (http) {
+    const bindHost = manifest.mode.startsWith('docker') ? '0.0.0.0' : '127.0.0.1';
     if (manifest.mode.startsWith('docker')) args.splice(1, 0, '--publish', `127.0.0.1:${port}:${port}`);
-    args.push('--transport', 'http', '--host', manifest.mode.startsWith('docker') ? '0.0.0.0' : '127.0.0.1', '--port', String(port));
+    args.push('--transport', 'http', '--host', bindHost, '--port', String(port), '--no-auth');
+    if (bindHost !== '127.0.0.1') args.push('--allow-insecure-no-auth');
   }
   const child = spawn(command, args, { env, cwd: manifest.workspace, stdio: 'inherit' });
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => child.kill(signal));

@@ -1,5 +1,9 @@
 # HeLa MCP Ecosystem Release Notes
 
+## v1.16.4 — Runtime 1.6.1: busy admin ports no longer abort HTTP startup; installe
+
+Runtime 1.6.1: busy admin ports no longer abort HTTP startup; installer/doctor HTTP probes launch with --no-auth/--admin-port 0 on loopback, explicit --allow-insecure-no-auth off loopback, generated HTTP launches keep compatibility, and live HTTP probes accept HELA_HTTP_TOKEN.
+
 ## v1.16.3 — Runtime 1.6.0: hosted control plane with bearer auth, scoped tokens, r
 
 Runtime 1.6.0: hosted control plane with bearer auth, scoped tokens, rate/body limits, admin API and console dashboard.

@@ -1,4 +1,4 @@
-export async function probeHttpEndpoint(endpoint, { timeoutMs = 20000 } = {}) {
+export async function probeHttpEndpoint(endpoint, { timeoutMs = 20000, token = process.env.HELA_HTTP_TOKEN } = {}) {
   const url = new URL(endpoint);
   if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) throw new Error('Invalid MCP HTTP URL');
   let id = 0;
@@ -7,6 +7,7 @@ export async function probeHttpEndpoint(endpoint, { timeoutMs = 20000 } = {}) {
     const requestId = ++id;
     const response = await fetch(url, { method: 'POST', signal: AbortSignal.timeout(timeoutMs),
       headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(session ? { 'Mcp-Session-Id': session, 'MCP-Protocol-Version': '2024-11-05' } : {}) },
       body: JSON.stringify({ jsonrpc: '2.0', ...(!notification ? { id: requestId } : {}), method, params }) });
     if (!response.ok) throw new Error(`MCP HTTP ${method} failed: ${response.status}`);

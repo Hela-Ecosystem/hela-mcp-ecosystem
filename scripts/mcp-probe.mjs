@@ -39,7 +39,14 @@ export async function probeMcp(entry, { ecosystemRoot, profile = 'minimal', runt
     if (launchForPort) launch = launchForPort(port);
   }
   const args = launch?.args ?? [path.resolve(entry)];
-  const transportArgs = transport === 'http' ? ['--transport', 'http', '--host', httpHost, '--port', String(port)] : [];
+  // Local verification probes bind loopback and run without auth; runtime 1.6+ requires
+  // bearer tokens otherwise. Older runtimes ignore the extra flags. An ephemeral admin
+  // port keeps probes from colliding with a live runtime holding 8091.
+  const loopbackProbe = ['127.0.0.1', 'localhost', '::1'].includes(httpHost);
+  const transportArgs = transport === 'http'
+    ? ['--transport', 'http', '--host', httpHost, '--port', String(port), '--no-auth',
+      ...(loopbackProbe ? [] : ['--allow-insecure-no-auth']), '--admin-port', '0']
+    : [];
   const child = spawn(launch?.command ?? process.execPath, [...args, ...transportArgs], {
     cwd: workspace, env, detached: process.platform !== 'win32', stdio: ['pipe', 'pipe', 'pipe'],
   });

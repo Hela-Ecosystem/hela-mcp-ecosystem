@@ -238,7 +238,7 @@ export function composeConfiguration(servers, image, profile, { transport = 'std
       volumes: [`${volume}:/data`, 'workspace:/workspace'] };
     if (spec.id === 'hela-runtime' && transport === 'http') {
       services[spec.id].stdin_open = false;
-      services[spec.id].command.push('--transport', 'http', '--host', '0.0.0.0', '--port', String(port));
+      services[spec.id].command.push('--transport', 'http', '--host', '0.0.0.0', '--port', String(port), '--no-auth', '--allow-insecure-no-auth');
       services[spec.id].ports = [`127.0.0.1:${port}:${port}`];
     }
   }
