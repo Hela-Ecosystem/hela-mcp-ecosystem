@@ -1,5 +1,9 @@
 # HeLa MCP Ecosystem Release Notes
 
+## v1.16.6 — Runtime 1.6.2: refresh flake.nix npmDepsHash for the 1.6.x lockfile so
+
+Runtime 1.6.2: refresh flake.nix npmDepsHash for the 1.6.x lockfile so pinned Nix builds pass in CI and installations.
+
 ## v1.16.5 — Document the hosted control plane and HeLa Console: new docs/hosted-co
 
 Document the hosted control plane and HeLa Console: new docs/hosted-control-plane.md (tokens, scopes, limits, admin API, Compose + Caddy), links from README, installation guide, site overview (EN/ID) and llms.txt; prose-fact checker recognises the hela-console repository.

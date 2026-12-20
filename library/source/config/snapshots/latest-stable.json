@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "snapshot_version": "1.16.5",
-  "created_at": "2026-12-20T14:45:38Z",
-  "description": "Document the hosted control plane and HeLa Console: new docs/hosted-control-plane.md (tokens, scopes, limits, admin API, Compose + Caddy), links from README, installation guide, site overview (EN/ID) and llms.txt; prose-fact checker recognises the hela-console repository.",
+  "snapshot_version": "1.16.6",
+  "created_at": "2026-12-20T14:49:05Z",
+  "description": "Runtime 1.6.2: refresh flake.nix npmDepsHash for the 1.6.x lockfile so pinned Nix builds pass in CI and installations.",
   "environment": {
     "node_minimum": ">=22.0.0",
     "recommended_node": "22 LTS (validated 22.23.4)",
@@ -110,10 +110,10 @@
     },
     "hela-runtime": {
       "repo": "https://github.com/Hela-Ecosystem/hela-runtime.git",
-      "commit": "2fb566e9117d119b45815c8d5aa3f4b26d31044b",
+      "commit": "477a3a813d25a9928ae02db9d5c6d2584278ef8e",
       "branch": "master",
       "entry": "dist/index.js",
-      "serverVersion": "1.6.1",
+      "serverVersion": "1.6.2",
       "installScripts": []
     }
   },
