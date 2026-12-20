@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "snapshot_version": "1.16.3",
-  "created_at": "2026-12-20T01:35:15Z",
-  "description": "Runtime 1.6.0: hosted control plane with bearer auth, scoped tokens, rate/body limits, admin API and console dashboard.",
+  "snapshot_version": "1.16.4",
+  "created_at": "2026-12-20T01:47:14Z",
+  "description": "Runtime 1.6.1: busy admin ports no longer abort HTTP startup; installer/doctor HTTP probes launch with --no-auth/--admin-port 0 on loopback, explicit --allow-insecure-no-auth off loopback, generated HTTP launches keep compatibility, and live HTTP probes accept HELA_HTTP_TOKEN.",
   "environment": {
     "node_minimum": ">=22.0.0",
     "recommended_node": "22 LTS (validated 22.23.4)",
@@ -110,10 +110,10 @@
     },
     "hela-runtime": {
       "repo": "https://github.com/Hela-Ecosystem/hela-runtime.git",
-      "commit": "b45d0f038124f16d80fd5e8bab31951583bb7bf9",
+      "commit": "2fb566e9117d119b45815c8d5aa3f4b26d31044b",
       "branch": "master",
       "entry": "dist/index.js",
-      "serverVersion": "1.6.0",
+      "serverVersion": "1.6.1",
       "installScripts": []
     }
   },

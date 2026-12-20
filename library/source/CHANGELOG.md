@@ -1,3 +1,9 @@
+## [1.16.4] - 2026-12-20
+
+### Changed
+- Runtime 1.6.1: busy admin ports no longer abort HTTP startup; installer/doctor HTTP probes launch with --no-auth/--admin-port 0 on loopback, explicit --allow-insecure-no-auth off loopback, generated HTTP launches keep compatibility, and live HTTP probes accept HELA_HTTP_TOKEN.
+- Pins: hela-runtime 1.6.1 (2fb566e).
+
 ## [1.16.3] - 2026-12-20
 
 ### Changed
