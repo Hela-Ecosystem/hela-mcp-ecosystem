@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { probeMcp } from './mcp-probe.mjs';
+import { parseCatalogOptions, catalogProbeOptions } from './generate-tool-catalog.mjs';
 
 test('probes a real MCP handshake without inheriting production memory or credentials', async () => {
   const root = mkdtempSync(join(tmpdir(), 'hela-probe-fixture-'));
@@ -114,4 +115,16 @@ test('canonical Phenotype schema discovery is explicit and never enables tool ca
     process.env = inherited;
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test('installed profile catalogs discover live tools; only full release docs opt into optional schemas', () => {
+  const live = parseCatalogOptions(['--profile', 'web-devops']);
+  const release = parseCatalogOptions(['--canonical']);
+  assert.equal(live.canonical, false);
+  assert.equal(parseCatalogOptions([]).canonical, false);
+  assert.equal(release.canonical, true);
+  assert.equal(catalogProbeOptions('hela-phenotype', {}, live.canonical).phenotypeStitchCatalog, false);
+  assert.equal(catalogProbeOptions('hela-phenotype', {}, release.canonical).phenotypeStitchCatalog, true);
+  assert.equal(catalogProbeOptions('hela-genome', {}, release.canonical).phenotypeStitchCatalog, false);
+  assert.throws(() => parseCatalogOptions(['--canonical', '--profile', 'web-devops']), /requires all cells/);
 });

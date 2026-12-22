@@ -25,6 +25,8 @@ npm run test:profiles -- --profile dev-workspace
 
 The installer refreshes selected-profile catalog entries when installing the runtime. Partial installations do not need unrelated hardware cells. An installation with all cells can omit the profile argument to generate/check all entries.
 
+Release maintainers can explicitly use `npm run catalog:generate -- --canonical` to document the complete optional Phenotype Stitch schema set. Never use the canonical switch for an installation: ordinary generation probes the actual host, so a machine without the Stitch CLI does not advertise unavailable tools.
+
 The same generator writes [profile-count documentation](generated-profile-counts.md) and `docs/site/data/tool-counts.json`. Counts include `hela.pipe` and the optional agent alias; they are feature-dependent ranges, not fixed totals copied into each client configuration.
 
 ## Cache isolation and stale metadata

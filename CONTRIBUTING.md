@@ -104,7 +104,7 @@ rest rather than editing by hand:
 
 ```bash
 npm version <version> --no-git-tag-version
-npm run catalog:generate     # only when the tool surface changed
+npm run catalog:generate -- --canonical # release documentation; full canonical schema set
 npm run docs:generate
 npm run docs:check           # includes the consistency guard
 ```

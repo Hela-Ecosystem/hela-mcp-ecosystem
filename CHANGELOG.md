@@ -1,6 +1,7 @@
 ## [1.16.7] - 2026-12-22
 
 ### Changed
+- Release documentation opts into the full optional Phenotype Stitch schema set; installation-time catalogs probe the actual host instead.
 - Phenotype 3.4.1 adds an accessible pointer-intent submenu recipe and fixes trigger history and demo server handling.
 - Pins: hela-phenotype 3.4.1 (47a8443).
 

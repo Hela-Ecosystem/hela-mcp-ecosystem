@@ -6,19 +6,30 @@ import { loadInventory, resolveServerDir, selectProfile, featureVariants } from 
 import { probeMcp } from './mcp-probe.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const data = loadInventory(root);
-
-async function main() {
+export function parseCatalogOptions(args) {
   let profile = 'all';
   let check = false;
-  for (let i = 2; i < process.argv.length; i++) {
-    if (process.argv[i] === '--profile') {
-      profile = process.argv[++i];
+  let canonical = false;
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--profile') {
+      profile = args[++i];
       if (!profile || profile.startsWith('--')) throw new Error('Missing catalog profile');
     }
-    else if (process.argv[i] === '--check') check = true;
-    else throw new Error(`Unknown argument: ${process.argv[i]}`);
+    else if (args[i] === '--check') check = true;
+    else if (args[i] === '--canonical') canonical = true;
+    else throw new Error(`Unknown argument: ${args[i]}`);
   }
+  if (canonical && profile !== 'all') throw new Error('Canonical release catalog requires all cells; use live discovery for a selected install profile');
+  return { profile, check, canonical };
+}
+
+export function catalogProbeOptions(id, features, canonical) {
+  return { featureFlags: features, phenotypeStitchCatalog: canonical && id === 'hela-phenotype' };
+}
+
+async function main() {
+  const data = loadInventory(root);
+  const { profile, check, canonical } = parseCatalogOptions(process.argv.slice(2));
   const selected = selectProfile(data, profile);
   const runtimeDirectory = resolveServerDir(data.inventory['hela-runtime'], root);
   const { buildDigest, repositoryRevision } = await import(pathToFileURL(path.join(runtimeDirectory, 'dist/manifest.js')).href);
@@ -32,7 +43,7 @@ async function main() {
     const digest = buildDigest(root, spec);
     const entry = { revision: spec.revision, version: spec.version, digests: [digest], variants: [] };
     for (const features of featureVariants(spec)) {
-      const result = await probeMcp(path.join(directory, spec.entry), { ecosystemRoot: root, featureFlags: features, phenotypeStitchCatalog: id === 'hela-phenotype' });
+      const result = await probeMcp(path.join(directory, spec.entry), { ecosystemRoot: root, ...catalogProbeOptions(id, features, canonical) });
       if (result.serverInfo.version !== spec.version) throw new Error(`Version mismatch: ${id}`);
       entry.variants.push({ features, tools: result.tools });
     }
@@ -64,7 +75,7 @@ async function main() {
   const markdown = Object.entries(counts.profiles).map(([id, count]) => `- \`${id}\`: ${count.cells} cells, ${count.runtimeTools.min}–${count.runtimeTools.max} runtime tools.`).join('\n');
   const documents = [
     [countsPath, JSON.stringify(counts, null, 2) + '\n'],
-    [path.join(root, 'docs/generated-profile-counts.md'), '# Generated profile counts\n\nRegenerate with `npm run catalog:generate`; includes `hela.pipe` and the agent alias where enabled.\n\n' + markdown + '\n'],
+    [path.join(root, 'docs/generated-profile-counts.md'), '# Generated profile counts\n\nRegenerate with `npm run catalog:generate -- --canonical` for release documentation; includes `hela.pipe` and the agent alias where enabled.\n\n' + markdown + '\n'],
   ];
   for (const [file, content] of documents) {
     if (check) {
@@ -76,4 +87,4 @@ async function main() {
   }
 }
 
-main().catch(error => { console.error(error.message); process.exitCode = 1; });
+if (process.argv[1] && fs.existsSync(process.argv[1]) && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) main().catch(error => { console.error(error.message); process.exitCode = 1; });
