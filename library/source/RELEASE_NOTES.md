@@ -1,5 +1,9 @@
 # HeLa MCP Ecosystem Release Notes
 
+## v1.16.7 — Phenotype 3.4.1 adds an accessible pointer-intent submenu recipe and f
+
+Phenotype 3.4.1 adds an accessible pointer-intent submenu recipe and fixes trigger history and demo server handling.
+
 ## v1.16.6 — Runtime 1.6.2: refresh flake.nix npmDepsHash for the 1.6.x lockfile so
 
 Runtime 1.6.2: refresh flake.nix npmDepsHash for the 1.6.x lockfile so pinned Nix builds pass in CI and installations.

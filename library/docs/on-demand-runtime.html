@@ -13,13 +13,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../style.css">
-  <link rel="stylesheet" href="../../library.css?v=1.16.6&amp;rev=f4fb3976fbca">
+  <link rel="stylesheet" href="../../library.css?v=1.16.7&amp;rev=f4fb3976fbca">
 </head>
 <body class="library-page" data-page-prefix="../../">
   <a href="#main-content" class="skip-link">Skip to main content</a>
   <div class="doc-shell">
     <aside class="doc-sidebar" aria-label="Documentation sections">
-      <div class="doc-brand"><a href="../../index.html" class="doc-brand-title">HeLa MCP Ecosystem</a><div class="doc-brand-meta">v1.16.6 · Runtime 1.6.2 · 10 CELLS</div></div>
+      <div class="doc-brand"><a href="../../index.html" class="doc-brand-title">HeLa MCP Ecosystem</a><div class="doc-brand-meta">v1.16.7 · Runtime 1.6.2 · 10 CELLS</div></div>
       <nav aria-label="Documentation"><details class="doc-mobile-nav" open><summary>Browse documentation</summary><ol class="doc-nav" start="0"><li><a href="../../library.html" aria-current="page"><span class="doc-nav-num">00</span> <span>Document library</span></a></li></ol>
 <div class="doc-nav-section">GETTING STARTED</div><ol class="doc-nav" start="1"><li><a href="../../index.html"><span class="doc-nav-num">01</span> <span>Overview</span></a></li>
 <li><a href="../../index.html#installation"><span class="doc-nav-num">02</span> <span>Installation</span></a></li>
@@ -50,6 +50,7 @@ npm run test:profiles -- --profile dev-workspace
 </code></pre>
 </div>
 <p>The installer refreshes selected-profile catalog entries when installing the runtime. Partial installations do not need unrelated hardware cells. An installation with all cells can omit the profile argument to generate/check all entries.</p>
+<p>Release maintainers can explicitly use <code>npm run catalog:generate -- --canonical</code> to document the complete optional Phenotype Stitch schema set. Never use the canonical switch for an installation: ordinary generation probes the actual host, so a machine without the Stitch CLI does not advertise unavailable tools.</p>
 <p>The same generator writes <a href="generated-profile-counts.html">profile-count documentation</a> and <code>docs/site/data/tool-counts.json</code>. Counts include <code>hela.pipe</code> and the optional agent alias; they are feature-dependent ranges, not fixed totals copied into each client configuration.</p>
 <h2 id="cache-isolation-and-stale-metadata">Cache isolation and stale metadata</h2>
 <p>The format-2 private cache separates ecosystem roots, profiles, and namespace modes. Per-cell fingerprints cover declared and actual revisions, build contents, effective feature flags, and declared environment settings. Cache files contain fingerprints and schemas only, not environment values. Atomic publication prevents partial reads.</p>
@@ -81,9 +82,9 @@ npm run test:profiles -- --profile dev-workspace
     </div>
   </div>
   <div class="cmd-backdrop" id="cmdPalette" role="dialog" aria-label="Search documentation and tools" aria-modal="true"><div class="cmd-modal"><div class="cmd-input-row"><label class="visually-hidden" for="cmdInput">Search documentation and tools</label><input class="cmd-input" id="cmdInput" placeholder="Search documentation and tools" type="search"><button class="btn cmd-close" type="button">Close</button></div><div class="cmd-results" id="cmdResults"></div></div></div>
-  <script src="../../release-data.js?v=1.16.6"></script>
-  <script src="../../library-data.js?v=1.16.6&amp;rev=2bac19ef43d9"></script>
-  <script src="../../library.js?v=1.16.6&amp;rev=e4e7b2f0ebad"></script>
-  <script src="../../app.js?v=1.16.6&amp;rev=4c794578deeb"></script>
+  <script src="../../release-data.js?v=1.16.7"></script>
+  <script src="../../library-data.js?v=1.16.7&amp;rev=0867f74ed65d"></script>
+  <script src="../../library.js?v=1.16.7&amp;rev=e4e7b2f0ebad"></script>
+  <script src="../../app.js?v=1.16.7&amp;rev=4c794578deeb"></script>
 </body>
 </html>

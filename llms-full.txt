@@ -1,6 +1,14 @@
 # Source: CHANGELOG.md
 URL: https://hela.my.id/library/CHANGELOG.html
 
+## [1.16.7] - 2026-12-22
+
+### Changed
+- Release documentation opts into the full optional Phenotype Stitch schema set; installation-time catalogs probe the actual host instead.
+- Normalize isolated probe temporary roots so macOS and symlinked temporary directories agree with the child process working directory.
+- Phenotype 3.4.1 adds an accessible pointer-intent submenu recipe and fixes trigger history and demo server handling.
+- Pins: hela-phenotype 3.4.1 (47a8443).
+
 ## [1.16.6] - 2026-12-20
 
 ### Changed
@@ -823,7 +831,7 @@ rest rather than editing by hand:
 
 ```bash
 npm version <version> --no-git-tag-version
-npm run catalog:generate     # only when the tool surface changed
+npm run catalog:generate -- --canonical # release documentation; full canonical schema set
 npm run docs:generate
 npm run docs:check           # includes the consistency guard
 ```
@@ -920,7 +928,7 @@ A modular, immortal cellular AI tooling ecosystem built on the Model Context Pro
 
 **Read all documentation on the website:** [Document library](https://hela.my.id/library.html) · [Navigasi Bahasa Indonesia](https://hela.my.id/id/library.html). Guides, release history, contribution rules, and verification reports are published in full, with search and source downloads. Documents retain their source language.
 
-Current source snapshot: **v1.16.6**, with runtime **1.6.2**. True first-call startup, fingerprinted discovery caches, canonical inventory tooling, profile-aware local capabilities, and managed snapshot updates are implemented; see [on-demand runtime](docs/on-demand-runtime.md) and [installation updates](docs/installation.md#updates-and-automatic-checks). Authenticated Zed/Codex ACP sessions, hardware integrations, and live vault conflict resolution remain separate; see [release notes](RELEASE_NOTES.md).
+Current source snapshot: **v1.16.7**, with runtime **1.6.2**. True first-call startup, fingerprinted discovery caches, canonical inventory tooling, profile-aware local capabilities, and managed snapshot updates are implemented; see [on-demand runtime](docs/on-demand-runtime.md) and [installation updates](docs/installation.md#updates-and-automatic-checks). Authenticated Zed/Codex ACP sessions, hardware integrations, and live vault conflict resolution remain separate; see [release notes](RELEASE_NOTES.md).
 
 **Hosted mode:** runtime 1.6+ can act as the authenticated central MCP endpoint for a VPS or home server with a domain — scoped bearer tokens, rate/body limits, a loopback admin API, and the [HeLa Console](https://github.com/Hela-Ecosystem/hela-console) dashboard. See [Hosted control plane](docs/hosted-control-plane.md) for the local quick start, token scopes, Compose + Caddy recipe, and security notes.
 
@@ -1059,7 +1067,7 @@ node setup.mjs --profile headless-server --client claude --non-interactive
 
 **Pinned Immutable Release Snapshot:**
 ```bash
-node setup.mjs --profile dev-workspace --client cursor --snapshot v1.16.6 --non-interactive
+node setup.mjs --profile dev-workspace --client cursor --snapshot v1.16.7 --non-interactive
 ```
 
 **Single-endpoint Runtime (one MCP connection for the selected profile):**
@@ -1213,6 +1221,10 @@ The HeLa project respectfully recognizes **Henrietta Lacks** and the enduring sc
 URL: https://hela.my.id/library/RELEASE_NOTES.html
 
 # HeLa MCP Ecosystem Release Notes
+
+## v1.16.7 — Phenotype 3.4.1 adds an accessible pointer-intent submenu recipe and f
+
+Phenotype 3.4.1 adds an accessible pointer-intent submenu recipe and fixes trigger history and demo server handling.
 
 ## v1.16.6 — Runtime 1.6.2: refresh flake.nix npmDepsHash for the 1.6.x lockfile so
 
@@ -2425,7 +2437,7 @@ URL: https://hela.my.id/library/docs/current-versions.html
 
 # Current versions and tool surfaces
 
-Generated from package metadata, inventory, and the schema catalog. Ecosystem **1.16.6**; runtime **1.6.2**.
+Generated from package metadata, inventory, and the schema catalog. Ecosystem **1.16.7**; runtime **1.6.2**.
 
 - **HeLa Mitosis** (`hela-mitosis`): server **3.2.0**, GPL-3.0-or-later, 24–29 canonical tools; [source](https://github.com/Hela-Ecosystem/chaining-mcp).
 - **HeLa Genome** (`hela-genome`): server **3.3.1**, GPL-3.0-or-later, 31 canonical tools; [source](https://github.com/Hela-Ecosystem/project-mcp).
@@ -2434,7 +2446,7 @@ Generated from package metadata, inventory, and the schema catalog. Ecosystem **
 - **HeLa Ribosome** (`hela-ribosome`): server **3.2.4**, GPL-3.0-or-later, 28 canonical tools; [source](https://github.com/Hela-Ecosystem/menager-mcp).
 - **HeLa Enzyme** (`hela-enzyme`): server **4.3.6**, GPL-3.0-or-later, 24 canonical tools; [source](https://github.com/Hela-Ecosystem/researcher-mcp).
 - **HeLa Cytosol** (`hela-cytosol`): server **3.3.8**, MIT, 76 canonical tools; [source](https://github.com/Hela-Ecosystem/browser-mcp).
-- **HeLa Phenotype** (`hela-phenotype`): server **3.3.0**, MIT, 28 canonical tools; [source](https://github.com/Hela-Ecosystem/designer-mcp).
+- **HeLa Phenotype** (`hela-phenotype`): server **3.4.1**, MIT, 28 canonical tools; [source](https://github.com/Hela-Ecosystem/designer-mcp).
 - **HeLa Receptor** (`hela-receptor`): server **3.0.6**, MIT, 46 canonical tools; [source](https://github.com/Hela-Ecosystem/scrcpy-mcp).
 - **HeLa Plastid** (`hela-plastid`): server **3.0.5**, GPL-3.0-or-later, 15 canonical tools; [source](https://github.com/Hela-Ecosystem/ll3m-mcp).
 
@@ -2632,7 +2644,7 @@ URL: https://hela.my.id/library/docs/generated-profile-counts.html
 
 # Generated profile counts
 
-Regenerate with `npm run catalog:generate`; includes `hela.pipe` and the agent alias where enabled.
+Regenerate with `npm run catalog:generate -- --canonical` for release documentation; includes `hela.pipe` and the agent alias where enabled.
 
 - `minimal`: 3 cells, 80–86 runtime tools.
 - `dev-workspace`: 8 cells, 235–241 runtime tools.
@@ -3366,6 +3378,8 @@ npm run test:profiles -- --profile dev-workspace
 ```
 
 The installer refreshes selected-profile catalog entries when installing the runtime. Partial installations do not need unrelated hardware cells. An installation with all cells can omit the profile argument to generate/check all entries.
+
+Release maintainers can explicitly use `npm run catalog:generate -- --canonical` to document the complete optional Phenotype Stitch schema set. Never use the canonical switch for an installation: ordinary generation probes the actual host, so a machine without the Stitch CLI does not advertise unavailable tools.
 
 The same generator writes [profile-count documentation](generated-profile-counts.md) and `docs/site/data/tool-counts.json`. Counts include `hela.pipe` and the optional agent alias; they are feature-dependent ranges, not fixed totals copied into each client configuration.
 
