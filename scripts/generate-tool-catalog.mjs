@@ -32,7 +32,7 @@ async function main() {
     const digest = buildDigest(root, spec);
     const entry = { revision: spec.revision, version: spec.version, digests: [digest], variants: [] };
     for (const features of featureVariants(spec)) {
-      const result = await probeMcp(path.join(directory, spec.entry), { ecosystemRoot: root, featureFlags: features });
+      const result = await probeMcp(path.join(directory, spec.entry), { ecosystemRoot: root, featureFlags: features, phenotypeStitchCatalog: id === 'hela-phenotype' });
       if (result.serverInfo.version !== spec.version) throw new Error(`Version mismatch: ${id}`);
       entry.variants.push({ features, tools: result.tools });
     }

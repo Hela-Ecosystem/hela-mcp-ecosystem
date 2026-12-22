@@ -5,8 +5,9 @@ import { spawn } from 'node:child_process';
 import net from 'node:net';
 import { probeHttpEndpoint } from './http-probe.mjs';
 
-export async function probeMcp(entry, { ecosystemRoot, profile = 'minimal', runtime = false, namespaced = false, featureFlags = {}, timeoutMs = 20000, calls = [], prepareWorkspace, launch, transport = 'stdio', launchForPort, httpHost = '127.0.0.1' } = {}) {
+export async function probeMcp(entry, { ecosystemRoot, profile = 'minimal', runtime = false, namespaced = false, featureFlags = {}, phenotypeStitchCatalog = false, timeoutMs = 20000, calls = [], prepareWorkspace, launch, transport = 'stdio', launchForPort, httpHost = '127.0.0.1' } = {}) {
   if (!['stdio', 'http'].includes(transport) || transport === 'http' && (!runtime || calls.length)) throw new Error('HTTP isolated probes require a runtime and discovery-only calls');
+  if (typeof phenotypeStitchCatalog !== 'boolean' || (phenotypeStitchCatalog && (runtime || calls.length))) throw new Error('Phenotype catalog override is discovery-only');
   for (const [key, value] of Object.entries(featureFlags)) {
     if (!/^[A-Z][A-Z0-9_]*_ENABLED$/.test(key) || typeof value !== 'boolean') throw new Error('Invalid probe feature flag');
   }
@@ -28,6 +29,9 @@ export async function probeMcp(entry, { ecosystemRoot, profile = 'minimal', runt
   });
   if (ecosystemRoot) env.HELA_ECOSYSTEM_ROOT = ecosystemRoot;
   for (const [key, value] of Object.entries(featureFlags)) env[key] = String(value);
+  // The canonical catalog documents optional Stitch schemas, even on a headless
+  // build host without the CLI. This override is never used for tool calls.
+  if (phenotypeStitchCatalog) env.HELA_PHENOTYPE_STITCH = '1';
   const started = performance.now();
   if (launch && (typeof launch.command !== 'string' || !Array.isArray(launch.args) || !launch.args.every(arg => typeof arg === 'string'))) throw new Error('Invalid probe launcher');
   let port;

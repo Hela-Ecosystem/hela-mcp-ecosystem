@@ -92,3 +92,26 @@ test('MCP and payload-level tool failures cannot pass a read-only probe', async 
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('canonical Phenotype schema discovery is explicit and never enables tool calls', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'hela-probe-fixture-'));
+  const inherited = { ...process.env };
+  try {
+    process.env.HELA_PHENOTYPE_STITCH = 'host-only';
+    const fixture = join(root, 'stitch.mjs');
+    writeFileSync(fixture, `import readline from 'node:readline';
+      readline.createInterface({input:process.stdin}).on('line',line=>{
+        const m=JSON.parse(line);if(m.id===undefined)return;
+        const result=m.method==='initialize'?{serverInfo:{name:'fixture',version:'1.0.0'},capabilities:{tools:{}}}:
+          {tools:[{name:'fixture',inputSchema:{type:'object'},description:process.env.HELA_PHENOTYPE_STITCH??'unset'}]};
+        console.log(JSON.stringify({jsonrpc:'2.0',id:m.id,result}));
+      });`);
+    assert.equal((await probeMcp(fixture)).tools[0].description, 'unset');
+    assert.equal((await probeMcp(fixture, { phenotypeStitchCatalog: true })).tools[0].description, '1');
+    await assert.rejects(probeMcp(fixture, { phenotypeStitchCatalog: true, calls: [{ name: 'fixture' }] }), /discovery-only/);
+    await assert.rejects(probeMcp(fixture, { phenotypeStitchCatalog: true, runtime: true }), /discovery-only/);
+  } finally {
+    process.env = inherited;
+    rmSync(root, { recursive: true, force: true });
+  }
+});
