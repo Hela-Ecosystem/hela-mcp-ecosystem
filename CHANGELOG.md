@@ -1,3 +1,9 @@
+## [1.16.7] - 2026-12-22
+
+### Changed
+- Phenotype 3.4.1 adds an accessible pointer-intent submenu recipe and fixes trigger history and demo server handling.
+- Pins: hela-phenotype 3.4.1 (47a8443).
+
 ## [1.16.6] - 2026-12-20
 
 ### Changed

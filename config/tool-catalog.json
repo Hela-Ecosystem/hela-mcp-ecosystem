@@ -3372,7 +3372,8 @@
       "revision": "9c4573070bfab17384ddc097218bf9bba3156274",
       "version": "3.3.1",
       "digests": [
-        "83fe8013220c5f598863a7137724111dd62610981cb98857cccd9e03f2551f40"
+        "83fe8013220c5f598863a7137724111dd62610981cb98857cccd9e03f2551f40",
+        "84d5618b31c8dddd5a8c55aa2cfd4b16252b500a84da32082070384d64d71f7c"
       ],
       "variants": [
         {
@@ -5095,6 +5096,7 @@
       "revision": "0ce4cf157338c68b17887ae063c5a63d73f83807",
       "version": "3.0.7",
       "digests": [
+        "aa0a29a28b42ccf74396c46e76528ca0b94bfa4881ee33b0d6050a0c8141015e",
         "d92d741f77b53c746f787fe9ff70215d0625ac016033081487bb194a1953ae1b"
       ],
       "variants": [
@@ -6079,6 +6081,7 @@
       "revision": "04b41a743e1f644c824eb3cee91c781a14904cc7",
       "version": "4.3.6",
       "digests": [
+        "944fe281a2d5be4517fd81ea99927f96225bceef8720455ab65e26f8852bd498",
         "d771ef10a608c4039f809b89a4439de4cca49f45857cfd329eec41c760d76c39"
       ],
       "variants": [
@@ -8712,10 +8715,10 @@
       ]
     },
     "hela-phenotype": {
-      "revision": "64d4abb38968809f52d0700bc678f1d42224cbb6",
-      "version": "3.3.0",
+      "revision": "47a844343e21ffcb5dfc8779cdaedb5d1474237f",
+      "version": "3.4.1",
       "digests": [
-        "3d779a7548ada50dfd892ad05748ed2b14ed6899f78d6f69fdcc4f22567503fb"
+        "db06c72505e9ce5322cc0f506024920d302fd0dcf7240dd6611c7d070a69c98b"
       ],
       "variants": [
         {
