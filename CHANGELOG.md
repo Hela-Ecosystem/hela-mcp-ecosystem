@@ -2,6 +2,7 @@
 
 ### Changed
 - Release documentation opts into the full optional Phenotype Stitch schema set; installation-time catalogs probe the actual host instead.
+- Normalize isolated probe temporary roots so macOS and symlinked temporary directories agree with the child process working directory.
 - Phenotype 3.4.1 adds an accessible pointer-intent submenu recipe and fixes trigger history and demo server handling.
 - Pins: hela-phenotype 3.4.1 (47a8443).
 

@@ -11,7 +11,8 @@ export async function probeMcp(entry, { ecosystemRoot, profile = 'minimal', runt
   for (const [key, value] of Object.entries(featureFlags)) {
     if (!/^[A-Z][A-Z0-9_]*_ENABLED$/.test(key) || typeof value !== 'boolean') throw new Error('Invalid probe feature flag');
   }
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'hela-mcp-probe-'));
+  // Match the child's physical cwd even when TMPDIR is a symlink (e.g. macOS).
+  const root = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'hela-mcp-probe-'));
   const workspace = path.join(root, 'workspace');
   fs.mkdirSync(workspace);
   prepareWorkspace?.(workspace);

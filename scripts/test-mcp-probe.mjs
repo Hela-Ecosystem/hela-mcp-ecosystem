@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, rmSync, mkdirSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -29,8 +29,26 @@ test('probes a real MCP handshake without inheriting production memory or creden
     assert.deepEqual(JSON.parse(result.tools[0].description), {
       vault: false, hook: false, credential: false, testMode: true, isolatedRoot: true,
     });
+    // macOS exposes its temporary directory through /var -> /private/var.
+    // Reproduce the same path alias on Linux; the child resolves its cwd.
+    const actualTemp = join(root, 'actual-temp');
+    const aliasTemp = join(root, 'alias-temp');
+    mkdirSync(actualTemp);
+    symlinkSync(actualTemp, aliasTemp, 'junction');
+    process.env.TMPDIR = aliasTemp;
+    process.env.TEMP = aliasTemp;
+    process.env.TMP = aliasTemp;
+    const aliased = await probeMcp(fixture, { timeoutMs: 1000 });
+    assert.deepEqual(JSON.parse(aliased.tools[0].description), {
+      vault: false, hook: false, credential: false, testMode: true, isolatedRoot: true,
+    });
   } finally {
-    process.env = inherited;
+    // Restore native environment entries before removing the temporary alias.
+    for (const key of ['TMPDIR', 'TEMP', 'TMP', 'HELA_GENOME_OBSIDIAN_VAULT',
+      'HELA_GENOME_OBSIDIAN_SYNC_CMD', 'OPENROUTER_API_KEY']) {
+      if (inherited[key] === undefined) delete process.env[key];
+      else process.env[key] = inherited[key];
+    }
     rmSync(root, { recursive: true, force: true });
   }
 });
