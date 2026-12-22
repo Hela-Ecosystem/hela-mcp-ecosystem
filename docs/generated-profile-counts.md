@@ -1,6 +1,6 @@
 # Generated profile counts
 
-Regenerate with `npm run catalog:generate`; includes `hela.pipe` and the agent alias where enabled.
+Regenerate with `npm run catalog:generate -- --canonical` for release documentation; includes `hela.pipe` and the agent alias where enabled.
 
 - `minimal`: 3 cells, 80–86 runtime tools.
 - `dev-workspace`: 8 cells, 235–241 runtime tools.

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "project_name": "HeLa MCP Ecosystem",
-  "version": "1.16.6",
+  "version": "1.16.7",
   "total_servers": 11,
   "core_headless_count": 7,
   "specialized_gui_count": 3,
@@ -298,10 +298,10 @@
       "build": "build",
       "needsGui": false,
       "needsDevice": false,
-      "revision": "64d4abb38968809f52d0700bc678f1d42224cbb6",
+      "revision": "47a844343e21ffcb5dfc8779cdaedb5d1474237f",
       "env": [],
       "description": "UI/UX design system selector, Awwwards-tier kinetic motion, OKLCH tokens, brand cloning, component preview, and native Stitch Canvas bridge.",
-      "version": "3.3.0",
+      "version": "3.4.1",
       "skills": [
         {
           "name": "logo-design",

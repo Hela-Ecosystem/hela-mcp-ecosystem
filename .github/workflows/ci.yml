@@ -81,6 +81,10 @@ jobs:
       - name: Test the release pin tool
         run: npm run test:release
 
+      - name: Test isolated MCP catalog discovery
+        if: ${{ matrix.node-version == 22 }}
+        run: npm run test:probe
+
       - name: Test installer failure handling and isolated fixture installs
         if: ${{ matrix.node-version == 22 }}
         run: npm run test:install

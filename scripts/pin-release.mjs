@@ -231,7 +231,7 @@ const isLinked = (root, file) => file.split('/').some((part, index, parts) =>
   fs.lstatSync(path.join(root, ...parts.slice(0, index + 1)), { throwIfNoEntry: false })?.isSymbolicLink());
 
 function runScript(root, script) {
-  execFileSync(process.execPath, [`scripts/${script}`], { cwd: root, stdio: 'inherit' });
+  execFileSync(process.execPath, [`scripts/${script}`, ...(script === 'generate-tool-catalog.mjs' ? ['--canonical'] : [])], { cwd: root, stdio: 'inherit' });
 }
 
 /**

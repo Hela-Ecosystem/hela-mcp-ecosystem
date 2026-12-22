@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, rmSync, mkdirSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { probeMcp } from './mcp-probe.mjs';
+import { parseCatalogOptions, catalogProbeOptions } from './generate-tool-catalog.mjs';
 
 test('probes a real MCP handshake without inheriting production memory or credentials', async () => {
   const root = mkdtempSync(join(tmpdir(), 'hela-probe-fixture-'));
@@ -28,8 +29,26 @@ test('probes a real MCP handshake without inheriting production memory or creden
     assert.deepEqual(JSON.parse(result.tools[0].description), {
       vault: false, hook: false, credential: false, testMode: true, isolatedRoot: true,
     });
+    // macOS exposes its temporary directory through /var -> /private/var.
+    // Reproduce the same path alias on Linux; the child resolves its cwd.
+    const actualTemp = join(root, 'actual-temp');
+    const aliasTemp = join(root, 'alias-temp');
+    mkdirSync(actualTemp);
+    symlinkSync(actualTemp, aliasTemp, 'junction');
+    process.env.TMPDIR = aliasTemp;
+    process.env.TEMP = aliasTemp;
+    process.env.TMP = aliasTemp;
+    const aliased = await probeMcp(fixture, { timeoutMs: 1000 });
+    assert.deepEqual(JSON.parse(aliased.tools[0].description), {
+      vault: false, hook: false, credential: false, testMode: true, isolatedRoot: true,
+    });
   } finally {
-    process.env = inherited;
+    // Restore native environment entries before removing the temporary alias.
+    for (const key of ['TMPDIR', 'TEMP', 'TMP', 'HELA_GENOME_OBSIDIAN_VAULT',
+      'HELA_GENOME_OBSIDIAN_SYNC_CMD', 'OPENROUTER_API_KEY']) {
+      if (inherited[key] === undefined) delete process.env[key];
+      else process.env[key] = inherited[key];
+    }
     rmSync(root, { recursive: true, force: true });
   }
 });
@@ -91,4 +110,39 @@ test('MCP and payload-level tool failures cannot pass a read-only probe', async 
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test('canonical Phenotype schema discovery is explicit and never enables tool calls', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'hela-probe-fixture-'));
+  const inherited = { ...process.env };
+  try {
+    process.env.HELA_PHENOTYPE_STITCH = 'host-only';
+    const fixture = join(root, 'stitch.mjs');
+    writeFileSync(fixture, `import readline from 'node:readline';
+      readline.createInterface({input:process.stdin}).on('line',line=>{
+        const m=JSON.parse(line);if(m.id===undefined)return;
+        const result=m.method==='initialize'?{serverInfo:{name:'fixture',version:'1.0.0'},capabilities:{tools:{}}}:
+          {tools:[{name:'fixture',inputSchema:{type:'object'},description:process.env.HELA_PHENOTYPE_STITCH??'unset'}]};
+        console.log(JSON.stringify({jsonrpc:'2.0',id:m.id,result}));
+      });`);
+    assert.equal((await probeMcp(fixture)).tools[0].description, 'unset');
+    assert.equal((await probeMcp(fixture, { phenotypeStitchCatalog: true })).tools[0].description, '1');
+    await assert.rejects(probeMcp(fixture, { phenotypeStitchCatalog: true, calls: [{ name: 'fixture' }] }), /discovery-only/);
+    await assert.rejects(probeMcp(fixture, { phenotypeStitchCatalog: true, runtime: true }), /discovery-only/);
+  } finally {
+    process.env = inherited;
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('installed profile catalogs discover live tools; only full release docs opt into optional schemas', () => {
+  const live = parseCatalogOptions(['--profile', 'web-devops']);
+  const release = parseCatalogOptions(['--canonical']);
+  assert.equal(live.canonical, false);
+  assert.equal(parseCatalogOptions([]).canonical, false);
+  assert.equal(release.canonical, true);
+  assert.equal(catalogProbeOptions('hela-phenotype', {}, live.canonical).phenotypeStitchCatalog, false);
+  assert.equal(catalogProbeOptions('hela-phenotype', {}, release.canonical).phenotypeStitchCatalog, true);
+  assert.equal(catalogProbeOptions('hela-genome', {}, release.canonical).phenotypeStitchCatalog, false);
+  assert.throws(() => parseCatalogOptions(['--canonical', '--profile', 'web-devops']), /requires all cells/);
 });
