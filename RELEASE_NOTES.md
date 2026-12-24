@@ -1,5 +1,9 @@
 # HeLa MCP Ecosystem Release Notes
 
+## v1.16.8 — Runtime 1.6.3: tools/call timeouts cancel and ping-probe instead of ki
+
+Runtime 1.6.3: tools/call timeouts cancel and ping-probe instead of killing cells; schema-gated timeout honouring on direct/pipe/agent calls; successful calls reset the restart budget; routes persist and restartCell revives dead cells; agent no longer retries timed-out shell tools.
+
 ## v1.16.7 — Phenotype 3.4.1 adds an accessible pointer-intent submenu recipe and f
 
 Phenotype 3.4.1 adds an accessible pointer-intent submenu recipe and fixes trigger history and demo server handling.
