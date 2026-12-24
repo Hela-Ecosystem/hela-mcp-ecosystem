@@ -1,3 +1,9 @@
+## [1.16.8] - 2026-12-24
+
+### Changed
+- Runtime 1.6.3: tools/call timeouts cancel and ping-probe instead of killing cells; schema-gated timeout honouring on direct/pipe/agent calls; successful calls reset the restart budget; routes persist and restartCell revives dead cells; agent no longer retries timed-out shell tools.
+- Pins: hela-runtime 1.6.3 (defa0b6).
+
 ## [1.16.7] - 2026-12-22
 
 ### Changed
