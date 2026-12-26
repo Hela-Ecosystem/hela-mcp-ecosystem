@@ -1,6 +1,6 @@
 # HeLa MCP Ecosystem
 
-A modular, immortal cellular AI tooling ecosystem built on the Model Context Protocol (MCP), engineered by Azzar to equip AI agents with full-spectrum autonomous capabilities across reasoning, persistent memory, workspace management, system execution, research, design, device automation, and 3D modeling.
+A modular, immortal cellular AI tooling ecosystem built on the Model Context Protocol (MCP), engineered by [Azzar](https://glassgallery.my.id/) to equip AI agents with full-spectrum autonomous capabilities across reasoning, persistent memory, workspace management, system execution, research, design, device automation, and 3D modeling.
 
 > **New to MCP?** Read the **[Beginner's Guide](docs/beginner-guide.md)** for requirements, profile selection, installation, and verification.
 
@@ -274,6 +274,10 @@ node setup.mjs update apply --confirm --prefix <installation>
 ```
 
 Agents get the same controller through the runtime endpoint: `hela.update.check` (read-only, reports the snapshot delta) and `hela.update.apply` (confirmation-gated, stages through the pinned installer, verifies with doctor, and records a rollback directory). A successful apply returns `restartRequired: true`; restart the runtime or client to load the new build.
+
+## Author
+
+HeLa is designed and maintained by **Azzar**. Portfolio: [glassgallery.my.id](https://glassgallery.my.id/).
 
 ## License & Attribution
 
