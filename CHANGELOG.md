@@ -3,6 +3,7 @@
 ### Changed
 - Mitosis 3.3.0: works without Needle and picks tools far better with it. Behaviour change: unattended agent runs now execute only read-only tools; writes, deletes and commands are proposed unless HELA_AGENT_ALLOW_WRITES=true.
 - Pins: hela-mitosis 3.3.0 (6df5701).
+- Docker installs forward `HELA_AGENT_ALLOW_WRITES` to the containers, so the opt-in works there too.
 
 ## [1.16.8] - 2026-12-24
 
