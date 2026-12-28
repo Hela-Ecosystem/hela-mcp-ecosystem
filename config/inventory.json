@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "project_name": "HeLa MCP Ecosystem",
-  "version": "1.17.0",
+  "version": "1.17.1",
   "total_servers": 11,
   "core_headless_count": 7,
   "specialized_gui_count": 3,
@@ -390,8 +390,8 @@
       "build": "build",
       "needsGui": false,
       "needsDevice": false,
-      "revision": "defa0b661cd797287b00fcbc9cbf93619e5f2fe5",
-      "version": "1.6.3",
+      "revision": "5d698a484bf47a7e3169f280c954e75ad63bbb66",
+      "version": "1.7.0",
       "env": [
         "HELA_ECOSYSTEM_ROOT",
         "HELA_PROFILE",
