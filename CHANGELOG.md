@@ -1,3 +1,9 @@
+## [1.17.1] - 2026-12-28
+
+### Changed
+- Runtime 1.7.0: scoped tokens can no longer escape through Mitosis, read-only tokens, default-deny confirmation gate, clean shutdown with open log streams.
+- Pins: hela-runtime 1.7.0 (5d698a4).
+
 ## [1.17.0] - 2026-12-28
 
 ### Changed

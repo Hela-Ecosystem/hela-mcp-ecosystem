@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "snapshot_version": "1.17.0",
-  "created_at": "2026-12-28T07:41:42Z",
-  "description": "Mitosis 3.3.0: works without Needle and picks tools far better with it. Behaviour change: unattended agent runs now execute only read-only tools; writes, deletes and commands are proposed unless HELA_AGENT_ALLOW_WRITES=true.",
+  "snapshot_version": "1.17.1",
+  "created_at": "2026-12-28T14:42:23Z",
+  "description": "Runtime 1.7.0: scoped tokens can no longer escape through Mitosis, read-only tokens, default-deny confirmation gate, clean shutdown with open log streams.",
   "environment": {
     "node_minimum": ">=22.0.0",
     "recommended_node": "22 LTS (validated 22.23.4)",
@@ -112,10 +112,10 @@
     },
     "hela-runtime": {
       "repo": "https://github.com/Hela-Ecosystem/hela-runtime.git",
-      "commit": "defa0b661cd797287b00fcbc9cbf93619e5f2fe5",
+      "commit": "5d698a484bf47a7e3169f280c954e75ad63bbb66",
       "branch": "master",
       "entry": "dist/index.js",
-      "serverVersion": "1.6.3",
+      "serverVersion": "1.7.0",
       "installScripts": []
     }
   },

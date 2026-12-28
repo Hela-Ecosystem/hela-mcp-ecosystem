@@ -1,5 +1,9 @@
 # HeLa MCP Ecosystem Release Notes
 
+## v1.17.1 — Runtime 1.7.0: scoped tokens can no longer escape through Mitosis, rea
+
+Runtime 1.7.0: scoped tokens can no longer escape through Mitosis, read-only tokens, default-deny confirmation gate, clean shutdown with open log streams.
+
 ## v1.17.0 — Mitosis 3.3.0: works without Needle and picks tools far better with it
 
 Mitosis 3.3.0: works without Needle and picks tools far better with it. Behaviour change: unattended agent runs now execute only read-only tools; writes, deletes and commands are proposed unless HELA_AGENT_ALLOW_WRITES=true.
