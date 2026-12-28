@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "project_name": "HeLa MCP Ecosystem",
-  "version": "1.16.8",
+  "version": "1.17.0",
   "total_servers": 11,
   "core_headless_count": 7,
   "specialized_gui_count": 3,
@@ -22,7 +22,7 @@
       "build": "build",
       "needsGui": false,
       "needsDevice": false,
-      "revision": "608dffbfbe6d4526c3f9d237833ee59dec6eef6c",
+      "revision": "6df57018926dca94e338663ed606efcb81980ec9",
       "toolFeatures": {
         "CHAINING_LLM_ENABLED": {
           "default": true
@@ -49,7 +49,7 @@
         "MITOSIS_WORKSPACE_ROOT"
       ],
       "description": "Orchestrates MCP capabilities with bundled Needle 3, tool discovery, planning, prompts, skills, and multi-step workflows. Local execution depends on its engine/model; provider-backed generation and escalation require their configured services.",
-      "version": "3.2.0",
+      "version": "3.3.0",
       "skills": [
         {
           "name": "skill-finder",
