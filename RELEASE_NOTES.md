@@ -1,5 +1,9 @@
 # HeLa MCP Ecosystem Release Notes
 
+## v1.17.0 — Mitosis 3.3.0: works without Needle and picks tools far better with it
+
+Mitosis 3.3.0: works without Needle and picks tools far better with it. Behaviour change: unattended agent runs now execute only read-only tools; writes, deletes and commands are proposed unless HELA_AGENT_ALLOW_WRITES=true.
+
 ## v1.16.8 — Runtime 1.6.3: tools/call timeouts cancel and ping-probe instead of ki
 
 Runtime 1.6.3: tools/call timeouts cancel and ping-probe instead of killing cells; schema-gated timeout honouring on direct/pipe/agent calls; successful calls reset the restart budget; routes persist and restartCell revives dead cells; agent no longer retries timed-out shell tools.

@@ -2,10 +2,10 @@
   "format": 1,
   "cells": {
     "hela-mitosis": {
-      "revision": "608dffbfbe6d4526c3f9d237833ee59dec6eef6c",
-      "version": "3.2.0",
+      "revision": "6df57018926dca94e338663ed606efcb81980ec9",
+      "version": "3.3.0",
       "digests": [
-        "1acaa033050c64344cf26325e9d3a3318c9fa188a4bef1d2c2dc526ea8eed5b0"
+        "7bea6504725ef62d9ce5077e94aef390ae05d854d226c8d6432e9051106f7d90"
       ],
       "variants": [
         {
@@ -1564,7 +1564,7 @@
             },
             {
               "name": "agent_run",
-              "description": "Run a task through the Needle agent runtime: plans with the local model, executes tools via the workflow orchestrator, escalates to OpenRouter only on low confidence or failure. Requires MITOSIS_AGENT_ENABLED=true and a fetched engine (npm run needle:fetch).",
+              "description": "Run a task through the agent runtime: plans with the local Needle model, executes tools via the workflow orchestrator, escalates to OpenRouter on low confidence or failure. With no usable model it executes nothing and returns candidate steps (handoff). MITOSIS_AGENT_ENABLED=false disables it.",
               "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -3329,7 +3329,7 @@
             },
             {
               "name": "agent_run",
-              "description": "Run a task through the Needle agent runtime: plans with the local model, executes tools via the workflow orchestrator, escalates to OpenRouter only on low confidence or failure. Requires MITOSIS_AGENT_ENABLED=true and a fetched engine (npm run needle:fetch).",
+              "description": "Run a task through the agent runtime: plans with the local Needle model, executes tools via the workflow orchestrator, escalates to OpenRouter on low confidence or failure. With no usable model it executes nothing and returns candidate steps (handoff). MITOSIS_AGENT_ENABLED=false disables it.",
               "inputSchema": {
                 "type": "object",
                 "properties": {

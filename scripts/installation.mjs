@@ -220,6 +220,8 @@ export function containerArgs(image, entry, { profile, name, isolated = false, w
   if (isolated) args.push('--network', 'none', '--tmpfs', '/data:mode=1777', '--tmpfs', '/workspace:mode=1777',
     '--env', 'NODE_ENV=test', '--env', 'CHAINING_LLM_ENABLED=false', '--env', 'MITOSIS_AGENT_ENABLED=false', '--env', 'AGENT_ESCALATION_ENABLED=false');
   else {
+    // A bare --env name forwards the host value only when the user has set it.
+    args.push('--env', 'HELA_AGENT_ALLOW_WRITES');
     if (workspace) args.push('--volume', `${workspace}:/workspace`);
     if (data) args.push('--volume', `${data}:/data`);
   }
@@ -234,7 +236,8 @@ export function composeConfiguration(servers, image, profile, { transport = 'std
     volumes[volume] = {};
     services[spec.id] = { image, init: true, stdin_open: true, tty: false, working_dir: '/workspace',
       command: ['node', `/opt/hela/${spec.dir}/${spec.entry}`],
-      environment: { HELA_PROFILE: profile, HELA_ECOSYSTEM_ROOT: '/opt/hela/hela-mcp-ecosystem' },
+      environment: { HELA_PROFILE: profile, HELA_ECOSYSTEM_ROOT: '/opt/hela/hela-mcp-ecosystem',
+        HELA_AGENT_ALLOW_WRITES: '${HELA_AGENT_ALLOW_WRITES:-false}' },
       volumes: [`${volume}:/data`, 'workspace:/workspace'] };
     if (spec.id === 'hela-runtime' && transport === 'http') {
       services[spec.id].stdin_open = false;
