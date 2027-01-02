@@ -34,13 +34,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="library.css?v=1.17.2&amp;rev=f4fb3976fbca">
+  <link rel="stylesheet" href="library.css?v=1.18.0&amp;rev=f4fb3976fbca">
 </head>
 <body>
   <a href="#main-content" class="skip-link">Skip to main content</a>
   <div class="doc-shell">
     <aside class="doc-sidebar" aria-label="Documentation sections">
-      <div class="doc-brand"><a href="index.html" class="doc-brand-title">HeLa MCP Ecosystem</a><div class="doc-brand-meta">v1.17.2 · Runtime 1.7.0 · 10 CELLS</div></div>
+      <div class="doc-brand"><a href="index.html" class="doc-brand-title">HeLa MCP Ecosystem</a><div class="doc-brand-meta">v1.18.0 · Runtime 1.7.1 · 10 CELLS</div></div>
       <nav aria-label="Documentation"><details class="doc-mobile-nav" open><summary>Browse documentation</summary><ol class="doc-nav" start="0"><li><a href="library.html"><span class="doc-nav-num">00</span> <span>Document library</span></a></li></ol>
 <div class="doc-nav-section">GETTING STARTED</div><ol class="doc-nav" start="1"><li><a href="index.html"><span class="doc-nav-num">01</span> <span>Overview</span></a></li>
 <li><a href="index.html#installation"><span class="doc-nav-num">02</span> <span>Installation</span></a></li>
@@ -154,16 +154,16 @@
         </section>
 
         <section class="server-card" aria-labelledby="srv-membrane">
-          <div class="server-card-header"><h3 id="srv-membrane">HeLa Membrane</h3><span class="server-card-id">hela-membrane · filesystem-mcp · <span class="badge badge-core">CORE</span> · v3.0.6 · 16 tools</span></div>
+          <div class="server-card-header"><h3 id="srv-membrane">HeLa Membrane</h3><span class="server-card-id">hela-membrane · filesystem-mcp · <span class="badge badge-core">CORE</span> · v3.1.0 · 17 tools</span></div>
           <div class="server-card-body">
             <p>Filesystem operations: recursive search, watching, binary inspection, and archives. Operations run with the server account's privileges; this is not an OS sandbox.</p>
             <p class="server-card-id">entry <code>dist/index.js</code> · repo <a href="https://github.com/Hela-Ecosystem/filesystem-mcp" target="_blank" rel="noopener noreferrer"><code>Hela-Ecosystem/filesystem-mcp</code></a> · license <code>GPL-3.0-or-later</code></p>
-            <p class="tool-list">archive_files, compare_files, copy_file, create_directory, delete_file, extract_archive, find_files, get_directory_size, get_file_info, list_directory, move_file, read_file, search_in_files, stop_watching, watch_file, write_file</p>
+            <p class="tool-list">archive_files, compare_files, copy_file, create_directory, delete_file, extract_archive, find_files, get_directory_size, get_file_info, list_directory, move_file, read_file, search_in_files, stop_watching, verify_dataset_integrity, watch_file, write_file</p>
           </div>
         </section>
 
         <section class="server-card" aria-labelledby="srv-nucleus">
-          <div class="server-card-header"><h3 id="srv-nucleus">HeLa Nucleus</h3><span class="server-card-id">hela-nucleus · terminal-mcp · <span class="badge badge-core">CORE</span> · v3.0.8 · 7 tools</span></div>
+          <div class="server-card-header"><h3 id="srv-nucleus">HeLa Nucleus</h3><span class="server-card-id">hela-nucleus · terminal-mcp · <span class="badge badge-core">CORE</span> · v3.0.9 · 7 tools</span></div>
           <div class="server-card-body">
             <p>Local/SSH command execution, persistent terminal sessions, file transfers, and optional RTK output compression. Commands run with the selected account's privileges.</p>
             <p class="server-card-id">entry <code>build/index.js</code> · repo <a href="https://github.com/Hela-Ecosystem/terminal-mcp" target="_blank" rel="noopener noreferrer"><code>Hela-Ecosystem/terminal-mcp</code></a> · license <code>MIT</code></p>
@@ -228,7 +228,7 @@
         <section class="server-card" aria-labelledby="srv-runtime">
           <div class="server-card-header"><h3 id="srv-runtime">HeLa Runtime</h3><span class="server-card-id">hela-runtime · hela-runtime · <span class="badge badge-core">OPTIONAL</span> · profile-scoped tools</span></div>
           <div class="server-card-body">
-            <p>Optional runtime 1.7.0: exposes generated, revision/build/config-validated schemas without starting cells. A first tool call starts only its target; concurrent calls share startup. If no profile is selected, the runtime uses <code>minimal</code>; broader profiles remain explicit choices. Timeout recovery reaps the old process before restarting; namespacing remains opt-in. Node 22 Nix packages build on x86_64-linux and aarch64-linux.</p>
+            <p>Optional runtime 1.7.1: exposes generated, revision/build/config-validated schemas without starting cells. A first tool call starts only its target; concurrent calls share startup. If no profile is selected, the runtime uses <code>minimal</code>; broader profiles remain explicit choices. Timeout recovery reaps the old process before restarting; namespacing remains opt-in. Node 22 Nix packages build on x86_64-linux and aarch64-linux.</p>
             <p class="server-card-id">entry <code>dist/index.js</code> · repo <a href="https://github.com/Hela-Ecosystem/hela-runtime" target="_blank" rel="noopener noreferrer"><code>Hela-Ecosystem/hela-runtime</code></a></p>
             <p class="tool-list">hela.pipe, optional hela.agent.run when Mitosis exposes agent_run, plus selected cell tools (proxied)</p>
             <p>Historical Servy verification (2026-11-06): eight eligible cells and 236 live tools, including the three Genome mission tools. Local/public cold discovery starts zero cells; a safe Nucleus call starts only Nucleus. Feature-disabled probes expose 230 tools. Authenticated ACP, client reloads, and vault conflict review remain separate.</p>
@@ -251,9 +251,9 @@
       <div class="cmd-results" id="cmdResults"></div>
     </div>
   </div>
-  <script src="release-data.js?v=1.17.2"></script>
-  <script src="library-data.js?v=1.17.2&amp;rev=4ac021673b31"></script>
-  <script src="library.js?v=1.17.2&amp;rev=e4e7b2f0ebad"></script>
-  <script src="app.js?v=1.17.2&amp;rev=4c794578deeb"></script>
+  <script src="release-data.js?v=1.18.0"></script>
+  <script src="library-data.js?v=1.18.0&amp;rev=66fb417e20d6"></script>
+  <script src="library.js?v=1.18.0&amp;rev=e4e7b2f0ebad"></script>
+  <script src="app.js?v=1.18.0&amp;rev=4c794578deeb"></script>
 </body>
 </html>

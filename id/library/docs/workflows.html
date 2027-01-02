@@ -13,13 +13,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../../style.css">
-  <link rel="stylesheet" href="../../../library.css?v=1.17.2&amp;rev=f4fb3976fbca">
+  <link rel="stylesheet" href="../../../library.css?v=1.18.0&amp;rev=f4fb3976fbca">
 </head>
 <body class="library-page" data-page-prefix="../../">
   <a href="#main-content" class="skip-link">Langsung ke isi</a>
   <div class="doc-shell">
     <aside class="doc-sidebar" aria-label="Bagian dokumentasi">
-      <div class="doc-brand"><a href="../../index.html" class="doc-brand-title">Ekosistem HeLa MCP</a><div class="doc-brand-meta">v1.17.2 · Runtime 1.7.0 · 10 SEL</div></div>
+      <div class="doc-brand"><a href="../../index.html" class="doc-brand-title">Ekosistem HeLa MCP</a><div class="doc-brand-meta">v1.18.0 · Runtime 1.7.1 · 10 SEL</div></div>
       <nav aria-label="Dokumentasi"><details class="doc-mobile-nav" open><summary>Jelajahi dokumentasi</summary><ol class="doc-nav" start="0"><li><a href="../../library.html" aria-current="page"><span class="doc-nav-num">00</span> <span>Pustaka dokumentasi</span></a></li></ol>
 <div class="doc-nav-section">MEMULAI</div><ol class="doc-nav" start="1"><li><a href="../../index.html"><span class="doc-nav-num">01</span> <span>Ikhtisar</span></a></li>
 <li><a href="../../index.html#installation"><span class="doc-nav-num">02</span> <span>Instalasi</span></a></li>
@@ -59,7 +59,7 @@
 </div>
 <ul>
 <li><strong>HeLa Mitosis (<code>hela-mitosis</code>)</strong>: Acts as the cognitive orchestrator. It decomposes complex prompts, analyzes tool performance, and runs Needle-backed <code>sequentialthinking</code> step-by-step logic (each thought is an observe → decide → execute agent step recorded in AgentState).</li>
-<li><strong>HeLa Genome (<code>hela-genome</code>)</strong>: Acts as the immutable project memory. It stores entities, relations, observations, and session milestones in <code>memory.db</code>.</li>
+<li><strong>HeLa Genome (<code>hela-genome</code>)</strong>: Acts as the persistent project memory. It stores entities, relations, observations, and session milestones in <code>memory.db</code>.</li>
 </ul>
 <hr>
 <h2 id="2-canonical-workflows-catalog">2. Canonical Workflows Catalog</h2>
@@ -243,6 +243,139 @@
 <li><strong>Memory Recording</strong>: Log completed refactor state to <code>hela-genome</code>.</li>
 </ol>
 <hr>
+<h3 id="workflow-g-high-integrity-dataset-transformation">Workflow G: High-Integrity Dataset Transformation</h3>
+<p><strong>Primary Profiles</strong>: <code>dev-workspace</code>, <code>headless-server</code>, <code>web-devops</code>, <code>3d-modeling</code>, <code>all</code>
+<strong>Components</strong>: <code>hela-genome</code> → <code>hela-nucleus</code> → <code>hela-membrane</code> → <code>hela-nucleus</code> → <code>hela-genome</code></p>
+<p>Use this when a transformation must not lose data: training sets, sequences, measurements. A file can keep valid syntax and its row count while the payload disappears, and inside <code>hela.pipe</code> nobody reads the intermediate output. The gate is therefore a deterministic check between the transform and its consumer.</p>
+<div class="code-dossier library-code"><button class="copy-btn library-copy" type="button">Salin kode</button><pre><code class="language-mermaid">sequenceDiagram
+    participant Agent
+    participant Genome as HeLa Genome
+    participant Nucleus as HeLa Nucleus
+    participant Membrane as HeLa Membrane
+
+    Agent-&gt;&gt;Nucleus: execute_command(baseline script)
+    Nucleus--&gt;&gt;Agent: Source SHA-256, record count, payload bytes
+    Agent-&gt;&gt;Genome: memory_edit(action=&quot;create_entities&quot;)
+    Note over Nucleus,Membrane: One hela.pipe call with onError &quot;stop&quot;
+    Agent-&gt;&gt;Nucleus: execute_command(transform script)
+    Nucleus-&gt;&gt;Membrane: verify_dataset_integrity(source, target)
+    Membrane-&gt;&gt;Nucleus: execute_command(consumer), only after status ok
+    Nucleus--&gt;&gt;Agent: Pipe result
+    Agent-&gt;&gt;Genome: memory_edit(action=&quot;add_observations&quot;)
+</code></pre>
+</div>
+<h4 id="step-by-step-tool-sequence-6">Step-by-Step Tool Sequence:</h4>
+<ol>
+<li><strong>Baseline</strong>: Put an unchanged copy of the source in a new run directory. Run a local script through <code>execute_command</code> that writes <code>baseline.json</code> with the source SHA-256, record count and payload bytes. Record the measured values in <code>hela-genome</code> before transforming:</li>
+</ol>
+<div class="code-dossier library-code"><button class="copy-btn library-copy" type="button">Salin kode</button><pre><code class="language-json">{
+  &quot;action&quot;: &quot;create_entities&quot;,
+  &quot;entities&quot;: [
+    {
+      &quot;name&quot;: &quot;dataset-run:run-001&quot;,
+      &quot;entityType&quot;: &quot;resource&quot;,
+      &quot;observations&quot;: [
+        &quot;source=/srv/dataset-run/run-001/source.jsonl&quot;,
+        &quot;source_sha256=&lt;measured&gt;&quot;,
+        &quot;records=&lt;measured&gt;; sequence_bytes=&lt;measured&gt;&quot;,
+        &quot;transform=transform_dataset.py@&lt;git revision&gt;; expected_target=target.jsonl&quot;
+      ]
+    }
+  ]
+}
+</code></pre>
+</div>
+<ol start="2">
+<li><strong>Transform, verify, consume</strong>: Send the steps as one <code>hela.pipe</code> call. Never ask a model to rewrite dataset rows in chat.</li>
+</ol>
+<div class="code-dossier library-code"><button class="copy-btn library-copy" type="button">Salin kode</button><pre><code class="language-json">{
+  &quot;onError&quot;: &quot;stop&quot;,
+  &quot;steps&quot;: [
+    {
+      &quot;cell&quot;: &quot;hela-nucleus&quot;,
+      &quot;tool&quot;: &quot;execute_command&quot;,
+      &quot;args&quot;: {
+        &quot;command&quot;: &quot;python3 transform_dataset.py --manifest baseline.json --source source.jsonl --target target.jsonl&quot;,
+        &quot;workingDirectory&quot;: &quot;/srv/dataset-run/run-001&quot;,
+        &quot;timeout&quot;: 600000,
+        &quot;useRtk&quot;: false
+      }
+    },
+    {
+      &quot;cell&quot;: &quot;hela-membrane&quot;,
+      &quot;tool&quot;: &quot;verify_dataset_integrity&quot;,
+      &quot;args&quot;: {
+        &quot;sourcePath&quot;: &quot;/srv/dataset-run/run-001/source.jsonl&quot;,
+        &quot;targetPath&quot;: &quot;/srv/dataset-run/run-001/target.jsonl&quot;,
+        &quot;requiredFields&quot;: [
+          &quot;sequence&quot;
+        ],
+        &quot;minPayloadRatio&quot;: 1,
+        &quot;allowRowDelta&quot;: false
+      }
+    },
+    {
+      &quot;cell&quot;: &quot;hela-membrane&quot;,
+      &quot;tool&quot;: &quot;write_file&quot;,
+      &quot;args&quot;: {
+        &quot;path&quot;: &quot;/srv/dataset-run/run-001/verification.json&quot;,
+        &quot;content&quot;: &quot;{{prev}}&quot;
+      }
+    },
+    {
+      &quot;cell&quot;: &quot;hela-nucleus&quot;,
+      &quot;tool&quot;: &quot;execute_command&quot;,
+      &quot;args&quot;: {
+        &quot;command&quot;: &quot;python3 consume_dataset.py --verification verification.json --input target.jsonl&quot;,
+        &quot;workingDirectory&quot;: &quot;/srv/dataset-run/run-001&quot;,
+        &quot;timeout&quot;: 600000,
+        &quot;useRtk&quot;: false
+      }
+    }
+  ]
+}
+</code></pre>
+</div>
+<ol start="3">
+<li><strong>Record the outcome</strong>: After a successful pipe, add the values the verifier reported. If the pipe failed, record that from your error path; a stopped pipe runs no later step.</li>
+</ol>
+<div class="code-dossier library-code"><button class="copy-btn library-copy" type="button">Salin kode</button><pre><code class="language-json">{
+  &quot;action&quot;: &quot;add_observations&quot;,
+  &quot;observations&quot;: [
+    {
+      &quot;entityName&quot;: &quot;dataset-run:run-001&quot;,
+      &quot;contents&quot;: [
+        &quot;verification=ok; fields=sequence; minPayloadRatio=1; allowRowDelta=false&quot;,
+        &quot;target_sha256=&lt;reported&gt;; records=&lt;reported&gt;; sequence_bytes=&lt;reported&gt;&quot;
+      ]
+    }
+  ]
+}
+</code></pre>
+</div>
+<p>The Python scripts are yours to write and review; HeLa does not ship them. They need to do the following:</p>
+<ul>
+<li><code>transform_dataset.py</code> checks the source against <code>baseline.json</code>, writes to a temporary file, renames it to <code>target.jsonl</code> once complete, and exits nonzero on any problem.</li>
+<li><code>consume_dataset.py</code> reads <code>verification.json</code> (the report is under <code>.data</code> when <code>HELA_ENVELOPE=true</code>), requires <code>status: &quot;ok&quot;</code>, reads <code>target.jsonl</code> once, compares the SHA-256 of those bytes with <code>target.sha256</code>, and uses those same bytes instead of opening the file again. It fails if the report is missing, so use a new run directory each time. This also covers a failed <code>write_file</code> step, which the envelope can report as a success.</li>
+</ul>
+<h4 id="why-the-gate-holds">Why the gate holds</h4>
+<ul>
+<li><strong><code>onError: &quot;stop&quot;</code></strong>: A nonzero exit or failed verification ends the pipe before the consumer runs. Stop is the default; state it anyway. With <code>&quot;continue&quot;</code> the consumer runs after a failure.</li>
+<li><strong><code>useRtk: false</code></strong>: Keeps hashes and counts free of RTK rewriting and summaries. If a local policy requires an <code>rtk</code> prefix, <code>rtk bypass</code> runs the command unfiltered. Output can still be cut at <code>MAX_OUTPUT_SIZE</code>, which is reported as <code>truncated</code> and <code>degraded</code>; a degraded step does not stop the pipe. Keep stdout short and put data in files.</li>
+<li><strong><code>{{prev}}</code></strong> inserts the whole previous result. There is no <code>{{prev.field}}</code> syntax.</li>
+</ul>
+<h4 id="limits">Limits</h4>
+<ul>
+<li><code>execute_command</code> defaults to a 30-second timeout and accepts at most 600000 ms. For longer jobs, run the transform in a <code>hela-ribosome</code> session and start the pipe at the verifier. A timeout stops the shell, but a child process may live on and still write <code>target.jsonl</code>; start again in a new run directory.</li>
+<li>The verifier checks record counts, field completeness and payload bytes per record. It does not prove that values are correct: same-length substitutions and reordered records pass. Put exact ID and sequence checks in your scripts.</li>
+<li><code>minPayloadRatio</code> defaults to 0.5, which allows half the payload to go. Use 1 when nothing may shrink, and name the payload fields, because one sound column says nothing about another.</li>
+<li>Inputs are uncompressed UTF-8 JSON, JSONL, CSV, TSV or FASTA files, up to 64 MiB and 1,000,000 records each. Larger files fail rather than being sampled.</li>
+<li>Both paths are read on the membrane host. Copy the output of a remote transform there first.</li>
+<li>The pipe is not a transaction: a file can change after it was verified, which is why the consumer rechecks the hash.</li>
+<li>Genome observations can be edited and deleted. They are a log, not tamper-proof evidence.</li>
+<li><code>research</code> has membrane and genome but no nucleus, so it can verify an existing pair but not run the transform. <code>minimal</code> and <code>android-testing</code> have no membrane. A read-only token can run the verifier, but not <code>execute_command</code>, <code>write_file</code> or <code>memory_edit</code>.</li>
+</ul>
+<hr>
 <h2 id="3-best-practices--token-economy">3. Best Practices &amp; Token Economy</h2>
 <ol>
 <li><strong>Structured Memory Over Raw History</strong>: Always record key findings and milestones to <code>hela-genome</code> so subsequent agent turns do not need to re-read thousands of lines of raw logs.</li>
@@ -254,9 +387,9 @@
     </div>
   </div>
   <div class="cmd-backdrop" id="cmdPalette" role="dialog" aria-label="Cari dokumentasi dan alat" aria-modal="true"><div class="cmd-modal"><div class="cmd-input-row"><label class="visually-hidden" for="cmdInput">Cari dokumentasi dan alat</label><input class="cmd-input" id="cmdInput" placeholder="Cari dokumentasi dan alat" type="search"><button class="btn cmd-close" type="button">Tutup</button></div><div class="cmd-results" id="cmdResults"></div></div></div>
-  <script src="../../../release-data.js?v=1.17.2"></script>
-  <script src="../../../library-data.js?v=1.17.2&amp;rev=4ac021673b31"></script>
-  <script src="../../../library.js?v=1.17.2&amp;rev=e4e7b2f0ebad"></script>
-  <script src="../../../app.js?v=1.17.2&amp;rev=4c794578deeb"></script>
+  <script src="../../../release-data.js?v=1.18.0"></script>
+  <script src="../../../library-data.js?v=1.18.0&amp;rev=66fb417e20d6"></script>
+  <script src="../../../library.js?v=1.18.0&amp;rev=e4e7b2f0ebad"></script>
+  <script src="../../../app.js?v=1.18.0&amp;rev=4c794578deeb"></script>
 </body>
 </html>

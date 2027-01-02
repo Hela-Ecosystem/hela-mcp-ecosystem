@@ -1,6 +1,12 @@
 # Source: CHANGELOG.md
 URL: https://hela.my.id/library/CHANGELOG.html
 
+## [1.18.0] - 2027-01-02
+
+### Changed
+- Deterministic dataset-integrity gate across runtime, membrane and nucleus. Membrane 3.1.0 adds verify_dataset_integrity for JSON, JSONL, CSV, TSV and FASTA with structured ok/failed results that halt hela.pipe. Nucleus 3.0.9 reports honest command status, truncation metadata (truncated, originalBytes, outputComplete, captureMode) and applies useRtk:false to error output. Runtime 1.7.1 treats status:failed as failure, forwards tool annotations, fixes the onError schema, and adds the Workflow G high-integrity data pipeline documentation.
+- Pins: hela-membrane 3.1.0 (35977b4); hela-nucleus 3.0.9 (9a57b65); hela-runtime 1.7.1 (6f919fb).
+
 ## [1.17.2] - 2027-01-02
 
 ### Changed
@@ -953,7 +959,7 @@ A modular, immortal cellular AI tooling ecosystem built on the Model Context Pro
 
 **Read all documentation on the website:** [Document library](https://hela.my.id/library.html) · [Navigasi Bahasa Indonesia](https://hela.my.id/id/library.html). Guides, release history, contribution rules, and verification reports are published in full, with search and source downloads. Documents retain their source language.
 
-Current source snapshot: **v1.17.2**, with runtime **1.7.0**. True first-call startup, fingerprinted discovery caches, canonical inventory tooling, profile-aware local capabilities, and managed snapshot updates are implemented; see [on-demand runtime](docs/on-demand-runtime.md) and [installation updates](docs/installation.md#updates-and-automatic-checks). Authenticated Zed/Codex ACP sessions, hardware integrations, and live vault conflict resolution remain separate; see [release notes](RELEASE_NOTES.md).
+Current source snapshot: **v1.18.0**, with runtime **1.7.1**. True first-call startup, fingerprinted discovery caches, canonical inventory tooling, profile-aware local capabilities, and managed snapshot updates are implemented; see [on-demand runtime](docs/on-demand-runtime.md) and [installation updates](docs/installation.md#updates-and-automatic-checks). Authenticated Zed/Codex ACP sessions, hardware integrations, and live vault conflict resolution remain separate; see [release notes](RELEASE_NOTES.md).
 
 **Hosted mode:** runtime 1.6+ can act as the authenticated central MCP endpoint for a VPS or home server with a domain — scoped bearer tokens, rate/body limits, a loopback admin API, and the [HeLa Console](https://github.com/Hela-Ecosystem/hela-console) dashboard. See [Hosted control plane](docs/hosted-control-plane.md) for the local quick start, token scopes, Compose + Caddy recipe, and security notes.
 
@@ -1092,7 +1098,7 @@ node setup.mjs --profile headless-server --client claude --non-interactive
 
 **Pinned Immutable Release Snapshot:**
 ```bash
-node setup.mjs --profile dev-workspace --client cursor --snapshot v1.17.2 --non-interactive
+node setup.mjs --profile dev-workspace --client cursor --snapshot v1.18.0 --non-interactive
 ```
 
 **Single-endpoint Runtime (one MCP connection for the selected profile):**
@@ -1157,7 +1163,7 @@ For complete persona guides and pipeline specifications, see **[Profiles Catalog
 
 ---
 
-## Operational Workflows (Workflows A–F)
+## Operational Workflows (Workflows A–G)
 
 The ecosystem is built for structured multi-server agent workflows:
 * **Workflow A: Autonomous Feature Engineering**: Genome (restore) → Mitosis (decompose) → Membrane (code) → Nucleus (test) → Genome (persist).
@@ -1166,6 +1172,7 @@ The ecosystem is built for structured multi-server agent workflows:
 * **Workflow D: Mobile App Test Automation**: Genome (issue) → Nucleus (adb) → Receptor (drive UI) → Genome (record pass).
 * **Workflow E: Autonomous 3D Asset Creation & Render Pipeline**: Genome (spec) → Mitosis (plan) → Plastid (Blender) → Membrane (save) → Genome (record).
 * **Workflow F: Long-Horizon Complex Refactor with PTY Harness**: Ribosome (PTY) → Nucleus (exec) → Genome (persist).
+* **[Workflow G: High-Integrity Dataset Transformation](docs/workflows.md#workflow-g-high-integrity-dataset-transformation)**: Genome (baseline) → Nucleus (transform) → Membrane (`verify_dataset_integrity`) → Nucleus (consume) → Genome (record). The check is deterministic and stops the pipe when records or payload are lost. It detects gross loss, not wrong values; see the [limits](docs/workflows.md#limits).
 
 For step-by-step tool invocation sequences, schemas, and diagrams, see **[Workflows & Integration Guide](docs/workflows.md)**.
 
@@ -1202,7 +1209,7 @@ npm run skills:check
 * **[Keys & Secrets Guide](docs/keys-and-secrets.md)**: API key setup, sign-up URLs, and zero-key offline fallbacks.
 * **[Profiles Reference](docs/profiles.md)**: Full persona reference and capability mappings.
 * **[Prebuilt Agent Skills](docs/prebuilt-skills.md)**: Per-server skill catalog, profile availability, pinning, and synchronization behavior.
-* **[Workflows & Integration Guide](docs/workflows.md)**: Cross-MCP workflow pipelines (Workflows A–F).
+* **[Workflows & Integration Guide](docs/workflows.md)**: Cross-MCP workflow pipelines (Workflows A–G).
 * **[Security & Reliability Audit](docs/security-audit.md)**: Threat model, sandboxing, and isolation standards.
 * **[Reliability Contract](docs/reliability.md)**: Host-to-cell failure model, triage tree, diagrammed boot/supervision paths, and the hourly doctor loop.
 * **[Code Mode Research](docs/code-mode-research.md)**: Measured cost of the current catalog, the execute-and-discover pattern, sandbox options, and an implementation plan.
@@ -1250,6 +1257,10 @@ The HeLa project respectfully recognizes **Henrietta Lacks** and the enduring sc
 URL: https://hela.my.id/library/RELEASE_NOTES.html
 
 # HeLa MCP Ecosystem Release Notes
+
+## v1.18.0 — Deterministic dataset-integrity gate across runtime, membrane and nucl
+
+Deterministic dataset-integrity gate across runtime, membrane and nucleus. Membrane 3.1.0 adds verify_dataset_integrity for JSON, JSONL, CSV, TSV and FASTA with structured ok/failed results that halt hela.pipe. Nucleus 3.0.9 reports honest command status, truncation metadata (truncated, originalBytes, outputComplete, captureMode) and applies useRtk:false to error output. Runtime 1.7.1 treats status:failed as failure, forwards tool annotations, fixes the onError schema, and adds the Workflow G high-integrity data pipeline documentation.
 
 ## v1.17.2 — Windows nucleus installs no longer hang or stall
 
@@ -2482,12 +2493,12 @@ URL: https://hela.my.id/library/docs/current-versions.html
 
 # Current versions and tool surfaces
 
-Generated from package metadata, inventory, and the schema catalog. Ecosystem **1.17.2**; runtime **1.7.0**.
+Generated from package metadata, inventory, and the schema catalog. Ecosystem **1.18.0**; runtime **1.7.1**.
 
 - **HeLa Mitosis** (`hela-mitosis`): server **3.3.0**, GPL-3.0-or-later, 24–29 canonical tools; [source](https://github.com/Hela-Ecosystem/chaining-mcp).
 - **HeLa Genome** (`hela-genome`): server **3.3.1**, GPL-3.0-or-later, 31 canonical tools; [source](https://github.com/Hela-Ecosystem/project-mcp).
-- **HeLa Membrane** (`hela-membrane`): server **3.0.6**, GPL-3.0-or-later, 16 canonical tools; [source](https://github.com/Hela-Ecosystem/filesystem-mcp).
-- **HeLa Nucleus** (`hela-nucleus`): server **3.0.8**, MIT, 7 canonical tools; [source](https://github.com/Hela-Ecosystem/terminal-mcp).
+- **HeLa Membrane** (`hela-membrane`): server **3.1.0**, GPL-3.0-or-later, 17 canonical tools; [source](https://github.com/Hela-Ecosystem/filesystem-mcp).
+- **HeLa Nucleus** (`hela-nucleus`): server **3.0.9**, MIT, 7 canonical tools; [source](https://github.com/Hela-Ecosystem/terminal-mcp).
 - **HeLa Ribosome** (`hela-ribosome`): server **3.2.4**, GPL-3.0-or-later, 28 canonical tools; [source](https://github.com/Hela-Ecosystem/menager-mcp).
 - **HeLa Enzyme** (`hela-enzyme`): server **4.3.6**, GPL-3.0-or-later, 24 canonical tools; [source](https://github.com/Hela-Ecosystem/researcher-mcp).
 - **HeLa Cytosol** (`hela-cytosol`): server **3.3.8**, MIT, 76 canonical tools; [source](https://github.com/Hela-Ecosystem/browser-mcp).
@@ -2692,13 +2703,13 @@ URL: https://hela.my.id/library/docs/generated-profile-counts.html
 Regenerate with `npm run catalog:generate -- --canonical` for release documentation; includes `hela.pipe` and the agent alias where enabled.
 
 - `minimal`: 3 cells, 80–86 runtime tools.
-- `dev-workspace`: 8 cells, 235–241 runtime tools.
-- `headless-server`: 7 cells, 159–165 runtime tools.
-- `research`: 5 cells, 172–178 runtime tools.
-- `web-devops`: 6 cells, 183–189 runtime tools.
+- `dev-workspace`: 8 cells, 236–242 runtime tools.
+- `headless-server`: 7 cells, 160–166 runtime tools.
+- `research`: 5 cells, 173–179 runtime tools.
+- `web-devops`: 6 cells, 184–190 runtime tools.
 - `android-testing`: 5 cells, 133–139 runtime tools.
-- `3d-modeling`: 5 cells, 94–100 runtime tools.
-- `all`: 10 cells, 296–302 runtime tools.
+- `3d-modeling`: 5 cells, 95–101 runtime tools.
+- `all`: 10 cells, 297–303 runtime tools.
 
 
 ---
@@ -4434,7 +4445,7 @@ flowchart TB
 ```
 
 - **HeLa Mitosis (`hela-mitosis`)**: Acts as the cognitive orchestrator. It decomposes complex prompts, analyzes tool performance, and runs Needle-backed `sequentialthinking` step-by-step logic (each thought is an observe → decide → execute agent step recorded in AgentState).
-- **HeLa Genome (`hela-genome`)**: Acts as the immutable project memory. It stores entities, relations, observations, and session milestones in `memory.db`.
+- **HeLa Genome (`hela-genome`)**: Acts as the persistent project memory. It stores entities, relations, observations, and session milestones in `memory.db`.
 
 ---
 
@@ -4632,6 +4643,142 @@ sequenceDiagram
 2. **Session Monitoring**: Read process output with `session_read` or send input with `session_write`.
 3. **Session Termination**: Clean up process with `session_close`.
 4. **Memory Recording**: Log completed refactor state to `hela-genome`.
+
+---
+
+### Workflow G: High-Integrity Dataset Transformation
+
+**Primary Profiles**: `dev-workspace`, `headless-server`, `web-devops`, `3d-modeling`, `all`
+**Components**: `hela-genome` → `hela-nucleus` → `hela-membrane` → `hela-nucleus` → `hela-genome`
+
+Use this when a transformation must not lose data: training sets, sequences, measurements. A file can keep valid syntax and its row count while the payload disappears, and inside `hela.pipe` nobody reads the intermediate output. The gate is therefore a deterministic check between the transform and its consumer.
+
+```mermaid
+sequenceDiagram
+    participant Agent
+    participant Genome as HeLa Genome
+    participant Nucleus as HeLa Nucleus
+    participant Membrane as HeLa Membrane
+
+    Agent->>Nucleus: execute_command(baseline script)
+    Nucleus-->>Agent: Source SHA-256, record count, payload bytes
+    Agent->>Genome: memory_edit(action="create_entities")
+    Note over Nucleus,Membrane: One hela.pipe call with onError "stop"
+    Agent->>Nucleus: execute_command(transform script)
+    Nucleus->>Membrane: verify_dataset_integrity(source, target)
+    Membrane->>Nucleus: execute_command(consumer), only after status ok
+    Nucleus-->>Agent: Pipe result
+    Agent->>Genome: memory_edit(action="add_observations")
+```
+
+#### Step-by-Step Tool Sequence:
+1. **Baseline**: Put an unchanged copy of the source in a new run directory. Run a local script through `execute_command` that writes `baseline.json` with the source SHA-256, record count and payload bytes. Record the measured values in `hela-genome` before transforming:
+
+```json
+{
+  "action": "create_entities",
+  "entities": [
+    {
+      "name": "dataset-run:run-001",
+      "entityType": "resource",
+      "observations": [
+        "source=/srv/dataset-run/run-001/source.jsonl",
+        "source_sha256=<measured>",
+        "records=<measured>; sequence_bytes=<measured>",
+        "transform=transform_dataset.py@<git revision>; expected_target=target.jsonl"
+      ]
+    }
+  ]
+}
+```
+
+2. **Transform, verify, consume**: Send the steps as one `hela.pipe` call. Never ask a model to rewrite dataset rows in chat.
+
+```json
+{
+  "onError": "stop",
+  "steps": [
+    {
+      "cell": "hela-nucleus",
+      "tool": "execute_command",
+      "args": {
+        "command": "python3 transform_dataset.py --manifest baseline.json --source source.jsonl --target target.jsonl",
+        "workingDirectory": "/srv/dataset-run/run-001",
+        "timeout": 600000,
+        "useRtk": false
+      }
+    },
+    {
+      "cell": "hela-membrane",
+      "tool": "verify_dataset_integrity",
+      "args": {
+        "sourcePath": "/srv/dataset-run/run-001/source.jsonl",
+        "targetPath": "/srv/dataset-run/run-001/target.jsonl",
+        "requiredFields": [
+          "sequence"
+        ],
+        "minPayloadRatio": 1,
+        "allowRowDelta": false
+      }
+    },
+    {
+      "cell": "hela-membrane",
+      "tool": "write_file",
+      "args": {
+        "path": "/srv/dataset-run/run-001/verification.json",
+        "content": "{{prev}}"
+      }
+    },
+    {
+      "cell": "hela-nucleus",
+      "tool": "execute_command",
+      "args": {
+        "command": "python3 consume_dataset.py --verification verification.json --input target.jsonl",
+        "workingDirectory": "/srv/dataset-run/run-001",
+        "timeout": 600000,
+        "useRtk": false
+      }
+    }
+  ]
+}
+```
+
+3. **Record the outcome**: After a successful pipe, add the values the verifier reported. If the pipe failed, record that from your error path; a stopped pipe runs no later step.
+
+```json
+{
+  "action": "add_observations",
+  "observations": [
+    {
+      "entityName": "dataset-run:run-001",
+      "contents": [
+        "verification=ok; fields=sequence; minPayloadRatio=1; allowRowDelta=false",
+        "target_sha256=<reported>; records=<reported>; sequence_bytes=<reported>"
+      ]
+    }
+  ]
+}
+```
+
+The Python scripts are yours to write and review; HeLa does not ship them. They need to do the following:
+
+- `transform_dataset.py` checks the source against `baseline.json`, writes to a temporary file, renames it to `target.jsonl` once complete, and exits nonzero on any problem.
+- `consume_dataset.py` reads `verification.json` (the report is under `.data` when `HELA_ENVELOPE=true`), requires `status: "ok"`, reads `target.jsonl` once, compares the SHA-256 of those bytes with `target.sha256`, and uses those same bytes instead of opening the file again. It fails if the report is missing, so use a new run directory each time. This also covers a failed `write_file` step, which the envelope can report as a success.
+
+#### Why the gate holds
+- **`onError: "stop"`**: A nonzero exit or failed verification ends the pipe before the consumer runs. Stop is the default; state it anyway. With `"continue"` the consumer runs after a failure.
+- **`useRtk: false`**: Keeps hashes and counts free of RTK rewriting and summaries. If a local policy requires an `rtk` prefix, `rtk bypass` runs the command unfiltered. Output can still be cut at `MAX_OUTPUT_SIZE`, which is reported as `truncated` and `degraded`; a degraded step does not stop the pipe. Keep stdout short and put data in files.
+- **`{{prev}}`** inserts the whole previous result. There is no `{{prev.field}}` syntax.
+
+#### Limits
+- `execute_command` defaults to a 30-second timeout and accepts at most 600000 ms. For longer jobs, run the transform in a `hela-ribosome` session and start the pipe at the verifier. A timeout stops the shell, but a child process may live on and still write `target.jsonl`; start again in a new run directory.
+- The verifier checks record counts, field completeness and payload bytes per record. It does not prove that values are correct: same-length substitutions and reordered records pass. Put exact ID and sequence checks in your scripts.
+- `minPayloadRatio` defaults to 0.5, which allows half the payload to go. Use 1 when nothing may shrink, and name the payload fields, because one sound column says nothing about another.
+- Inputs are uncompressed UTF-8 JSON, JSONL, CSV, TSV or FASTA files, up to 64 MiB and 1,000,000 records each. Larger files fail rather than being sampled.
+- Both paths are read on the membrane host. Copy the output of a remote transform there first.
+- The pipe is not a transaction: a file can change after it was verified, which is why the consumer rechecks the hash.
+- Genome observations can be edited and deleted. They are a log, not tamper-proof evidence.
+- `research` has membrane and genome but no nucleus, so it can verify an existing pair but not run the transform. `minimal` and `android-testing` have no membrane. A read-only token can run the verifier, but not `execute_command`, `write_file` or `memory_edit`.
 
 ---
 
