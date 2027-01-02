@@ -1,4 +1,8 @@
-## [Unreleased]
+## [1.19.0] - 2027-01-02
+
+### Changed
+- Security audit fixes and gateway removal across all HeLa cells. Membrane 3.2.0 and Nucleus 3.1.0 enforce workspace containment, HTTP authentication and SSH host-key verification; Mitosis 3.4.0 gates workspace config servers and constrains policy; Genome 3.4.0 hardens HTTP, SQL writes and redaction; Cytosol 3.4.0 adds egress SSRF guards and upload/session isolation; Enzyme 4.4.0 centralizes SSRF-safe fetching; Phenotype 3.4.2 and Plastid 3.0.6 validate client paths; Receptor 3.0.7 blocks device shell injection and clipboard logging; Runtime 1.8.0 holds concurrency leases and propagates cancellation; the unused gateway is removed and scripts write secrets safely.
+- Pins: hela-mitosis 3.4.0 (d20e526); hela-genome 3.4.0 (790cf43); hela-membrane 3.2.0 (4160f3c); hela-nucleus 3.1.0 (47d4a33); hela-enzyme 4.4.0 (b1f746e); hela-cytosol 3.4.0 (a618d9c); hela-phenotype 3.4.2 (586eb4e); hela-receptor 3.0.7 (63520ea); hela-plastid 3.0.6 (5240a85); hela-runtime 1.8.0 (a248fe4).
 
 ### Removed
 - The legacy `gateway/` HTTP proxy. It was unused, listened on every interface and allowed unauthenticated access when no key was set. `hela-runtime --transport http` serves the cells with per-client tokens. (`hela-mcp-ecosystem#20`)

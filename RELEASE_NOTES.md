@@ -1,5 +1,9 @@
 # HeLa MCP Ecosystem Release Notes
 
+## v1.19.0 — Security audit fixes and gateway removal across all HeLa cells
+
+Security audit fixes and gateway removal across all HeLa cells. Membrane 3.2.0 and Nucleus 3.1.0 enforce workspace containment, HTTP authentication and SSH host-key verification; Mitosis 3.4.0 gates workspace config servers and constrains policy; Genome 3.4.0 hardens HTTP, SQL writes and redaction; Cytosol 3.4.0 adds egress SSRF guards and upload/session isolation; Enzyme 4.4.0 centralizes SSRF-safe fetching; Phenotype 3.4.2 and Plastid 3.0.6 validate client paths; Receptor 3.0.7 blocks device shell injection and clipboard logging; Runtime 1.8.0 holds concurrency leases and propagates cancellation; the unused gateway is removed and scripts write secrets safely.
+
 ## v1.18.0 — Deterministic dataset-integrity gate across runtime, membrane and nucl
 
 Deterministic dataset-integrity gate across runtime, membrane and nucleus. Membrane 3.1.0 adds verify_dataset_integrity for JSON, JSONL, CSV, TSV and FASTA with structured ok/failed results that halt hela.pipe. Nucleus 3.0.9 reports honest command status, truncation metadata (truncated, originalBytes, outputComplete, captureMode) and applies useRtk:false to error output. Runtime 1.7.1 treats status:failed as failure, forwards tool annotations, fixes the onError schema, and adds the Workflow G high-integrity data pipeline documentation.
