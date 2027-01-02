@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "snapshot_version": "1.19.0",
+  "created_at": "2027-01-02T15:15:01Z",
+  "description": "Security audit fixes and gateway removal across all HeLa cells. Membrane 3.2.0 and Nucleus 3.1.0 enforce workspace containment, HTTP authentication and SSH host-key verification; Mitosis 3.4.0 gates workspace config servers and constrains policy; Genome 3.4.0 hardens HTTP, SQL writes and redaction; Cytosol 3.4.0 adds egress SSRF guards and upload/session isolation; Enzyme 4.4.0 centralizes SSRF-safe fetching; Phenotype 3.4.2 and Plastid 3.0.6 validate client paths; Receptor 3.0.7 blocks device shell injection and clipboard logging; Runtime 1.8.0 holds concurrency leases and propagates cancellation; the unused gateway is removed and scripts write secrets safely.",
+  "environment": {
+    "node_minimum": ">=22.0.0",
+    "recommended_node": "22 LTS (validated 22.23.4)",
+    "git_minimum": ">=2.30.0",
+    "sqlite_minimum": ">=3.35.0"
+  },
+  "servers": {
+    "hela-mitosis": {
+      "repo": "https://github.com/Hela-Ecosystem/chaining-mcp.git",
+      "commit": "d20e5269e9b987c76a75f9c0dc96278231839aae",
+      "branch": "main",
+      "entry": "dist/index.js",
+      "serverVersion": "3.4.0",
+      "installScripts": []
+    },
+    "hela-genome": {
+      "repo": "https://github.com/Hela-Ecosystem/project-mcp.git",
+      "commit": "790cf431324c6a9ae51c94e90e28c0a8c401e137",
+      "branch": "master",
+      "entry": "dist/index.js",
+      "serverVersion": "3.4.0",
+      "installScripts": [
+        "esbuild",
+        "fsevents",
+        "protobufjs",
+        "sqlite3"
+      ]
+    },
+    "hela-membrane": {
+      "repo": "https://github.com/Hela-Ecosystem/filesystem-mcp.git",
+      "commit": "4160f3ce17840872fb81cfe0263f5ccd8c1ebf9c",
+      "branch": "master",
+      "entry": "dist/index.js",
+      "serverVersion": "3.2.0",
+      "installScripts": [
+        "fsevents"
+      ]
+    },
+    "hela-nucleus": {
+      "repo": "https://github.com/Hela-Ecosystem/terminal-mcp.git",
+      "commit": "47d4a33602d4c9c9eead79f2b59fc5296d00edbd",
+      "branch": "main",
+      "entry": "build/index.js",
+      "serverVersion": "3.1.0",
+      "installScripts": [
+        "cpu-features",
+        "ssh2"
+      ]
+    },
+    "hela-ribosome": {
+      "repo": "https://github.com/Hela-Ecosystem/menager-mcp.git",
+      "commit": "d63dfe2549f3c57e006ad1379460dbe85b3ed3eb",
+      "branch": "master",
+      "entry": "build/index.js",
+      "serverVersion": "3.2.4",
+      "installScripts": [
+        "node-pty"
+      ]
+    },
+    "hela-enzyme": {
+      "repo": "https://github.com/Hela-Ecosystem/researcher-mcp.git",
+      "commit": "b1f746e8f59680eea53c292a39ac9eaa85aaa1a2",
+      "branch": "master",
+      "entry": "dist/index.js",
+      "serverVersion": "4.4.0",
+      "installScripts": [
+        "fsevents"
+      ]
+    },
+    "hela-cytosol": {
+      "repo": "https://github.com/Hela-Ecosystem/browser-mcp.git",
+      "commit": "a618d9c316aab1cd3938a6616b4b94a007321d85",
+      "branch": "master",
+      "entry": "src/server.js",
+      "serverVersion": "3.4.0",
+      "installScripts": [
+        "fsevents",
+        "tesseract.js"
+      ]
+    },
+    "hela-phenotype": {
+      "repo": "https://github.com/Hela-Ecosystem/designer-mcp.git",
+      "commit": "586eb4ed804c749a411b38b6fb958918c1c959de",
+      "branch": "master",
+      "entry": "dist/index.js",
+      "serverVersion": "3.4.2",
+      "installScripts": []
+    },
+    "hela-receptor": {
+      "repo": "https://github.com/Hela-Ecosystem/scrcpy-mcp.git",
+      "commit": "63520eaac444ca8d046a93e5b188333bfca2f13d",
+      "branch": "master",
+      "entry": "dist/server.js",
+      "serverVersion": "3.0.7",
+      "installScripts": [
+        "esbuild",
+        "ffmpeg-static",
+        "fsevents"
+      ]
+    },
+    "hela-plastid": {
+      "repo": "https://github.com/Hela-Ecosystem/ll3m-mcp.git",
+      "commit": "5240a8508ef631ab8f28528b889d80a636c457cc",
+      "branch": "master",
+      "entry": "dist/index.js",
+      "serverVersion": "3.0.6",
+      "installScripts": []
+    },
+    "hela-runtime": {
+      "repo": "https://github.com/Hela-Ecosystem/hela-runtime.git",
+      "commit": "a248fe47ae93b78e230d46830dff80b343074330",
+      "branch": "master",
+      "entry": "dist/index.js",
+      "serverVersion": "1.8.0",
+      "installScripts": []
+    }
+  },
+  "verified_profiles": [],
+  "verified_clients": []
+}

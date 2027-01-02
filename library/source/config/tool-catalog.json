@@ -2,10 +2,10 @@
   "format": 1,
   "cells": {
     "hela-mitosis": {
-      "revision": "6df57018926dca94e338663ed606efcb81980ec9",
-      "version": "3.3.0",
+      "revision": "d20e5269e9b987c76a75f9c0dc96278231839aae",
+      "version": "3.4.0",
       "digests": [
-        "7bea6504725ef62d9ce5077e94aef390ae05d854d226c8d6432e9051106f7d90"
+        "6c3d18276000e2354c31f90ce028279a44b2f9d3eb258d7db19deb379c5429f1"
       ],
       "variants": [
         {
@@ -16,7 +16,7 @@
           "tools": [
             {
               "name": "list_mcp_servers",
-              "description": "Lists all discovered MCP servers on the system",
+              "description": "Lists all discovered MCP servers: name, trust (approved, catalog or unapproved), capabilities and env variable names. Commands, arguments and values are not returned",
               "inputSchema": {
                 "type": "object",
                 "properties": {}
@@ -794,7 +794,7 @@
           "tools": [
             {
               "name": "list_mcp_servers",
-              "description": "Lists all discovered MCP servers on the system",
+              "description": "Lists all discovered MCP servers: name, trust (approved, catalog or unapproved), capabilities and env variable names. Commands, arguments and values are not returned",
               "inputSchema": {
                 "type": "object",
                 "properties": {}
@@ -1609,7 +1609,7 @@
           "tools": [
             {
               "name": "list_mcp_servers",
-              "description": "Lists all discovered MCP servers on the system",
+              "description": "Lists all discovered MCP servers: name, trust (approved, catalog or unapproved), capabilities and env variable names. Commands, arguments and values are not returned",
               "inputSchema": {
                 "type": "object",
                 "properties": {}
@@ -2473,7 +2473,7 @@
           "tools": [
             {
               "name": "list_mcp_servers",
-              "description": "Lists all discovered MCP servers on the system",
+              "description": "Lists all discovered MCP servers: name, trust (approved, catalog or unapproved), capabilities and env variable names. Commands, arguments and values are not returned",
               "inputSchema": {
                 "type": "object",
                 "properties": {}
@@ -3369,11 +3369,10 @@
       ]
     },
     "hela-genome": {
-      "revision": "9c4573070bfab17384ddc097218bf9bba3156274",
-      "version": "3.3.1",
+      "revision": "790cf431324c6a9ae51c94e90e28c0a8c401e137",
+      "version": "3.4.0",
       "digests": [
-        "83fe8013220c5f598863a7137724111dd62610981cb98857cccd9e03f2551f40",
-        "84d5618b31c8dddd5a8c55aa2cfd4b16252b500a84da32082070384d64d71f7c"
+        "c7436d992d49c4cc9a5bdff731cbc17ea1916f059344121bf86a4d55028f527b"
       ],
       "variants": [
         {
@@ -3381,7 +3380,7 @@
           "tools": [
             {
               "name": "execute_sql",
-              "description": "Canonical memory-graph SQL inspection (use instead of hela-ribosome opencode_db). Execute raw SQL query on the project or central memory database (database: 'project' | 'central', default 'project')",
+              "description": "Canonical memory-graph SQL inspection (use instead of hela-ribosome opencode_db). Execute one raw SQL statement on the project or central memory database (database: 'project' | 'central', default 'project'); writes need HELA_GENOME_ALLOW_SQL_WRITE=true",
               "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -3560,7 +3559,7 @@
             },
             {
               "name": "import_data",
-              "description": "Import data from file into memory.db table",
+              "description": "Import data from file into memory.db table (needs HELA_GENOME_ALLOW_DESTRUCTIVE=true; SQL files also need HELA_GENOME_ALLOW_SQL_WRITE=true)",
               "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -3616,7 +3615,7 @@
             },
             {
               "name": "export_data",
-              "description": "Export memory.db table data to file",
+              "description": "Export memory.db table data to a new file; an existing file is never overwritten",
               "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -4561,10 +4560,10 @@
       ]
     },
     "hela-membrane": {
-      "revision": "35977b4cefa3f63f16fe97bd3d038cff31df620a",
-      "version": "3.1.0",
+      "revision": "4160f3ce17840872fb81cfe0263f5ccd8c1ebf9c",
+      "version": "3.2.0",
       "digests": [
-        "8c1f7f771ef7bc7e537e7024f43fa9038b0a418b897bcc304355e63a7b19ce4f"
+        "fb0a53e012b37cd1c4ab0acf68fd315a088085e49b76268e6e5a474b59a33e66"
       ],
       "variants": [
         {
@@ -5115,7 +5114,7 @@
             },
             {
               "name": "extract_archive",
-              "description": "Extract archive to destination. Reports extracted and skipped entries; path-traversal entries are rejected and listed with a reason.",
+              "description": "Extract a ZIP archive to destination. Reports extracted and skipped entries; unsafe entries (path traversal, links, special files) and entries whose file already exists are skipped with a reason, and status is then 'degraded'.",
               "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -5155,10 +5154,10 @@
       ]
     },
     "hela-nucleus": {
-      "revision": "9a57b65b88f3d9ea01d7e534bf6afe29d2451e63",
-      "version": "3.0.9",
+      "revision": "47d4a33602d4c9c9eead79f2b59fc5296d00edbd",
+      "version": "3.1.0",
       "digests": [
-        "d22947af751aa59abbbf2033a6d786cdb172a3360200e2734136008bfcdd4aea"
+        "22923543b65f59e356624334ce1b5d75acc4d7cdd2d05c25280e6dc8ac478530"
       ],
       "variants": [
         {
@@ -6139,11 +6138,10 @@
       ]
     },
     "hela-enzyme": {
-      "revision": "04b41a743e1f644c824eb3cee91c781a14904cc7",
-      "version": "4.3.6",
+      "revision": "b1f746e8f59680eea53c292a39ac9eaa85aaa1a2",
+      "version": "4.4.0",
       "digests": [
-        "944fe281a2d5be4517fd81ea99927f96225bceef8720455ab65e26f8852bd498",
-        "d771ef10a608c4039f809b89a4439de4cca49f45857cfd329eec41c760d76c39"
+        "d46700401eca63ba3177dae020a2fe58840db20b8907ac3493f6c3731e126ec8"
       ],
       "variants": [
         {
@@ -6949,10 +6947,10 @@
       ]
     },
     "hela-cytosol": {
-      "revision": "9a468c64e571ee76964e2096db034c250730a784",
-      "version": "3.3.8",
+      "revision": "a618d9c316aab1cd3938a6616b4b94a007321d85",
+      "version": "3.4.0",
       "digests": [
-        "028131766afc8897e9df57c84a3bc5d30bf72ccf815bb2e647a9092e5d385c0d"
+        "660e4061fd708312bb0329e565af1e0a647f4674ea7b44fa64919060c82eeccd"
       ],
       "variants": [
         {
@@ -8776,10 +8774,10 @@
       ]
     },
     "hela-phenotype": {
-      "revision": "47a844343e21ffcb5dfc8779cdaedb5d1474237f",
-      "version": "3.4.1",
+      "revision": "586eb4ed804c749a411b38b6fb958918c1c959de",
+      "version": "3.4.2",
       "digests": [
-        "db06c72505e9ce5322cc0f506024920d302fd0dcf7240dd6611c7d070a69c98b"
+        "b640586dff26adbea3248533ab7a99d5ca8e2d953a9d990adb30662ad7836518"
       ],
       "variants": [
         {
@@ -9944,7 +9942,7 @@
                   },
                   "filePath": {
                     "type": "string",
-                    "description": "Path to a captured HTML file (e.g. .stitch/captured-dom.html)"
+                    "description": "Path to a captured .html/.htm file inside the audit root (e.g. .stitch/captured-dom.html). Ignored when screenHtml is set. The root is HELA_PHENOTYPE_AUDIT_ROOT, else HELA_WORKSPACE_ROOT, else the server's working directory."
                   },
                   "genre": {
                     "type": "string",
@@ -9958,10 +9956,10 @@
       ]
     },
     "hela-receptor": {
-      "revision": "85f422dd00b32dcc42490c111b8f3df59321db9b",
-      "version": "3.0.6",
+      "revision": "63520eaac444ca8d046a93e5b188333bfca2f13d",
+      "version": "3.0.7",
       "digests": [
-        "f80c47ffae71efa5d9ac9826576ad7a08fd16ea79670be52d3d9a69fc176cc56"
+        "f937327082ea52364777da6722861038c8017078da62ad79f03786df8305c437"
       ],
       "variants": [
         {
@@ -10737,12 +10735,14 @@
                   },
                   "remotePath": {
                     "default": "/sdcard/scrcpy-mcp-recording.mp4",
-                    "description": "Path on device to save recording",
+                    "description": "Path on device to save recording: an .mp4 in an existing folder under /sdcard or /storage/emulated/0",
                     "type": "string"
                   },
                   "duration": {
-                    "description": "Max recording duration in seconds (optional, device limit usually 180s)",
-                    "type": "number"
+                    "description": "Max recording duration in whole seconds, 1 to 180 (the device limit)",
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 180
                   }
                 }
               },
@@ -12706,10 +12706,10 @@
       ]
     },
     "hela-plastid": {
-      "revision": "4722a1407455077bf272823603b002d4df9d0e0c",
-      "version": "3.0.5",
+      "revision": "5240a8508ef631ab8f28528b889d80a636c457cc",
+      "version": "3.0.6",
       "digests": [
-        "ed2e83b994c82b284782f34f59883067e187c02be0e18e66e6e55b8a806f3093"
+        "a79c9791c6b0e0c4930e7ea97e0f7b06805f6200ee464c38a7a364ba5ede3ef2"
       ],
       "variants": [
         {
