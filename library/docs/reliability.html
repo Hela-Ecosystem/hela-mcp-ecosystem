@@ -199,8 +199,10 @@ may touch</em>.</p>
 <p><code>mcp.env</code> is <strong>sourced as shell</strong>, not parsed. <code>set -a; . &quot;$SECRETS&quot;</code> means any command
 substitution or function definition in that file executes as you at every MCP session
 start, across all six configs. The boundary that matters is therefore <strong>write</strong> access to
-<code>~/.config/hela/</code> — 0700 dir, 0600 file. The launcher warns if the file is group/world
-readable; <code>hela-doctor</code> fails it and <code>--repair</code> fixes it.</p>
+<code>~/.config/hela/</code> — 0700 dir, 0600 file. The launcher refuses to start (exit 78, before
+sourcing) unless the file is a regular file, not a link, owned by you with mode 0600, in a
+directory you own that no one else can write. <code>hela-doctor</code> reports the mode and <code>--repair</code>
+fixes it; read the file first, because someone else may have edited it.</p>
 <p>The <code>~/gdrive</code> exclusion is not incidental — that tree contains a Drive shortcut cycle
 (a shortcut pointing back into its own folder), which makes any local traversal descend
 until <code>PATH_MAX</code>. Keeping it outside the roots means the filesystem cell cannot be walked
@@ -441,7 +443,7 @@ shape they encoded is the one this document describes.</p>
   </div>
   <div class="cmd-backdrop" id="cmdPalette" role="dialog" aria-label="Search documentation and tools" aria-modal="true"><div class="cmd-modal"><div class="cmd-input-row"><label class="visually-hidden" for="cmdInput">Search documentation and tools</label><input class="cmd-input" id="cmdInput" placeholder="Search documentation and tools" type="search"><button class="btn cmd-close" type="button">Close</button></div><div class="cmd-results" id="cmdResults"></div></div></div>
   <script src="../../release-data.js?v=1.18.0"></script>
-  <script src="../../library-data.js?v=1.18.0&amp;rev=66fb417e20d6"></script>
+  <script src="../../library-data.js?v=1.18.0&amp;rev=db4e09afea78"></script>
   <script src="../../library.js?v=1.18.0&amp;rev=e4e7b2f0ebad"></script>
   <script src="../../app.js?v=1.18.0&amp;rev=4c794578deeb"></script>
 </body>

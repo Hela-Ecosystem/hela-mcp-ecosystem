@@ -49,6 +49,7 @@
 </code></pre>
 </div>
 <p>For manually maintained repositories, <code>--root</code> points to the ecosystem checkout and cell directories normally sit beside it. For a managed installation, add <code>--prefix /path/to/prefix --mode &lt;mode&gt;</code> to generate a fragment using its verified launchers and metadata. Plastid's package is <code>ll3m-mcp/brain</code>, not its Git repository root.</p>
+<p>To write a file, use <code>--out &lt;file&gt;</code>. It is created with mode 0600, and an existing path is refused unless you add <code>--force</code>, which keeps the previous content in a 0600 <code>&lt;file&gt;.bak-&lt;time&gt;-&lt;id&gt;</code> next to it. Delete that backup when you no longer need it.</p>
 <p>Output may contain credentials supplied through environment variables or options. Do not publish generated private configuration. The committed examples use placeholders and no real keys.</p>
 <h2 id="client-formats-and-locations">Client formats and locations</h2>
 <ul>
@@ -100,7 +101,7 @@ npm run docs:check
   </div>
   <div class="cmd-backdrop" id="cmdPalette" role="dialog" aria-label="Search documentation and tools" aria-modal="true"><div class="cmd-modal"><div class="cmd-input-row"><label class="visually-hidden" for="cmdInput">Search documentation and tools</label><input class="cmd-input" id="cmdInput" placeholder="Search documentation and tools" type="search"><button class="btn cmd-close" type="button">Close</button></div><div class="cmd-results" id="cmdResults"></div></div></div>
   <script src="../../release-data.js?v=1.18.0"></script>
-  <script src="../../library-data.js?v=1.18.0&amp;rev=66fb417e20d6"></script>
+  <script src="../../library-data.js?v=1.18.0&amp;rev=db4e09afea78"></script>
   <script src="../../library.js?v=1.18.0&amp;rev=e4e7b2f0ebad"></script>
   <script src="../../app.js?v=1.18.0&amp;rev=4c794578deeb"></script>
 </body>

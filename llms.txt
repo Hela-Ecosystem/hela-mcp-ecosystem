@@ -50,8 +50,8 @@ Verification: the v1.18.0 catalog contains up to 301 canonical cell tools across
 
 ## Notes for AI consumers
 
-- Every server speaks MCP over stdio; the gateway directory in the source repo
-  exposes them over Streamable HTTP.
+- Every server speaks MCP over stdio; `hela-runtime` can also serve its cells over
+  Streamable HTTP with per-client bearer tokens (`--transport http`).
 - Behavior flags are opt-in environment variables documented in each server
   README (e.g. `HELA_ENVELOPE`, `HELA_ALLOWED_ROOTS`, `HELA_POLICY_PROFILE`).
 - Runtime update tools: `hela.update.check` (read-only snapshot comparison) and
@@ -62,7 +62,7 @@ Verification: the v1.18.0 catalog contains up to 301 canonical cell tools across
 - [Document library](https://hela.my.id/library.html)
 - [Full documentation text](https://hela.my.id/llms-full.txt)
 
-- [[1.18.0] - 2027-01-02](https://hela.my.id/library/CHANGELOG.html): CHANGELOG.md
+- [[Unreleased]](https://hela.my.id/library/CHANGELOG.html): CHANGELOG.md
 - [Contributing to the HeLa MCP Ecosystem](https://hela.my.id/library/CONTRIBUTING.html): CONTRIBUTING.md
 - [MIT License](https://hela.my.id/library/LICENSE.html): LICENSE
 - [HeLa MCP Ecosystem](https://hela.my.id/library/README.html): README.md

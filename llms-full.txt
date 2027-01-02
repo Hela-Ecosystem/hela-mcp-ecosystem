@@ -1,6 +1,20 @@
 # Source: CHANGELOG.md
 URL: https://hela.my.id/library/CHANGELOG.html
 
+## [Unreleased]
+
+### Removed
+- The legacy `gateway/` HTTP proxy. It was unused, listened on every interface and allowed unauthenticated access when no key was set. `hela-runtime --transport http` serves the cells with per-client tokens. (`hela-mcp-ecosystem#20`)
+
+### Security
+- Scripts that write credentials create new 0600 files and never write through a link or over an existing file. (`hela-mcp-ecosystem#21`)
+  - `generate-config.mjs --out` refuses an existing path; the new `--force` replaces it and keeps a 0600 backup.
+  - `migrate-to-runtime.mjs` refuses an existing output, including its own input.
+  - `scaffold-persona.mjs` keeps existing links, also dangling ones; `--force` backs up files and links before replacing them.
+  - `register-client.mjs` creates its backup 0600 instead of tightening it after the copy.
+- `host-entry.sh` refuses to start when `mcp.env` is not a private regular file owned by the user, or its directory is writable by others. It used to warn and source the file. Installed launchers change only when the script is copied again.
+- `consolidate-memory.py` copies remote databases to a private temporary directory that is removed after reading, instead of a fixed path under `/tmp`.
+
 ## [1.18.0] - 2027-01-02
 
 ### Changed
@@ -2582,7 +2596,7 @@ Rollback material is retained, but no live rollback was performed. Any rollback 
 
 - Authenticated Zed/Codex ACP session and GUI warning verification remain pending. Direct MCP and isolated Codex discovery passed; credentials were not copied and the optional ACP duplicate-filter override remains unset.
 - Two older stdio runtimes owned by an active servy OpenCode client were preserved. They require a deliberate client reload; the HTTP service rollout does not update code already loaded in unrelated processes. Local client reload state also remains unverified.
-- PM2 has no active or saved individual MCP cell entries. It still owns the legacy `mcp-gateway` on port **8010**, with no child cells and seven retired backends on **8011–8017** reporting down. Historical entries remain in `dump.pm2.bak`. Review consumers/routes before retiring this gateway; it does not serve the verified runtime endpoint on **8090**.
+- PM2 has no active or saved individual MCP cell entries. It still owns the legacy `mcp-gateway` on port **8010**, with no child cells and seven retired backends on **8011–8017** reporting down. Historical entries remain in `dump.pm2.bak`. Review consumers/routes before retiring this gateway; it does not serve the verified runtime endpoint on **8090**. (Update, 2027-01-02: the gateway is retired and its source is removed from this repository.)
 - Review archived vault conflicts before reconciliation. Deployment is not conflict resolution.
 - True first-call ignition, full revision/configuration manifest invalidation, optional hardware integrations, and deferred endpoint authentication/credential rotation remain separate work.
 
@@ -2690,7 +2704,7 @@ The Pages workflow validates generated documentation and its tests before publis
 - Public checks at [hela.my.id](https://hela.my.id/) and its Indonesian pages: all **16** pages return HTTP 200 with v1.5.1 and versioned scripts; all **26** discovered internal resources return success. Generated data, app, stylesheet, counts, and the hero image load successfully.
 - Public browser configurators pass **64 selections per language**, with exact profile membership, current metadata, working canonical search links, and no desktop/mobile document overflow.
 
-No live runtime was restarted or reconfigured. Servy's service remained active at PID `715090`, with zero automatic restarts during native ARM catalog verification. Active databases, existing vault conflicts, security settings, credentials, and unrelated client configurations were not changed. Deferred endpoint security, authenticated ACP acceptance, deliberate external-client reloads, legacy gateway retirement, and conflict reconciliation remain separate work.
+No live runtime was restarted or reconfigured. Servy's service remained active at PID `715090`, with zero automatic restarts during native ARM catalog verification. Active databases, existing vault conflicts, security settings, credentials, and unrelated client configurations were not changed. Deferred endpoint security, authenticated ACP acceptance, deliberate external-client reloads, legacy gateway retirement, and conflict reconciliation remain separate work. (Update, 2027-01-02: the gateway is retired and its source is removed from this repository.)
 
 
 ---
@@ -3230,6 +3244,8 @@ node scripts/generate-config.mjs --profile dev-workspace --client opencode \
 
 For manually maintained repositories, `--root` points to the ecosystem checkout and cell directories normally sit beside it. For a managed installation, add `--prefix /path/to/prefix --mode <mode>` to generate a fragment using its verified launchers and metadata. Plastid's package is `ll3m-mcp/brain`, not its Git repository root.
 
+To write a file, use `--out <file>`. It is created with mode 0600, and an existing path is refused unless you add `--force`, which keeps the previous content in a 0600 `<file>.bak-<time>-<id>` next to it. Delete that backup when you no longer need it.
+
 Output may contain credentials supplied through environment variables or options. Do not publish generated private configuration. The committed examples use placeholders and no real keys.
 
 ## Client formats and locations
@@ -3476,7 +3492,7 @@ The ARM package is rooted under `/home/ubuntu/.local/state/hela/deployments/todo
 
 Local and public HTTP initialize/discovery report runtime **1.2.0**, **236 unique tools**, all three Genome mission tools, and no hardware-only tools. Both discovery checks left the service with **zero child cells**. A safe `terminal_session_list` call started only Nucleus; Genome did not start. Observed Nucleus calls were approximately **471 ms cold** and **13 ms warm** in this one run, including HTTP/MCP overhead—not a portable benchmark.
 
-Deployed doctor reports READY, catalog parity is exact, revision checks pass, and the GC root is verified. All previous HTTP-service PIDs exited. All **633** pre-rollout conflict archive files retained their hashes. No database file was restored/replaced, and unrelated client-owned runtimes and the legacy PM2 gateway were not stopped.
+Deployed doctor reports READY, catalog parity is exact, revision checks pass, and the GC root is verified. All previous HTTP-service PIDs exited. All **633** pre-rollout conflict archive files retained their hashes. No database file was restored/replaced, and unrelated client-owned runtimes and the legacy PM2 gateway were not stopped. (Update, 2027-01-02: the gateway is retired and its source is removed from this repository.)
 
 The rollout directory contains `manifest.json`, `http-verification.json`, `doctor.log`, `versions.log`, `catalog.log`, `backup/`, `rollback-dist/`, and the package GC root. Native committed-source staging/test evidence remains under `/home/ubuntu/.local/state/hela/staging/todo103-release-ah25pauz/`; local test/measurement logs are under `/var/tmp/scratch/opencode/todo103/`. Authenticated ACP, deliberate external-client reloads, gateway consumer review, vault reconciliation, and deferred security remain separate.
 
@@ -3959,8 +3975,10 @@ may touch*.
 `mcp.env` is **sourced as shell**, not parsed. `set -a; . "$SECRETS"` means any command
 substitution or function definition in that file executes as you at every MCP session
 start, across all six configs. The boundary that matters is therefore **write** access to
-`~/.config/hela/` — 0700 dir, 0600 file. The launcher warns if the file is group/world
-readable; `hela-doctor` fails it and `--repair` fixes it.
+`~/.config/hela/` — 0700 dir, 0600 file. The launcher refuses to start (exit 78, before
+sourcing) unless the file is a regular file, not a link, owned by you with mode 0600, in a
+directory you own that no one else can write. `hela-doctor` reports the mode and `--repair`
+fixes it; read the file first, because someone else may have edited it.
 
 The `~/gdrive` exclusion is not incidental — that tree contains a Drive shortcut cycle
 (a shortcut pointing back into its own folder), which makes any local traversal descend

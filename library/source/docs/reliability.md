@@ -152,8 +152,10 @@ may touch*.
 `mcp.env` is **sourced as shell**, not parsed. `set -a; . "$SECRETS"` means any command
 substitution or function definition in that file executes as you at every MCP session
 start, across all six configs. The boundary that matters is therefore **write** access to
-`~/.config/hela/` — 0700 dir, 0600 file. The launcher warns if the file is group/world
-readable; `hela-doctor` fails it and `--repair` fixes it.
+`~/.config/hela/` — 0700 dir, 0600 file. The launcher refuses to start (exit 78, before
+sourcing) unless the file is a regular file, not a link, owned by you with mode 0600, in a
+directory you own that no one else can write. `hela-doctor` reports the mode and `--repair`
+fixes it; read the file first, because someone else may have edited it.
 
 The `~/gdrive` exclusion is not incidental — that tree contains a Drive shortcut cycle
 (a shortcut pointing back into its own folder), which makes any local traversal descend
