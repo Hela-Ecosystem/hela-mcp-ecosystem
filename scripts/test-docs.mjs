@@ -117,6 +117,40 @@ test('current Cytosol site copy describes browser and image perception', () => {
   assert.match(machineGuide, new RegExp(`standalone-image analysis, ${cytosolTools} tools\\)`));
 });
 
+test('workflow G documents a dataset gate that stops before the consumer', () => {
+  const guide = fs.readFileSync(path.join(root, 'docs/workflows.md'), 'utf8');
+  const start = guide.indexOf('### Workflow G: High-Integrity Dataset Transformation');
+  const end = guide.indexOf('## 3. Best Practices');
+  assert.ok(start > guide.indexOf('### Workflow F:') && end > start, 'workflow G follows F and precedes best practices');
+  const section = guide.slice(start, end);
+  const examples = [...section.matchAll(/```json\n([\s\S]*?)\n```/g)].map(match => JSON.parse(match[1]));
+
+  const pipe = examples.find(example => example.steps);
+  assert.equal(pipe.onError, 'stop');
+  assert.deepEqual(pipe.steps.map(step => `${step.cell}:${step.tool}`), [
+    'hela-nucleus:execute_command', 'hela-membrane:verify_dataset_integrity', 'hela-membrane:write_file', 'hela-nucleus:execute_command',
+  ]);
+  for (const step of pipe.steps.filter(step => step.tool === 'execute_command')) {
+    assert.equal(step.args.useRtk, false);
+    assert.equal(step.args.timeout, 600000);
+  }
+  assert.equal(pipe.steps[1].args.minPayloadRatio, 1);
+  assert.equal(pipe.steps[2].args.content, '{{prev}}');
+  assert.ok(!/\{\{prev\./.test(JSON.stringify(pipe)), 'hela.pipe has no dotted substitution');
+
+  const edits = examples.filter(example => example.action);
+  const schema = catalog.cells['hela-genome'].variants.flatMap(variant => variant.tools).find(tool => tool.name === 'memory_edit').inputSchema.properties;
+  assert.deepEqual(edits.map(edit => edit.action), ['create_entities', 'add_observations']);
+  for (const [key, items] of [['entities', edits[0].entities], ['observations', edits[1].observations]]) {
+    for (const item of items) assert.deepEqual(Object.keys(item).sort(), [...schema[key].items.required].sort(), `memory_edit ${key}`);
+  }
+
+  const named = /\*\*Primary Profiles\*\*: (.+)/.exec(section)[1].match(/[a-z0-9-]+(?=`)/g);
+  const capable = data.profiles.filter(profile => ['hela-genome', 'hela-nucleus', 'hela-membrane'].every(id => profile.servers.includes(id)));
+  assert.deepEqual(named.sort(), capable.map(profile => profile.id).sort());
+  assert.match(fs.readFileSync(path.join(root, 'README.md'), 'utf8'), /docs\/workflows\.md#workflow-g-high-integrity-dataset-transformation/);
+});
+
 test('workflow pages keep the canonical E/F capability order in both languages', () => {
   for (const file of [path.join(site, 'workflows.html'), path.join(site, 'id', 'workflows.html')]) {
     const text = fs.readFileSync(file, 'utf8');

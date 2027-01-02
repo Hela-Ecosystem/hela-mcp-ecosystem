@@ -1,3 +1,9 @@
+## [1.18.0] - 2027-01-02
+
+### Changed
+- Deterministic dataset-integrity gate across runtime, membrane and nucleus. Membrane 3.1.0 adds verify_dataset_integrity for JSON, JSONL, CSV, TSV and FASTA with structured ok/failed results that halt hela.pipe. Nucleus 3.0.9 reports honest command status, truncation metadata (truncated, originalBytes, outputComplete, captureMode) and applies useRtk:false to error output. Runtime 1.7.1 treats status:failed as failure, forwards tool annotations, fixes the onError schema, and adds the Workflow G high-integrity data pipeline documentation.
+- Pins: hela-membrane 3.1.0 (35977b4); hela-nucleus 3.0.9 (9a57b65); hela-runtime 1.7.1 (6f919fb).
+
 ## [1.17.2] - 2027-01-02
 
 ### Changed

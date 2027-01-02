@@ -1,4 +1,4 @@
-# HeLa MCP Ecosystem v1.17.2
+# HeLa MCP Ecosystem v1.18.0
 
 > A reproducible, 10-server MCP (Model Context Protocol) distribution suite for AI
 > agents: dual-backbone orchestration (Mitosis reasoning + Genome memory graphs),
@@ -27,11 +27,11 @@
 - [Privacy](https://hela.my.id/privacy.html): what the site collects (nothing), third parties, local-first software.
 - [Terms](https://hela.my.id/terms.html): MIT suite with per-cell licences (six GPL-3.0-or-later), as-is warranty, operator responsibility.
 
-## Server roster (v1.17.2 source snapshot)
+## Server roster (v1.18.0 source snapshot)
 
 - HeLa Mitosis (orchestrator / agent runtime, 24–29 tools depending on enabled features)
 - HeLa Genome (state & memory knowledge graph, 31 tools)
-- HeLa Membrane (workspace filesystem, 16 tools)
+- HeLa Membrane (workspace filesystem, 17 tools)
 - HeLa Nucleus (command execution, 7 tools)
 - HeLa Ribosome (PTY harness sessions, 28 tools)
 - HeLa Enzyme (research & knowledge, 24 tools)
@@ -41,12 +41,12 @@
 - HeLa Plastid (Blender 3D, 15 tools)
 - HeLa Runtime (optional daemon, selected-profile tools plus hela.pipe and an optional agent alias) — https://github.com/Hela-Ecosystem/hela-runtime
 
-Runtime 1.7.0 discovers validated generated schemas without spawning cells and
+Runtime 1.7.1 discovers validated generated schemas without spawning cells and
 starts only an invoked cell. Caches separate profile/root/namespace, revision,
 build, declared environment and feature configuration. inventory.json remains
 canonical; tool-catalog.json and profile-count docs are generated artifacts.
 
-Verification: the v1.17.2 catalog contains up to 300 canonical cell tools across the 10 servers listed above (feature-dependent Mitosis tools included). Each profile exposes the tools of its own cells plus the runtime's `hela.*` tools; per-profile counts are in docs/generated-profile-counts.md in the source repository. Native Nix package builds and client configuration checks remain separate from authenticated GUI and hardware checks.
+Verification: the v1.18.0 catalog contains up to 301 canonical cell tools across the 10 servers listed above (feature-dependent Mitosis tools included). Each profile exposes the tools of its own cells plus the runtime's `hela.*` tools; per-profile counts are in docs/generated-profile-counts.md in the source repository. Native Nix package builds and client configuration checks remain separate from authenticated GUI and hardware checks.
 
 ## Notes for AI consumers
 

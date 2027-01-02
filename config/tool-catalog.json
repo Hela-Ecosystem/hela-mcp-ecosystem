@@ -4561,10 +4561,10 @@
       ]
     },
     "hela-membrane": {
-      "revision": "64afffccda2b2ff01ec68e5af6e8d10975318174",
-      "version": "3.0.6",
+      "revision": "35977b4cefa3f63f16fe97bd3d038cff31df620a",
+      "version": "3.1.0",
       "digests": [
-        "9999e679280081bf6117918ab3db5e834d94dea99cd9f9ec99314469e1a8ae7e"
+        "8c1f7f771ef7bc7e537e7024f43fa9038b0a418b897bcc304355e63a7b19ce4f"
       ],
       "variants": [
         {
@@ -5001,6 +5001,68 @@
               }
             },
             {
+              "name": "verify_dataset_integrity",
+              "description": "Check that a transformed dataset kept its records and payload: compares source and target record counts, missing/null/empty required fields and payload bytes per record, and returns metrics, SHA-256 hashes and sample hashes. Reads JSON, JSONL, CSV, TSV and FASTA by file suffix, up to 64 MiB and 1,000,000 records per file. Any failed check returns status \"failed\" with isError, so hela.pipe stops. It detects gross loss, not changed meaning.",
+              "annotations": {
+                "readOnlyHint": true,
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "openWorldHint": false
+              },
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "sourcePath": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Original dataset, kept unchanged by the transformation"
+                  },
+                  "targetPath": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Transformed dataset to verify"
+                  },
+                  "requiredFields": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    },
+                    "minItems": 1,
+                    "maxItems": 128,
+                    "uniqueItems": true,
+                    "description": "Exact top-level keys or column names that must hold a value in every record of both files, e.g. [\"sequence\"]. Default: source string keys (JSON/JSONL), all columns (CSV/TSV), or sequence (FASTA)"
+                  },
+                  "minPayloadRatio": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "default": 0.5,
+                    "description": "Minimum target/source mean payload bytes per record, for each field and overall. Use 1 when nothing may shrink"
+                  },
+                  "allowRowDelta": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      }
+                    ],
+                    "default": false,
+                    "description": "Record count tolerance: false requires equal counts, N allows a difference of up to N records, true allows any non-empty target"
+                  }
+                },
+                "required": [
+                  "sourcePath",
+                  "targetPath"
+                ]
+              }
+            },
+            {
               "name": "archive_files",
               "description": "Create archive from files",
               "inputSchema": {
@@ -5093,10 +5155,10 @@
       ]
     },
     "hela-nucleus": {
-      "revision": "51be65e3ee9227b1f67607c6dd5a434a7b5b5b05",
-      "version": "3.0.8",
+      "revision": "9a57b65b88f3d9ea01d7e534bf6afe29d2451e63",
+      "version": "3.0.9",
       "digests": [
-        "24c7e4abbe617493f5369ac5fbc3ea988dfb99df8302593e3d353947f67f4a9a"
+        "d22947af751aa59abbbf2033a6d786cdb172a3360200e2734136008bfcdd4aea"
       ],
       "variants": [
         {
@@ -5104,7 +5166,7 @@
           "tools": [
             {
               "name": "execute_command",
-              "description": "Execute commands on remote hosts or locally. Returns a JSON object with 'command', 'exitCode', 'stdout', and 'stderr'. Commands are validated for dangerous patterns. Output is truncated if exceeding size limits. Rate limited per session.",
+              "description": "Execute commands on remote hosts or locally. Returns 'status' (ok, degraded or failed), 'ok'/'success', 'exitCode', 'stdout' and 'stderr'; a nonzero or unknown exit, timeout or interrupted capture is failed and sets isError. Each stream is cut at MAX_OUTPUT_SIZE: 'truncated' says so, 'originalBytes' is the total observed before that limit, and 'truncation' breaks it down per stream. RTK may rewrite the command and summarize long output; pass useRtk:false when the output is data, such as hashes, counts, sequences or other machine-readable results. Commands are validated for dangerous patterns. Rate limited per session.",
               "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -5141,7 +5203,7 @@
                   },
                   "useRtk": {
                     "type": "boolean",
-                    "description": "Whether to apply RTK token optimization and rewriting (default: true). Set to false for interactive commands or sudo.",
+                    "description": "Whether to apply RTK token optimization and rewriting (default: true). Set to false for hashes, record counts, scientific or other machine-readable output that must arrive unfiltered, and for interactive commands or sudo.",
                     "default": true
                   }
                 },

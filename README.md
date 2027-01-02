@@ -6,7 +6,7 @@ A modular, immortal cellular AI tooling ecosystem built on the Model Context Pro
 
 **Read all documentation on the website:** [Document library](https://hela.my.id/library.html) · [Navigasi Bahasa Indonesia](https://hela.my.id/id/library.html). Guides, release history, contribution rules, and verification reports are published in full, with search and source downloads. Documents retain their source language.
 
-Current source snapshot: **v1.17.2**, with runtime **1.7.0**. True first-call startup, fingerprinted discovery caches, canonical inventory tooling, profile-aware local capabilities, and managed snapshot updates are implemented; see [on-demand runtime](docs/on-demand-runtime.md) and [installation updates](docs/installation.md#updates-and-automatic-checks). Authenticated Zed/Codex ACP sessions, hardware integrations, and live vault conflict resolution remain separate; see [release notes](RELEASE_NOTES.md).
+Current source snapshot: **v1.18.0**, with runtime **1.7.1**. True first-call startup, fingerprinted discovery caches, canonical inventory tooling, profile-aware local capabilities, and managed snapshot updates are implemented; see [on-demand runtime](docs/on-demand-runtime.md) and [installation updates](docs/installation.md#updates-and-automatic-checks). Authenticated Zed/Codex ACP sessions, hardware integrations, and live vault conflict resolution remain separate; see [release notes](RELEASE_NOTES.md).
 
 **Hosted mode:** runtime 1.6+ can act as the authenticated central MCP endpoint for a VPS or home server with a domain — scoped bearer tokens, rate/body limits, a loopback admin API, and the [HeLa Console](https://github.com/Hela-Ecosystem/hela-console) dashboard. See [Hosted control plane](docs/hosted-control-plane.md) for the local quick start, token scopes, Compose + Caddy recipe, and security notes.
 
@@ -145,7 +145,7 @@ node setup.mjs --profile headless-server --client claude --non-interactive
 
 **Pinned Immutable Release Snapshot:**
 ```bash
-node setup.mjs --profile dev-workspace --client cursor --snapshot v1.17.2 --non-interactive
+node setup.mjs --profile dev-workspace --client cursor --snapshot v1.18.0 --non-interactive
 ```
 
 **Single-endpoint Runtime (one MCP connection for the selected profile):**
@@ -210,7 +210,7 @@ For complete persona guides and pipeline specifications, see **[Profiles Catalog
 
 ---
 
-## Operational Workflows (Workflows A–F)
+## Operational Workflows (Workflows A–G)
 
 The ecosystem is built for structured multi-server agent workflows:
 * **Workflow A: Autonomous Feature Engineering**: Genome (restore) → Mitosis (decompose) → Membrane (code) → Nucleus (test) → Genome (persist).
@@ -219,6 +219,7 @@ The ecosystem is built for structured multi-server agent workflows:
 * **Workflow D: Mobile App Test Automation**: Genome (issue) → Nucleus (adb) → Receptor (drive UI) → Genome (record pass).
 * **Workflow E: Autonomous 3D Asset Creation & Render Pipeline**: Genome (spec) → Mitosis (plan) → Plastid (Blender) → Membrane (save) → Genome (record).
 * **Workflow F: Long-Horizon Complex Refactor with PTY Harness**: Ribosome (PTY) → Nucleus (exec) → Genome (persist).
+* **[Workflow G: High-Integrity Dataset Transformation](docs/workflows.md#workflow-g-high-integrity-dataset-transformation)**: Genome (baseline) → Nucleus (transform) → Membrane (`verify_dataset_integrity`) → Nucleus (consume) → Genome (record). The check is deterministic and stops the pipe when records or payload are lost. It detects gross loss, not wrong values; see the [limits](docs/workflows.md#limits).
 
 For step-by-step tool invocation sequences, schemas, and diagrams, see **[Workflows & Integration Guide](docs/workflows.md)**.
 
@@ -255,7 +256,7 @@ npm run skills:check
 * **[Keys & Secrets Guide](docs/keys-and-secrets.md)**: API key setup, sign-up URLs, and zero-key offline fallbacks.
 * **[Profiles Reference](docs/profiles.md)**: Full persona reference and capability mappings.
 * **[Prebuilt Agent Skills](docs/prebuilt-skills.md)**: Per-server skill catalog, profile availability, pinning, and synchronization behavior.
-* **[Workflows & Integration Guide](docs/workflows.md)**: Cross-MCP workflow pipelines (Workflows A–F).
+* **[Workflows & Integration Guide](docs/workflows.md)**: Cross-MCP workflow pipelines (Workflows A–G).
 * **[Security & Reliability Audit](docs/security-audit.md)**: Threat model, sandboxing, and isolation standards.
 * **[Reliability Contract](docs/reliability.md)**: Host-to-cell failure model, triage tree, diagrammed boot/supervision paths, and the hourly doctor loop.
 * **[Code Mode Research](docs/code-mode-research.md)**: Measured cost of the current catalog, the execute-and-discover pattern, sandbox options, and an implementation plan.

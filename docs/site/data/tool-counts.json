@@ -11,29 +11,29 @@
     "dev-workspace": {
       "cells": 8,
       "runtimeTools": {
-        "min": 235,
-        "max": 241
+        "min": 236,
+        "max": 242
       }
     },
     "headless-server": {
       "cells": 7,
       "runtimeTools": {
-        "min": 159,
-        "max": 165
+        "min": 160,
+        "max": 166
       }
     },
     "research": {
       "cells": 5,
       "runtimeTools": {
-        "min": 172,
-        "max": 178
+        "min": 173,
+        "max": 179
       }
     },
     "web-devops": {
       "cells": 6,
       "runtimeTools": {
-        "min": 183,
-        "max": 189
+        "min": 184,
+        "max": 190
       }
     },
     "android-testing": {
@@ -46,15 +46,15 @@
     "3d-modeling": {
       "cells": 5,
       "runtimeTools": {
-        "min": 94,
-        "max": 100
+        "min": 95,
+        "max": 101
       }
     },
     "all": {
       "cells": 10,
       "runtimeTools": {
-        "min": 296,
-        "max": 302
+        "min": 297,
+        "max": 303
       }
     }
   }
