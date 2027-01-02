@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "snapshot_version": "1.17.1",
-  "created_at": "2026-12-28T14:42:23Z",
-  "description": "Runtime 1.7.0: scoped tokens can no longer escape through Mitosis, read-only tokens, default-deny confirmation gate, clean shutdown with open log streams.",
+  "snapshot_version": "1.17.2",
+  "created_at": "2027-01-02T06:59:08Z",
+  "description": "Windows nucleus installs no longer hang or stall. Nucleus installs with --ignore-scripts on Windows and uses the ssh2 JavaScript fallback, tmux is reported unsupported without spawning, Git never prompts and stages have deadlines, RTK bootstrap runs in a worker with a 120s total limit, and RTK extraction uses only the absolute System32 tar. Nucleus 3.0.8 also rejects Windows batch shims and enforces the download size limit while streaming.",
   "environment": {
     "node_minimum": ">=22.0.0",
     "recommended_node": "22 LTS (validated 22.23.4)",
@@ -43,10 +43,10 @@
     },
     "hela-nucleus": {
       "repo": "https://github.com/Hela-Ecosystem/terminal-mcp.git",
-      "commit": "0ce4cf157338c68b17887ae063c5a63d73f83807",
+      "commit": "51be65e3ee9227b1f67607c6dd5a434a7b5b5b05",
       "branch": "main",
       "entry": "build/index.js",
-      "serverVersion": "3.0.7",
+      "serverVersion": "3.0.8",
       "installScripts": [
         "cpu-features",
         "ssh2"

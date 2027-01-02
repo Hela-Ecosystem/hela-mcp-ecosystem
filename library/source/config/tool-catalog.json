@@ -5093,11 +5093,10 @@
       ]
     },
     "hela-nucleus": {
-      "revision": "0ce4cf157338c68b17887ae063c5a63d73f83807",
-      "version": "3.0.7",
+      "revision": "51be65e3ee9227b1f67607c6dd5a434a7b5b5b05",
+      "version": "3.0.8",
       "digests": [
-        "aa0a29a28b42ccf74396c46e76528ca0b94bfa4881ee33b0d6050a0c8141015e",
-        "d92d741f77b53c746f787fe9ff70215d0625ac016033081487bb194a1953ae1b"
+        "24c7e4abbe617493f5369ac5fbc3ea988dfb99df8302593e3d353947f67f4a9a"
       ],
       "variants": [
         {

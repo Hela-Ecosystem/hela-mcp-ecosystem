@@ -1,5 +1,9 @@
 # HeLa MCP Ecosystem Release Notes
 
+## v1.17.2 — Windows nucleus installs no longer hang or stall
+
+Windows nucleus installs no longer hang or stall. Nucleus installs with --ignore-scripts on Windows and uses the ssh2 JavaScript fallback, tmux is reported unsupported without spawning, Git never prompts and stages have deadlines, RTK bootstrap runs in a worker with a 120s total limit, and RTK extraction uses only the absolute System32 tar. Nucleus 3.0.8 also rejects Windows batch shims and enforces the download size limit while streaming.
+
 ## v1.17.1 — Runtime 1.7.0: scoped tokens can no longer escape through Mitosis, rea
 
 Runtime 1.7.0: scoped tokens can no longer escape through Mitosis, read-only tokens, default-deny confirmation gate, clean shutdown with open log streams.

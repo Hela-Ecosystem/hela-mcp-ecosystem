@@ -1,6 +1,12 @@
 # Source: CHANGELOG.md
 URL: https://hela.my.id/library/CHANGELOG.html
 
+## [1.17.2] - 2027-01-02
+
+### Changed
+- Windows nucleus installs no longer hang or stall. Nucleus installs with --ignore-scripts on Windows and uses the ssh2 JavaScript fallback, tmux is reported unsupported without spawning, Git never prompts and stages have deadlines, RTK bootstrap runs in a worker with a 120s total limit, and RTK extraction uses only the absolute System32 tar. Nucleus 3.0.8 also rejects Windows batch shims and enforces the download size limit while streaming.
+- Pins: hela-nucleus 3.0.8 (51be65e).
+
 ## [1.17.1] - 2026-12-28
 
 ### Changed
@@ -947,7 +953,7 @@ A modular, immortal cellular AI tooling ecosystem built on the Model Context Pro
 
 **Read all documentation on the website:** [Document library](https://hela.my.id/library.html) · [Navigasi Bahasa Indonesia](https://hela.my.id/id/library.html). Guides, release history, contribution rules, and verification reports are published in full, with search and source downloads. Documents retain their source language.
 
-Current source snapshot: **v1.17.1**, with runtime **1.7.0**. True first-call startup, fingerprinted discovery caches, canonical inventory tooling, profile-aware local capabilities, and managed snapshot updates are implemented; see [on-demand runtime](docs/on-demand-runtime.md) and [installation updates](docs/installation.md#updates-and-automatic-checks). Authenticated Zed/Codex ACP sessions, hardware integrations, and live vault conflict resolution remain separate; see [release notes](RELEASE_NOTES.md).
+Current source snapshot: **v1.17.2**, with runtime **1.7.0**. True first-call startup, fingerprinted discovery caches, canonical inventory tooling, profile-aware local capabilities, and managed snapshot updates are implemented; see [on-demand runtime](docs/on-demand-runtime.md) and [installation updates](docs/installation.md#updates-and-automatic-checks). Authenticated Zed/Codex ACP sessions, hardware integrations, and live vault conflict resolution remain separate; see [release notes](RELEASE_NOTES.md).
 
 **Hosted mode:** runtime 1.6+ can act as the authenticated central MCP endpoint for a VPS or home server with a domain — scoped bearer tokens, rate/body limits, a loopback admin API, and the [HeLa Console](https://github.com/Hela-Ecosystem/hela-console) dashboard. See [Hosted control plane](docs/hosted-control-plane.md) for the local quick start, token scopes, Compose + Caddy recipe, and security notes.
 
@@ -1086,7 +1092,7 @@ node setup.mjs --profile headless-server --client claude --non-interactive
 
 **Pinned Immutable Release Snapshot:**
 ```bash
-node setup.mjs --profile dev-workspace --client cursor --snapshot v1.17.1 --non-interactive
+node setup.mjs --profile dev-workspace --client cursor --snapshot v1.17.2 --non-interactive
 ```
 
 **Single-endpoint Runtime (one MCP connection for the selected profile):**
@@ -1244,6 +1250,10 @@ The HeLa project respectfully recognizes **Henrietta Lacks** and the enduring sc
 URL: https://hela.my.id/library/RELEASE_NOTES.html
 
 # HeLa MCP Ecosystem Release Notes
+
+## v1.17.2 — Windows nucleus installs no longer hang or stall
+
+Windows nucleus installs no longer hang or stall. Nucleus installs with --ignore-scripts on Windows and uses the ssh2 JavaScript fallback, tmux is reported unsupported without spawning, Git never prompts and stages have deadlines, RTK bootstrap runs in a worker with a 120s total limit, and RTK extraction uses only the absolute System32 tar. Nucleus 3.0.8 also rejects Windows batch shims and enforces the download size limit while streaming.
 
 ## v1.17.1 — Runtime 1.7.0: scoped tokens can no longer escape through Mitosis, rea
 
@@ -2472,12 +2482,12 @@ URL: https://hela.my.id/library/docs/current-versions.html
 
 # Current versions and tool surfaces
 
-Generated from package metadata, inventory, and the schema catalog. Ecosystem **1.17.1**; runtime **1.7.0**.
+Generated from package metadata, inventory, and the schema catalog. Ecosystem **1.17.2**; runtime **1.7.0**.
 
 - **HeLa Mitosis** (`hela-mitosis`): server **3.3.0**, GPL-3.0-or-later, 24–29 canonical tools; [source](https://github.com/Hela-Ecosystem/chaining-mcp).
 - **HeLa Genome** (`hela-genome`): server **3.3.1**, GPL-3.0-or-later, 31 canonical tools; [source](https://github.com/Hela-Ecosystem/project-mcp).
 - **HeLa Membrane** (`hela-membrane`): server **3.0.6**, GPL-3.0-or-later, 16 canonical tools; [source](https://github.com/Hela-Ecosystem/filesystem-mcp).
-- **HeLa Nucleus** (`hela-nucleus`): server **3.0.7**, MIT, 7 canonical tools; [source](https://github.com/Hela-Ecosystem/terminal-mcp).
+- **HeLa Nucleus** (`hela-nucleus`): server **3.0.8**, MIT, 7 canonical tools; [source](https://github.com/Hela-Ecosystem/terminal-mcp).
 - **HeLa Ribosome** (`hela-ribosome`): server **3.2.4**, GPL-3.0-or-later, 28 canonical tools; [source](https://github.com/Hela-Ecosystem/menager-mcp).
 - **HeLa Enzyme** (`hela-enzyme`): server **4.3.6**, GPL-3.0-or-later, 24 canonical tools; [source](https://github.com/Hela-Ecosystem/researcher-mcp).
 - **HeLa Cytosol** (`hela-cytosol`): server **3.3.8**, MIT, 76 canonical tools; [source](https://github.com/Hela-Ecosystem/browser-mcp).
@@ -2963,9 +2973,13 @@ The installer supports eight profiles through five modes: `individual`, `runtime
 
 On a clean selected workspace, installation creates a profile-aware HeLa persona under `agent_persona/` and links `AGENTS.md`, `CLAUDE.md`, and `GEMINI.md` to its session entrypoint. Frea and Mema are Azzar's personal AI assistant personas: Frea contributes autonomous technical execution and adaptive judgment, while Mema contributes security, credential boundaries, reproducibility, and continuity. HeLa is a distributable synthesis of those operating principles; it does not copy their private persona files, memories, biography, credentials, paths, or identifiers. Existing `agent_persona/`, `AGENTS.md`, `CLAUDE.md`, or `GEMINI.md` files are preserved and never overwritten automatically.
 
-Capability setup follows the selected profile. Every canonical profile includes Mitosis, so Needle 3 is provisioned unless `--without-model` is explicitly passed. Profiles containing Cytosol (`dev-workspace`, `research`, `web-devops`, and `all`) also provision the managed Mirage Python bridge and its `cactus-compute[vision]` dependency. Profiles containing Nucleus or Ribosome check for tmux; when missing, the installer asks before installing it through the platform package manager. `HELA_SYSTEM_DEPS_INSTALL=1` opts into that install without a prompt, including with `--non-interactive`, after the sudo availability check. CI always skips system dependency installation, and `--without-system-deps` overrides the opt-in. Existing tmux versions are never upgraded; versions older than 1.8 are reported as incompatible. Docker images and the Nix devShell provide tmux themselves.
+Capability setup follows the selected profile. Every canonical profile includes Mitosis, so Needle 3 is provisioned unless `--without-model` is explicitly passed. Profiles containing Cytosol (`dev-workspace`, `research`, `web-devops`, and `all`) also provision the managed Mirage Python bridge and its `cactus-compute[vision]` dependency. Profiles containing Nucleus or Ribosome check for tmux; when missing, the installer asks before installing it through the platform package manager. `HELA_SYSTEM_DEPS_INSTALL=1` opts into that install without a prompt, including with `--non-interactive`, after the sudo availability check. CI always skips system dependency installation, and `--without-system-deps` overrides the opt-in. Existing tmux versions are never upgraded; versions older than 1.8 are reported as incompatible. Docker images and the Nix devShell provide tmux themselves. Native Windows has no supported tmux build, so the installer records `unsupported` there without running any probe.
 
-Profiles containing Nucleus also bootstrap RTK during installation, instead of waiting for the first command that Nucleus would rewrite. The installer imports the pinned cell's own `build/rtk.js`, so the version, checksums, and managed directory stay owned by that cell: `terminal-mcp` pins one RTK release per platform, verifies its SHA-256, and installs it under `$XDG_DATA_HOME/hela/rtk/bin` on POSIX or `%LOCALAPPDATA%\Hela\rtk\bin` on Windows. `RTK_BIN` and `RTK_INSTALL_DIR` are honoured, `HELA_RTK_INSTALL=1` runs the bootstrap under CI, and `--without-system-deps` skips it. A failed download never fails the installation: it is recorded as `skipped`, commands stay unoptimised, and `doctor` reports the state it found.
+Profiles containing Nucleus also bootstrap RTK during installation, instead of waiting for the first command that Nucleus would rewrite. The installer imports the pinned cell's own `build/rtk.js` in a separate worker process, so the version, checksums, and managed directory stay owned by that cell: `terminal-mcp` pins one RTK release per platform, verifies its SHA-256, and installs it under `$XDG_DATA_HOME/hela/rtk/bin` on POSIX or `%LOCALAPPDATA%\Hela\rtk\bin` on Windows. `RTK_BIN` and `RTK_INSTALL_DIR` are honoured, `HELA_RTK_INSTALL=1` runs the bootstrap under CI, and `--without-system-deps` skips it. The whole bootstrap has a 120-second limit, after which the worker and everything it started are stopped. A failed download or an expired limit never fails the installation: it is recorded as `skipped`, commands stay unoptimised, and `doctor` reports the state it found.
+
+On native Windows, Nucleus is installed with `npm ci --ignore-scripts` and then built once. Its only dependency install scripts compile optional accelerators for `ssh2` (`cpu-features` and the `ssh2` crypto binding), and that step searches for Visual Studio and Node headers without a timeout. `ssh2` uses its JavaScript implementation instead: SSH works, though large encrypted transfers may be slower. The reviewed install-script check still runs first, and other cells and platforms keep their install scripts.
+
+Each long stage logs when it starts and how long it took; Git, npm, RTK, catalog and verification stages also report every 30 seconds while they run. The Mirage setup does not, because it runs Python synchronously. Source, dependency and build stages have a deadline; on expiry or Ctrl-C the installer stops the whole process tree before it exits. Managed Git never prompts and does not use credential helpers, and a transfer that stays below 1 kB/s for a minute is abandoned.
 
 See [local acceptance evidence](installation-acceptance.md) for the tested mechanisms, real client connections, persistence checks, and platform/integration boundaries.
 
