@@ -165,8 +165,10 @@ function checkCredentials() {
     record(FAIL, 'env-file', `missing ${SECRETS}`, 'recreate from the vault (hela-* entries)');
     return {};
   }
-  const mode = fs.statSync(SECRETS).mode & 0o777;
-  if (mode === 0o600) record(OK, 'env-file', `${path.basename(SECRETS)} mode 0600`);
+  const entry = fs.lstatSync(SECRETS);
+  const mode = entry.mode & 0o777;
+  if (!entry.isFile()) record(FAIL, 'env-file', `${SECRETS} is not a regular file; the launcher refuses it`, 'replace it with a regular 0600 file');
+  else if (mode === 0o600) record(OK, 'env-file', `${path.basename(SECRETS)} mode 0600`);
   else record(FAIL, 'env-file', `mode 0${mode.toString(8)} exposes credentials`, 'chmod 600');
 
   const dirMode = fs.statSync(path.dirname(SECRETS)).mode & 0o777;

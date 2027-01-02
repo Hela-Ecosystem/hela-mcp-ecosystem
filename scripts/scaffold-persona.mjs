@@ -5,12 +5,15 @@
  * security discipline and tailoring the result to HELA_PROFILE.
  *
  * Usage:
- *   node scripts/scaffold-persona.mjs [--profile <id>] [--dir <targetDir>] [--workspace <path>] [--symlink] [--force]
+ *   node scripts/scaffold-persona.mjs [--profile <id>] [--dir <targetDir>] [--workspace <path>] [--no-symlink] [--force]
+ *
+ * Existing files and links are kept. --force replaces them after a backup next to each one.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadInventory, selectProfile } from './inventory.mjs';
+import { createFile, lstatEntry, replaceEntry } from './private-files.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const ECOSYSTEM_ROOT = path.resolve(__dirname, '..');
@@ -186,6 +189,19 @@ HeLa is the profile-aware default persona for this managed installation (\`HELA_
   };
 }
 
+// What Windows without the privilege, or a filesystem without links, answers.
+const LINKS_UNSUPPORTED = new Set(['EPERM', 'ENOSYS', 'ENOTSUP', 'EOPNOTSUPP']);
+
+/** Link to the persona entry point, or copy it where links do not exist. */
+export function linkOrCopy(source, file, symlink = fs.symlinkSync) {
+  try {
+    symlink(path.relative(path.dirname(file), source), file);
+  } catch (error) {
+    if (!LINKS_UNSUPPORTED.has(error.code)) throw error;
+    createFile(file, fs.readFileSync(source), 0o644);
+  }
+}
+
 export function scaffoldPersona({
   profile = 'minimal',
   targetDir = './agent_persona',
@@ -202,17 +218,20 @@ export function scaffoldPersona({
     return { targetDir: resolvedTarget, created: Object.keys(result.files), profile: result.profile.id, dryRun: true };
   }
 
-  if (!fs.existsSync(resolvedTarget)) {
-    fs.mkdirSync(resolvedTarget, { recursive: true });
-  }
+  const targetEntry = lstatEntry(resolvedTarget);
+  if (!targetEntry) fs.mkdirSync(resolvedTarget, { recursive: true });
+  else if (!targetEntry.isDirectory()) throw new Error(`Persona target is not a directory: ${resolvedTarget}`);
 
   const written = [];
+  const backups = [];
   for (const [filename, content] of Object.entries(result.files)) {
     const dest = path.join(resolvedTarget, filename);
-    if (fs.existsSync(dest) && !force) {
-      continue;
-    }
-    fs.writeFileSync(dest, content, 'utf8');
+    const create = file => createFile(file, content, 0o644);
+    const entry = lstatEntry(dest);
+    if (!entry) create(dest);
+    else if (entry.isFile() && fs.readFileSync(dest, 'utf8') === content) continue;
+    else if (force) backups.push(replaceEntry(dest, create));
+    else continue;
     written.push(dest);
   }
 
@@ -222,19 +241,13 @@ export function scaffoldPersona({
     for (const name of ROOT_PERSONA_REFERENCES) {
       const linkPath = path.resolve(workspaceDir, name);
       if (linkPath === agentsSource) continue;
-      if (fs.existsSync(linkPath)) {
-        if (!force) continue;
-        fs.unlinkSync(linkPath);
-      }
-      try {
-        const relTarget = path.relative(path.dirname(linkPath), agentsSource);
-        fs.symlinkSync(relTarget, linkPath);
-        symlinksCreated.push(linkPath);
-      } catch {
-        // Fallback to copy if symlink fails (e.g. Windows without privs)
-        fs.copyFileSync(agentsSource, linkPath);
-        symlinksCreated.push(linkPath);
-      }
+      const create = file => linkOrCopy(agentsSource, file);
+      const entry = lstatEntry(linkPath);
+      if (!entry) create(linkPath);
+      else if (entry.isSymbolicLink() && path.resolve(path.dirname(linkPath), fs.readlinkSync(linkPath)) === agentsSource) continue;
+      else if (force) backups.push(replaceEntry(linkPath, create));
+      else continue;
+      symlinksCreated.push(linkPath);
     }
   }
 
@@ -243,6 +256,7 @@ export function scaffoldPersona({
     profile: result.profile.id,
     written,
     symlinksCreated,
+    backups,
   };
 }
 
@@ -254,8 +268,8 @@ export function scaffoldPersonaIfMissing({
 } = {}) {
   const resolvedWorkspace = path.resolve(workspaceDir);
   const resolvedTarget = path.resolve(resolvedWorkspace, targetDir);
-  const hasPersonaDirectory = fs.existsSync(resolvedTarget);
-  const hasRootReference = ROOT_PERSONA_REFERENCES.some(name => fs.existsSync(path.join(resolvedWorkspace, name)));
+  const hasPersonaDirectory = lstatEntry(resolvedTarget) !== null;
+  const hasRootReference = ROOT_PERSONA_REFERENCES.some(name => lstatEntry(path.join(resolvedWorkspace, name)) !== null);
   if (hasPersonaDirectory || hasRootReference) {
     return { created: false, preserved: true, profile, targetDir: resolvedTarget };
   }
@@ -305,5 +319,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
       console.log(`Root references:`);
       for (const s of res.symlinksCreated) console.log(`  ✓ ${path.basename(s)} -> ${res.targetDir}/AGENTS.md`);
     }
+    for (const backup of res.backups) console.log(`  Backup: ${backup}`);
   }
 }

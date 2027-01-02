@@ -369,3 +369,12 @@ test('a prerelease runtime version regenerates docs without stale or doubled ver
     fs.rmSync(temp, { recursive: true, force: true });
   }
 });
+
+test('the retired gateway stays out of the repository', () => {
+  assert.equal(fs.existsSync(path.join(root, 'gateway')), false, 'hela-runtime serves HTTP; see hela-mcp-ecosystem#20');
+  const files = ['package.json', 'Dockerfile', 'flake.nix', 'README.md', 'setup.mjs', 'docs/site/llms.txt', 'docs/site/terms.html',
+    ...['scripts', 'config', '.github/workflows'].flatMap(dir => fs.readdirSync(path.join(root, dir), { withFileTypes: true })
+      .filter(entry => entry.isFile() && entry.name !== 'test-docs.mjs').map(entry => path.join(dir, entry.name)))];
+  const references = files.filter(file => /HelaGateway|HELA_GATEWAY_|mcp-gateway|gateway\/(server|router|cache)|gateway directory/.test(fs.readFileSync(path.join(root, file), 'utf8')));
+  assert.deepEqual(references, []);
+});

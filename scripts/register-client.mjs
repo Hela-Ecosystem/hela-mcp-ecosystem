@@ -1,7 +1,9 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { binaryOnPath, clientConfigTarget } from './clients.mjs';
+import { createFile } from './private-files.mjs';
 
 /**
  * Opt-in persistent registration for every host client that has a config.
@@ -73,9 +75,8 @@ function jsonContainer(document, client) {
 
 function backupConfig(file, timestamp) {
   if (!fs.existsSync(file)) return { backup: null, existed: false };
-  const backup = `${file}.hela-${timestamp}.bak`;
-  fs.copyFileSync(file, backup);
-  fs.chmodSync(backup, 0o600);
+  const backup = `${file}.hela-${timestamp}-${crypto.randomBytes(4).toString('hex')}.bak`;
+  createFile(backup, fs.readFileSync(file));
   return { backup, existed: true };
 }
 
@@ -96,7 +97,7 @@ function mergeJsonClient(client, target, entry, timestamp) {
   jsonContainer(document, client)[NAME] = shape;
   fs.mkdirSync(path.dirname(target.path), { recursive: true });
   const temporary = `${target.path}.${process.pid}.tmp`;
-  fs.writeFileSync(temporary, JSON.stringify(document, null, 2) + '\n', { mode: 0o600 });
+  createFile(temporary, JSON.stringify(document, null, 2) + '\n');
   fs.renameSync(temporary, target.path);
   const readBack = JSON.parse(fs.readFileSync(target.path, 'utf8'));
   const stored = jsonContainer(readBack, client)[NAME];

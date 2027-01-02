@@ -6,7 +6,7 @@ observations, dedups entities.
 Usage:
   python3 scripts/consolidate-memory.py [--vault PATH] [--central PATH] [--include-servy]
 """
-import argparse, json, os, sqlite3, subprocess, sys
+import argparse, json, os, signal, sqlite3, subprocess, sys, tempfile
 from pathlib import Path
 
 DEFAULT_CENTRAL = os.path.expanduser("~/memory/memory.db")
@@ -108,7 +108,26 @@ def write_note(vault, e, rels_for_e):
     with open(path, 'w', encoding='utf-8') as f:
         f.write('\n'.join(lines))
 
+def read_remote_dbs(host):
+    """Copy the memory.db files of a host into a private directory that is gone on return, and read them."""
+    found = subprocess.run(['ssh', host, 'find /home/ubuntu -maxdepth 6 -name memory.db 2>/dev/null'],
+                           capture_output=True, text=True).stdout
+    contents = []
+    with tempfile.TemporaryDirectory(prefix='hela-memory-') as private_dir:
+        for index, remote in enumerate(line.strip() for line in found.splitlines() if line.strip()):
+            local = os.path.join(private_dir, f'{index}.db')
+            os.close(os.open(local, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
+            try:
+                subprocess.run(['scp', f'{host}:{remote}', local], check=True, capture_output=True)
+                os.chmod(local, 0o600)
+            except (OSError, subprocess.CalledProcessError) as e:
+                print(f'  scp fail {remote}: {e}', file=sys.stderr)
+                continue
+            contents.append(read_db(local))
+    return contents
+
 def main():
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))  # unwind, so private copies are removed
     ap = argparse.ArgumentParser()
     ap.add_argument('--vault', default=DEFAULT_VAULT)
     ap.add_argument('--central', default=DEFAULT_CENTRAL)
@@ -146,23 +165,12 @@ def main():
                 if 'memory.db' in files:
                     dbpaths.append(os.path.join(dp, 'memory.db'))
     # servy
+    remote_contents = []
     if args.include_servy:
         print('Fetching servy db list...')
-        r = subprocess.run(['ssh', args.servy_host, 'find /home/ubuntu -maxdepth 6 -name memory.db 2>/dev/null'], capture_output=True, text=True)
-        out = r.stdout
-        remote_dbs = [l.strip() for l in out.splitlines() if l.strip()]
-        local_servy_dir = '/tmp/scratchpad/servy-dbs'
-        os.makedirs(local_servy_dir, exist_ok=True)
-        for rd in remote_dbs:
-            # scp
-            local = os.path.join(local_servy_dir, rd.replace('/', '_'))
-            try:
-                subprocess.run(['scp', f'{args.servy_host}:{rd}', local], check=True, capture_output=True)
-                dbpaths.append(local)
-            except Exception as e:
-                print(f'  scp fail {rd}: {e}', file=sys.stderr)
+        remote_contents = read_remote_dbs(args.servy_host)
 
-    print(f'Found {len(dbpaths)} memory.db files')
+    print(f'Found {len(dbpaths) + len(remote_contents)} memory.db files')
 
     # Skip manual persona reference notes (live in personas/ subfolder)
     SKIP_PREFIXES = ('Persona:',)
@@ -189,8 +197,7 @@ def main():
     # Read all
     all_ents = []
     all_rels = []
-    for db in dbpaths:
-        e, r = read_db(db)
+    for e, r in [*map(read_db, dbpaths), *remote_contents]:
         for ent in e:
             if is_trash(ent['name']): continue
             if any(ent['name'].startswith(p) for p in SKIP_PREFIXES): continue

@@ -6,10 +6,13 @@
  * Usage:
  *   node scripts/migrate-to-runtime.mjs --input ~/.config/opencode/opencode.json --output ./opencode.runtime.json
  *   node scripts/migrate-to-runtime.mjs --input ./cursor.json --output ./cursor.runtime.json --backend cursor
+ *
+ * The output carries over credentials, so it is created 0600 and never replaces an existing path.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { lstatEntry, writePrivateFile } from './private-files.mjs';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 function parseArgs(argv) {
@@ -27,6 +30,9 @@ function parseArgs(argv) {
 
 const args = parseArgs(process.argv.slice(2));
 if (!args.input) { console.error('Usage: --input <config> [--output <file>] [--backend auto|opencode|cursor|claude]'); process.exit(1); }
+
+const out = path.resolve(args.output || args.input + '.runtime.json');
+if (lstatEntry(out)) { console.error(`Refusing to overwrite ${out}; choose another --output`); process.exit(1); }
 
 const root = args.root || process.env.HELA_ECOSYSTEM_ROOT || (fs.existsSync(path.resolve(process.cwd(), 'hela-mcp-ecosystem')) ? process.cwd() : path.resolve(__dirname, '../..'));
 const runtimeEntry = path.join(root, 'hela-runtime', 'dist', 'index.js');
@@ -121,7 +127,6 @@ if (format === 'opencode') {
   raw.mcpServers = mcp;
 }
 
-const out = args.output || args.input + '.runtime.json';
-fs.writeFileSync(out, JSON.stringify(raw, null, 2) + '\n');
+writePrivateFile(out, JSON.stringify(raw, null, 2) + '\n');
 console.log(`Migrated ${changed ? '10 hela-* entries' : 'entries'} -> single hela-runtime in ${out}`);
 console.log('Carried env keys:', Object.keys(carried).join(', ') || '(none)');

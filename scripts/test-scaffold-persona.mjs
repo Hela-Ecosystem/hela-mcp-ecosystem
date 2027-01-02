@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { generatePersonaFiles, scaffoldPersona, scaffoldPersonaIfMissing, ECOSYSTEM_ROOT, resolveSkillsForProfile } from './scaffold-persona.mjs';
+import { generatePersonaFiles, linkOrCopy, scaffoldPersona, scaffoldPersonaIfMissing, ECOSYSTEM_ROOT, resolveSkillsForProfile } from './scaffold-persona.mjs';
 import { loadInventory } from './inventory.mjs';
 
 const data = loadInventory(ECOSYSTEM_ROOT);
@@ -110,4 +110,52 @@ test('scaffoldPersonaIfMissing takes over a clean workspace and preserves an exi
     fs.rmSync(clean, { recursive: true, force: true });
     fs.rmSync(existing, { recursive: true, force: true });
   }
+});
+
+test('scaffolding never writes through a link, and --force backs up what it replaces', { skip: process.platform === 'win32' }, (t) => {
+  const workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'hela-persona-links-'));
+  t.after(() => fs.rmSync(workspace, { recursive: true, force: true }));
+  const at = (...parts) => path.join(workspace, ...parts);
+  fs.mkdirSync(at('agent_persona'));
+  fs.writeFileSync(at('external.md'), 'external');
+  fs.symlinkSync(at('nowhere.md'), at('CLAUDE.md'));
+  fs.symlinkSync(at('external.md'), at('agent_persona', 'SOUL.md'));
+  fs.writeFileSync(at('GEMINI.md'), 'my own notes');
+
+  assert.equal(scaffoldPersonaIfMissing({ workspaceDir: workspace, targetDir: 'other', root: ECOSYSTEM_ROOT }).preserved, true, 'a dangling reference counts as existing');
+  scaffoldPersona({ workspaceDir: workspace, targetDir: 'agent_persona', root: ECOSYSTEM_ROOT });
+  assert.equal(fs.existsSync(at('nowhere.md')), false);
+  assert.equal(fs.readlinkSync(at('CLAUDE.md')), at('nowhere.md'));
+  assert.equal(fs.readFileSync(at('GEMINI.md'), 'utf8'), 'my own notes');
+
+  const forced = scaffoldPersona({ workspaceDir: workspace, targetDir: 'agent_persona', force: true, root: ECOSYSTEM_ROOT });
+  assert.equal(fs.readFileSync(at('external.md'), 'utf8'), 'external');
+  assert.equal(fs.existsSync(at('nowhere.md')), false);
+  assert.ok(fs.lstatSync(at('agent_persona', 'SOUL.md')).isFile());
+  for (const name of ['CLAUDE.md', 'GEMINI.md']) assert.equal(fs.readlinkSync(at(name)), path.join('agent_persona', 'AGENTS.md'));
+  assert.equal(forced.backups.length, 3);
+  assert.ok(forced.backups.some(file => fs.lstatSync(file).isFile() && fs.readFileSync(file, 'utf8') === 'my own notes'));
+  assert.ok(forced.backups.some(file => fs.lstatSync(file).isSymbolicLink() && fs.readlinkSync(file) === at('nowhere.md')));
+  assert.deepEqual(scaffoldPersona({ workspaceDir: workspace, targetDir: 'agent_persona', force: true, root: ECOSYSTEM_ROOT }).backups, [], 'an unchanged persona needs no backup');
+
+  fs.rmSync(at('CLAUDE.md'));
+  fs.mkdirSync(at('CLAUDE.md'));
+  assert.throws(() => scaffoldPersona({ workspaceDir: workspace, targetDir: 'agent_persona', force: true, root: ECOSYSTEM_ROOT }), /not a regular file or link/);
+  assert.ok(fs.lstatSync(at('CLAUDE.md')).isDirectory());
+  fs.symlinkSync(at('agent_persona'), at('linked'));
+  assert.throws(() => scaffoldPersona({ workspaceDir: workspace, targetDir: 'linked', root: ECOSYSTEM_ROOT }), /not a directory/);
+});
+
+test('a reference is copied only where links are unsupported', (t) => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'hela-persona-copy-'));
+  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  const source = path.join(directory, 'AGENTS.md');
+  const file = path.join(directory, 'CLAUDE.md');
+  fs.writeFileSync(source, 'persona');
+  const failing = code => () => { throw Object.assign(new Error(code), { code }); };
+  for (const code of ['EEXIST', 'EACCES']) assert.throws(() => linkOrCopy(source, file, failing(code)), { code });
+  assert.equal(fs.existsSync(file), false);
+  linkOrCopy(source, file, failing('EPERM'));
+  assert.equal(fs.readFileSync(file, 'utf8'), 'persona');
+  assert.throws(() => linkOrCopy(source, file, failing('EPERM')), { code: 'EEXIST' });
 });

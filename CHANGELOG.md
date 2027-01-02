@@ -1,3 +1,17 @@
+## [Unreleased]
+
+### Removed
+- The legacy `gateway/` HTTP proxy. It was unused, listened on every interface and allowed unauthenticated access when no key was set. `hela-runtime --transport http` serves the cells with per-client tokens. (`hela-mcp-ecosystem#20`)
+
+### Security
+- Scripts that write credentials create new 0600 files and never write through a link or over an existing file. (`hela-mcp-ecosystem#21`)
+  - `generate-config.mjs --out` refuses an existing path; the new `--force` replaces it and keeps a 0600 backup.
+  - `migrate-to-runtime.mjs` refuses an existing output, including its own input.
+  - `scaffold-persona.mjs` keeps existing links, also dangling ones; `--force` backs up files and links before replacing them.
+  - `register-client.mjs` creates its backup 0600 instead of tightening it after the copy.
+- `host-entry.sh` refuses to start when `mcp.env` is not a private regular file owned by the user, or its directory is writable by others. It used to warn and source the file. Installed launchers change only when the script is copied again.
+- `consolidate-memory.py` copies remote databases to a private temporary directory that is removed after reading, instead of a fixed path under `/tmp`.
+
 ## [1.18.0] - 2027-01-02
 
 ### Changed

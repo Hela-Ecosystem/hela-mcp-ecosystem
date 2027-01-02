@@ -91,12 +91,6 @@ validate_profile() {
   return 0
 }
 
-backup_if_exists() {
-  if [ -f "$1" ] && [ ! -f "$1.bak" ]; then
-    cp "$1" "$1.bak" && print_status "Backed up $1 -> $1.bak"
-  fi
-}
-
 # Interactive profile selection. $1 = target filter ("gui"|"headless"|"any"|"")
 select_profile() {
   local target="${1:-any}"
