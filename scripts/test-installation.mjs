@@ -5,14 +5,14 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { test, after } from 'node:test';
-import { parseOptions, installationPlan, readInstallation, modes, run, profileCapabilities, clientConfigTarget, isolatedBuildEnvironment, scrubSecrets } from './installation.mjs';
+import { parseOptions, installationPlan, readInstallation, modes, run, profileCapabilities, clientConfigTarget, isolatedBuildEnvironment, gitNetworkArguments, scrubSecrets } from './installation.mjs';
 import { checkInstallation, checkContainerInstallation, missingFromRuntimeCatalog } from './doctor-installation.mjs';
 import { probeMcp } from './mcp-probe.mjs';
 import { downloadVerified } from './provision-needle.mjs';
 import { createHash } from 'node:crypto';
 import { probeHttpEndpoint } from './http-probe.mjs';
 import { provisionSystemDeps } from './provision-system-deps.mjs';
-import { inspectRtk, provisionRtk } from './provision-rtk.mjs';
+import { inspectRtk, isBatchShim, provisionRtk } from './provision-rtk.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'hela-install-test-'));
@@ -148,6 +148,22 @@ test('strict arguments reject missing values, unknown flags/modes/clients and un
   } finally { if (xdg === undefined) delete process.env.XDG_DATA_HOME; else process.env.XDG_DATA_HOME = xdg; }
 });
 
+test('Windows reports tmux as unsupported without running any command', async () => {
+  const unexpected = name => () => assert.fail(`${name} must not run`);
+  const windows = options => provisionSystemDeps({ platform: 'win32', env: {}, invokeCommand: unexpected('a command'), confirm: unexpected('consent'), ...options });
+  assert.deepEqual(await windows({}), { status: 'unsupported', version: null, method: 'platform' });
+  assert.deepEqual(await windows({ env: { HELA_SYSTEM_DEPS_INSTALL: '1' } }), { status: 'unsupported', version: null, method: 'platform' });
+  assert.deepEqual(await windows({ enabled: false }), { status: 'skipped', version: null, method: 'flag' });
+  assert.deepEqual(await windows({ env: { CI: '1' } }), { status: 'skipped', version: null, method: 'ci' });
+  assert.deepEqual(await windows({ nix: true }), { status: 'present', version: null, method: 'nix-devshell' });
+  const probes = [];
+  for (const platform of ['linux', 'darwin']) {
+    const found = await provisionSystemDeps({ platform, env: {}, invokeCommand: (command, args) => { probes.push([command, ...args]); return { status: 0, stdout: 'tmux 3.4' }; } });
+    assert.equal(found.status, 'present');
+  }
+  assert.deepEqual(probes, [['tmux', '-V'], ['tmux', '-V']]);
+});
+
 test('profile capability plan installs Needle and Mirage only when selected', () => {
   const byId = Object.fromEntries(profiles.profiles.map(profile => [profile.id, profileCapabilities(profile)]));
   for (const capabilities of Object.values(byId)) assert.equal(capabilities.needle, true);
@@ -233,12 +249,7 @@ export async function getRtkBinary() {
 }`);
   const env = { ...process.env, CI: '', HELA_RTK_INSTALL: '' };
   const onStatus = () => {};
-  const withCellMode = async mode => {
-    try {
-      process.env.HELA_TEST_RTK_MODE = mode;
-      return await provisionRtk({ directory, env, onStatus });
-    } finally { delete process.env.HELA_TEST_RTK_MODE; }
-  };
+  const withCellMode = mode => provisionRtk({ directory, env: { ...env, HELA_TEST_RTK_MODE: mode }, onStatus });
 
   const found = await withCellMode('path');
   assert.equal(found.status, 'present');
@@ -272,6 +283,87 @@ export async function getRtkBinary() {
   const missing = await provisionRtk({ directory: bare, env, onStatus });
   assert.equal(missing.status, 'skipped');
   assert.equal(missing.method, 'build');
+});
+
+test('a stuck RTK bootstrap is stopped at its deadline without failing the install', async () => {
+  const directory = path.join(scratch, 'rtk-stuck'), temporary = path.join(scratch, 'rtk-stuck-tmp'), pidFile = path.join(scratch, 'rtk-stuck-pid');
+  fs.mkdirSync(path.join(directory, 'build'), { recursive: true });
+  fs.mkdirSync(temporary);
+  fs.writeFileSync(path.join(directory, 'package.json'), JSON.stringify({ type: 'module' }));
+  const spawnDescendant = `import fs from 'node:fs';import os from 'node:os';import {spawn} from 'node:child_process';
+fs.writeFileSync(os.tmpdir()+'/partial-download','x');
+const child=spawn(process.execPath,['-e','setInterval(()=>{},1000)'],{stdio:'inherit'});fs.writeFileSync(${JSON.stringify(pidFile)},String(child.pid));\n`;
+  const env = { ...process.env, CI: '', HELA_RTK_INSTALL: '' };
+  const savedTemporary = Object.fromEntries(['TMPDIR', 'TEMP', 'TMP'].map(key => [key, process.env[key]]));
+  for (const key of Object.keys(savedTemporary)) process.env[key] = temporary;
+  try {
+    for (const [name, body] of [
+      ['import', spawnDescendant + 'await new Promise(()=>{});export async function getRtkBinary(){}'],
+      ['bootstrap', spawnDescendant + 'export function getRtkBinary(){return new Promise(()=>{});}'],
+    ]) {
+      fs.writeFileSync(path.join(directory, 'build', 'rtk.js'), body);
+      fs.rmSync(pidFile, { force: true });
+      const messages = [], started = performance.now();
+      const outcome = await provisionRtk({ directory, env, timeoutMs: 1500, onStatus: message => messages.push(message) });
+      assert.deepEqual(outcome, { status: 'skipped', version: null, path: null, method: 'deadline' }, name);
+      assert.ok(performance.now() - started < 12000, name);
+      assert.match(messages.join('\n'), /running with a 2s limit[\s\S]*stopped after 1500ms/);
+      const pid = Number(fs.readFileSync(pidFile, 'utf8'));
+      if (process.platform === 'linux') assert.ok(!fs.existsSync(`/proc/${pid}`) || /^State:\s+Z/m.test(fs.readFileSync(`/proc/${pid}/status`, 'utf8')), `${name}: descendant stopped`);
+      assert.deepEqual(fs.readdirSync(temporary), [], `${name}: temporary files removed`);
+    }
+  } finally {
+    for (const [key, value] of Object.entries(savedTemporary)) { if (value === undefined) delete process.env[key]; else process.env[key] = value; }
+  }
+});
+
+test('the RTK worker reports an unusable cell build and uses only the environment it is given', async () => {
+  const directory = path.join(scratch, 'rtk-worker');
+  fs.mkdirSync(path.join(directory, 'build'), { recursive: true });
+  fs.writeFileSync(path.join(directory, 'package.json'), JSON.stringify({ type: 'module' }));
+  const provision = (body, extra = {}) => {
+    fs.writeFileSync(path.join(directory, 'build', 'rtk.js'), body);
+    return provisionRtk({ directory, env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, ...extra } });
+  };
+  assert.equal((await provision('throw new Error("broken build")')).method, 'build');
+  assert.equal((await provision('export const other = 1')).method, 'cell');
+  assert.equal((await provision('export async function getRtkBinary(){throw new Error("denied")}')).method, 'install-failed');
+  assert.equal((await provision('export async function getRtkBinary(){process.exit(9)}')).method, 'install-failed');
+  process.env.HELA_TEST_HOST_ONLY = '1';
+  try {
+    const body = 'console.log("noise");export async function getRtkBinary(){return process.env.HELA_TEST_HOST_ONLY?null:process.env.RTK_BIN}';
+    assert.equal((await provision(body, { RTK_BIN: process.execPath })).path, process.execPath);
+  } finally { delete process.env.HELA_TEST_HOST_ONLY; }
+});
+
+test('batch shims are never accepted as RTK on Windows', () => {
+  for (const shim of ['C:\\tools\\rtk.cmd', 'rtk.BAT', 'rtk.cmd ']) assert.equal(isBatchShim(shim, 'win32'), true, shim);
+  assert.equal(isBatchShim('C:\\tools\\rtk.exe', 'win32'), false);
+  assert.equal(isBatchShim('/opt/rtk.cmd', 'linux'), false);
+});
+
+test('managed Git runs without prompts, credential helpers or unbounded stalls', () => {
+  const bin = path.join(scratch, 'git-recorder'), record = path.join(scratch, 'git-calls.jsonl');
+  fs.mkdirSync(bin);
+  const realGit = run('sh', ['-c', 'command -v git']);
+  fs.writeFileSync(path.join(bin, 'git'), `#!${process.execPath}
+const args=process.argv.slice(2),pick=key=>process.env[key]??null;
+require('fs').appendFileSync(${JSON.stringify(record)},JSON.stringify({args,terminal:pick('GIT_TERMINAL_PROMPT'),askpass:pick('GIT_ASKPASS'),manager:pick('GCM_INTERACTIVE')})+'\\n');
+const r=require('child_process').spawnSync(${JSON.stringify(realGit)},args,{stdio:'inherit'});process.exit(r.status??1);`, { mode: 0o755 });
+  const prefix = path.join(scratch, 'git-noninteractive');
+  const result = spawnSync(process.execPath, [path.join(root, 'scripts/install.mjs'), '--root', metadata, '--prefix', prefix, '--profile', 'minimal', '--non-interactive'],
+    { encoding: 'utf8', timeout: 180000, env: { ...process.env, PATH: `${bin}${path.delimiter}${testPath}` } });
+  assert.equal(result.status, 0, result.stderr);
+  const calls = fs.readFileSync(record, 'utf8').trim().split('\n').map(line => JSON.parse(line)).filter(call => call.terminal !== null);
+  const clones = calls.filter(call => call.args.includes('clone'));
+  assert.ok(clones.length > 0);
+  for (const call of calls) assert.deepEqual([call.terminal, call.askpass, call.manager], ['0', '', 'Never']);
+  for (const call of clones) assert.deepEqual(call.args.slice(0, 6), gitNetworkArguments([]));
+  assert.deepEqual(gitNetworkArguments(['fetch']), ['-c', 'credential.helper=', '-c', 'http.lowSpeedLimit=1000', '-c', 'http.lowSpeedTime=60', 'fetch']);
+  for (const stage of ['hela-mitosis git clone', 'hela-mitosis npm ci', 'hela-mitosis build', 'hela-mitosis build digest', 'Verify hela-mitosis']) {
+    assert.match(result.stderr, new RegExp(`${stage}: started`));
+    assert.match(result.stderr, new RegExp(`${stage}: finished in \\d+\\.\\ds`));
+  }
 });
 
 test('RTK drift is reported from the recorded binary, then RTK_BIN and PATH', () => {

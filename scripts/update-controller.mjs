@@ -5,8 +5,8 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { readInstallation, run, runNpm, atomicJson, isolatedBuildEnvironment } from './installation.mjs';
-import { cellNpmEnvironment, lockfileInstallScripts, npmMajor } from './install-scripts.mjs';
+import { readInstallation, run, runNpm, atomicJson, isolatedBuildEnvironment, noninteractiveGitEnvironment } from './installation.mjs';
+import { cellInstallArguments, cellNpmEnvironment, lockfileInstallScripts, npmMajor } from './install-scripts.mjs';
 import { probeMcp } from './mcp-probe.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -298,19 +298,21 @@ export function restoreSources(prefix, manifest) {
   const home = path.join(prefix, '.build-home');
   const env = isolatedBuildEnvironment(home);
   const major = npmMajor(env, prefix);
+  const gitEnvironment = { ...process.env, ...noninteractiveGitEnvironment };
   for (const server of manifest.servers) {
     const repository = path.join(prefix, server.dir.split(/[\\/]/)[0]);
     const directory = path.join(prefix, server.dir);
+    const gitOptions = { cwd: repository, env: gitEnvironment, stdio: 'inherit' };
     try {
-      run('git', ['checkout', '--detach', server.revision], { cwd: repository, stdio: 'inherit' });
+      run('git', ['checkout', '--detach', server.revision], gitOptions);
     } catch {
-      run('git', ['fetch', '--quiet', 'origin', server.revision], { cwd: repository, stdio: 'inherit' });
-      run('git', ['checkout', '--detach', server.revision], { cwd: repository, stdio: 'inherit' });
+      run('git', ['fetch', '--quiet', 'origin', server.revision], gitOptions);
+      run('git', ['checkout', '--detach', server.revision], gitOptions);
     }
     const pkg = JSON.parse(fs.readFileSync(path.join(directory, 'package.json'), 'utf8'));
     const cellEnvironment = cellNpmEnvironment(env, { id: server.id, home,
       allowScripts: lockfileInstallScripts(directory), withoutModel: manifest.withoutModel, major });
-    runNpm(['ci', '--no-audit', '--no-fund'], { cwd: directory, env: cellEnvironment, stdio: 'inherit' });
+    runNpm(cellInstallArguments(server.id), { cwd: directory, env: cellEnvironment, stdio: 'inherit' });
     if (pkg.scripts?.build) runNpm(['run', 'build'], { cwd: directory, env: cellEnvironment, stdio: 'inherit' });
   }
 }
@@ -343,7 +345,7 @@ async function applyUpdate(options) {
   const metadata = fs.mkdtempSync(path.join(os.tmpdir(), 'hela-update-source-'));
   const pending = path.join(prefix, '.hela-update.pending.json');
   try {
-    run('git', ['clone', '--quiet', '--filter=blob:none', '--depth', '1', '--branch', 'master', options.repository, metadata], { stdio: ['ignore', 'inherit', 'inherit'] });
+    run('git', ['clone', '--quiet', '--filter=blob:none', '--depth', '1', '--branch', 'master', options.repository, metadata], { env: { ...process.env, ...noninteractiveGitEnvironment }, stdio: ['ignore', 'inherit', 'inherit'] });
     const args = [path.join(metadata, 'setup.mjs'), '--mode', manifest.mode, '--profile', manifest.profile, '--prefix', prefix,
       '--root', metadata, '--snapshot', 'latest-stable', '--client', 'skip', '--transport', manifest.transport ?? 'stdio',
       '--port', String(manifest.port ?? 8080), '--workspace', manifest.workspace, '--non-interactive'];

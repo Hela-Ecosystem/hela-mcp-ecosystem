@@ -4,7 +4,8 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import os from 'node:os';
 import { loadInventory, selectProfile } from './inventory.mjs';
-import { npmCommand, npmShell } from './install-scripts.mjs';
+import { cellInstallArguments, cellNpmEnvironment, npmCommand, npmShell, parseNpmMajor, unreviewedInstallScripts } from './install-scripts.mjs';
+import { runSupervised } from './process-supervision.mjs';
 import { clientConfigTarget, detectClients } from './clients.mjs';
 
 export { clientConfigTarget };
@@ -29,8 +30,7 @@ export function scrubSecrets(text) {
   return String(text ?? '').replace(/([a-z][a-z0-9+.-]*:\/\/)[^/\s@]+@/gi, '$1***@');
 }
 
-export function run(command, args, options = {}) {
-  const result = spawnSync(command, args, { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, timeout: 600000, ...options });
+function completedOutput(command, result) {
   if (result.error || result.status !== 0) {
     const detail = result.stderr ? `\n${scrubSecrets(result.stderr.slice(-3000))}` : '';
     throw new Error(`${command} failed${result.error ? `: ${result.error.code}` : ` (exit ${result.status})`}${detail}`);
@@ -38,8 +38,54 @@ export function run(command, args, options = {}) {
   return result.stdout?.trim() ?? '';
 }
 
+export function run(command, args, options = {}) {
+  return completedOutput(command, spawnSync(command, args, { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, timeout: 600000, ...options }));
+}
+
 export function runNpm(args, options = {}) {
   return run(npmCommand, args, { shell: npmShell, ...options });
+}
+
+/** Like run(), but the event loop stays free and a timeout or interrupt stops the whole process tree. */
+export async function runAsync(command, args, options = {}) {
+  return completedOutput(command, await runSupervised(command, args, options));
+}
+
+export function runNpmAsync(args, options = {}) {
+  return runAsync(npmCommand, args, { shell: npmShell, ...options });
+}
+
+export const stageTimeouts = Object.freeze({ gitQuery: 120_000, gitNetwork: 600_000, npmVersion: 60_000, npmInstall: 600_000, build: 600_000, catalog: 600_000 });
+
+/** No terminal prompt, no askpass helper and no Git Credential Manager window. */
+export const noninteractiveGitEnvironment = Object.freeze({ GIT_TERMINAL_PROMPT: '0', GIT_ASKPASS: '', SSH_ASKPASS: '', GCM_INTERACTIVE: 'Never' });
+
+/** Snapshot repositories are public: skip credential helpers, and give up on a transfer stalled for a minute. */
+export function gitNetworkArguments(args) {
+  return ['-c', 'credential.helper=', '-c', 'http.lowSpeedLimit=1000', '-c', 'http.lowSpeedTime=60', ...args];
+}
+
+export async function supervisedNpmMajor(env, cwd) {
+  const major = parseNpmMajor(await runNpmAsync(['--version'], { cwd, env, timeout: stageTimeouts.npmVersion }));
+  if (major === null) throw new Error('Cannot read the npm version');
+  return major;
+}
+
+/** Gate on reviewed install scripts, then install the locked dependencies and build exactly once. */
+export async function installCell({ id, spec, directory, scripts, env, home, withoutModel, readNpmMajor, log,
+  stage = (name, operation) => operation(), execute = runNpmAsync, platform = process.platform }) {
+  const unreviewed = unreviewedInstallScripts(directory, spec.installScripts);
+  if (unreviewed.length) throw new Error(`Unreviewed dependency install scripts in ${id}: ${unreviewed.join(', ')}. Review them, then list them under installScripts in config/inventory.json`);
+  const cellEnvironment = cellNpmEnvironment(env, { id, home, allowScripts: spec.installScripts ?? [], withoutModel, major: await readNpmMajor() });
+  if (cellEnvironment.npm_config_build_from_source) log(`Building native dependencies from source for glibc ${process.report.getReport().header.glibcVersionRuntime}`);
+  const args = cellInstallArguments(id, platform);
+  if (args.includes('--ignore-scripts')) log(`${id}: skipping optional native accelerators on Windows; ssh2 uses its JavaScript implementation`);
+  else if (cellEnvironment.npm_config_userconfig) log(`npm install-script policy: ${spec.installScripts?.length ? spec.installScripts.join(', ') : 'none allowed'} (strict)`);
+  const options = { cwd: directory, env: cellEnvironment, stdio: ['ignore', 'inherit', 'inherit'] };
+  await stage(`${id} npm ci`, () => execute(args, { ...options, timeout: stageTimeouts.npmInstall }));
+  if (!spec.build) return;
+  if (!scripts?.[spec.build]) throw new Error(`Missing declared build script: ${id}`);
+  await stage(`${id} build`, () => execute(['run', spec.build], { ...options, timeout: stageTimeouts.build }));
 }
 
 export function atomicJson(file, value) {
@@ -194,7 +240,7 @@ export function isolatedBuildEnvironment(home) {
     seen.add(identity);
     inherited[key] = value;
   }
-  return { ...inherited, HOME: home, USERPROFILE: home,
+  return { ...inherited, ...noninteractiveGitEnvironment, HOME: home, USERPROFILE: home,
     NODE_ENV: 'development', npm_config_cache: path.join(home, '.npm'), npm_config_audit: 'false', npm_config_fund: 'false' };
 }
 

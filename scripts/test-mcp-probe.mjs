@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, rmSync, mkdirSync, symlinkSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync, rmSync, mkdirSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -145,4 +145,66 @@ test('installed profile catalogs discover live tools; only full release docs opt
   assert.equal(catalogProbeOptions('hela-phenotype', {}, release.canonical).phenotypeStitchCatalog, true);
   assert.equal(catalogProbeOptions('hela-genome', {}, release.canonical).phenotypeStitchCatalog, false);
   assert.throws(() => parseCatalogOptions(['--canonical', '--profile', 'web-devops']), /requires all cells/);
+});
+
+test('discovery has one deadline across requests, which does not limit later tool calls', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'hela-probe-fixture-'));
+  try {
+    const fixture = (name, delays) => {
+      const file = join(root, name);
+      writeFileSync(file, `import readline from 'node:readline';const delays=${JSON.stringify(delays)};
+        readline.createInterface({input:process.stdin}).on('line',line=>{
+          const m=JSON.parse(line);if(m.id===undefined)return;
+          const result=m.method==='initialize'?{serverInfo:{name:'fixture',version:'1.0.0'},capabilities:{tools:{}}}:
+            m.method==='tools/list'?{tools:[{name:'slow',inputSchema:{type:'object'}}]}:{content:[]};
+          setTimeout(()=>console.log(JSON.stringify({jsonrpc:'2.0',id:m.id,result})),delays[m.method]??0);
+        });`);
+      return file;
+    };
+    const slow = fixture('slow.mjs', { initialize: 700, 'tools/list': 1500 });
+    await assert.rejects(probeMcp(slow, { timeoutMs: 5000, discoveryTimeoutMs: 1500 }), /MCP discovery timed out after 1500ms/);
+    const slowCall = fixture('slow-call.mjs', { 'tools/call': 2000 });
+    const result = await probeMcp(slowCall, { timeoutMs: 5000, discoveryTimeoutMs: 1500, calls: [{ name: 'slow' }] });
+    assert.equal(result.calls.length, 1);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('the discovery deadline also covers an HTTP runtime that accepts requests and never answers', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'hela-probe-fixture-'));
+  try {
+    const fixture = join(root, 'silent-http.mjs');
+    writeFileSync(fixture, `import http from 'node:http';
+      http.createServer((req,res)=>{if(req.url==='/healthz')res.end('{}');}).listen(Number(process.argv[process.argv.indexOf('--port')+1]),'127.0.0.1');`);
+    const started = performance.now();
+    await assert.rejects(probeMcp(fixture, { runtime: true, transport: 'http', timeoutMs: 20000, discoveryTimeoutMs: 1500 }), /discovery timed out after 1500ms/);
+    assert.ok(performance.now() - started < 10000);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('a probe stops descendants that ignore termination and keeps its own error when cleanup fails', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'hela-probe-fixture-'));
+  let leftover;
+  try {
+    const pidFile = join(root, 'grandchild-pid');
+    const fixture = join(root, 'family.mjs');
+    writeFileSync(fixture, `import {spawn} from 'node:child_process';
+      spawn(process.execPath,['-e',${JSON.stringify(`process.on('SIGTERM',()=>{});require('fs').writeFileSync(${JSON.stringify(pidFile)},String(process.pid));setInterval(()=>{},1000)`)}],{stdio:'inherit'});
+      setInterval(()=>{},1000);`);
+    await assert.rejects(probeMcp(fixture, { timeoutMs: 1500, removeRoot: async directory => { leftover = directory; throw new Error('EBUSY: locked'); } }),
+      /MCP initialize timed out after 1500ms \(probe cleanup incomplete at .*EBUSY: locked\)/);
+    const pid = Number(readFileSync(pidFile, 'utf8'));
+    const running = () => {
+      try { process.kill(pid, 0); } catch { return false; }
+      try { return !/^State:\s+Z/m.test(readFileSync(`/proc/${pid}/status`, 'utf8')); } catch { return process.platform !== 'linux'; }
+    };
+    for (let attempt = 0; running() && attempt < 100; attempt++) await new Promise(resolve => setTimeout(resolve, 20));
+    assert.equal(running(), false);
+  } finally {
+    if (leftover) rmSync(leftover, { recursive: true, force: true });
+    rmSync(root, { recursive: true, force: true });
+  }
 });

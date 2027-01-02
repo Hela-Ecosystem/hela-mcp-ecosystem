@@ -4,7 +4,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { cellNpmEnvironment, installScriptsFromLock, npmInvocation, npmMajor, unreviewedInstallScripts, validInstallScripts } from './install-scripts.mjs';
+import { cellInstallArguments, cellNpmEnvironment, installScriptsFromLock, npmInvocation, npmMajor, unreviewedInstallScripts, validInstallScripts } from './install-scripts.mjs';
+import { installCell } from './installation.mjs';
 import { verifyRestored } from './update-controller.mjs';
 
 function scratch(t) {
@@ -18,7 +19,7 @@ function updateCells(t, ...keys) {
   const root = path.join(dir, 'ecosystem');
   fs.mkdirSync(path.join(root, 'scripts'), { recursive: true });
   fs.mkdirSync(path.join(root, 'config'));
-  for (const file of ['update', 'scope', 'inventory', 'installation', 'clients', 'install-scripts']) {
+  for (const file of ['update', 'scope', 'inventory', 'installation', 'clients', 'install-scripts', 'process-supervision']) {
     fs.copyFileSync(new URL(`./${file}.mjs`, import.meta.url), path.join(root, 'scripts', `${file}.mjs`));
   }
   const inventory = {};
@@ -172,4 +173,36 @@ test('npm is spawned through a shell on Windows, where npm is a .cmd shim', () =
   assert.deepEqual(npmInvocation('linux'), { command: 'npm', shell: false });
   assert.deepEqual(npmInvocation('darwin'), { command: 'npm', shell: false });
   assert.deepEqual(npmInvocation(), npmInvocation(process.platform));
+});
+
+test('only nucleus on Windows installs without dependency scripts', () => {
+  const standard = ['ci', '--no-audit', '--no-fund'];
+  assert.deepEqual(cellInstallArguments('hela-nucleus', 'win32'), [...standard, '--ignore-scripts']);
+  for (const [id, platform] of [['hela-nucleus', 'linux'], ['hela-nucleus', 'darwin'], ['hela-genome', 'win32'], ['hela-ribosome', 'win32'], ['hela-runtime', 'win32']]) {
+    assert.deepEqual(cellInstallArguments(id, platform), standard, `${id} on ${platform}`);
+  }
+});
+
+test('every platform reviews the lockfile, installs once and builds once', async t => {
+  const directory = scratch(t);
+  const nativeLock = (...names) => fs.writeFileSync(path.join(directory, 'package-lock.json'), JSON.stringify({
+    packages: Object.fromEntries(names.map(name => [`node_modules/${name}`, { hasInstallScript: true }])) }));
+  const installOn = async platform => {
+    const calls = [];
+    await installCell({ id: 'hela-nucleus', spec: { build: 'build', installScripts: ['cpu-features', 'ssh2'] }, directory,
+      scripts: { build: 'tsc' }, env: {}, home: directory, platform, log: () => {},
+      readNpmMajor: async () => { calls.push(['--version']); return 12; },
+      execute: async (args, options) => { assert.equal(options.cwd, directory); assert.ok(options.timeout <= 600_000); calls.push(args); } })
+      .catch(error => { calls.push(error.message); });
+    return calls;
+  };
+  nativeLock('cpu-features', 'ssh2');
+  assert.deepEqual(await installOn('win32'), [['--version'], ['ci', '--no-audit', '--no-fund', '--ignore-scripts'], ['run', 'build']]);
+  assert.deepEqual(await installOn('linux'), [['--version'], ['ci', '--no-audit', '--no-fund'], ['run', 'build']]);
+  nativeLock('cpu-features', 'ssh2', 'new-native');
+  for (const platform of ['win32', 'linux']) {
+    const calls = await installOn(platform);
+    assert.equal(calls.length, 1, 'npm is never invoked');
+    assert.match(calls[0], /Unreviewed dependency install scripts in hela-nucleus: new-native/);
+  }
 });

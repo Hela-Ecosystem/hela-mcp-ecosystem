@@ -37,10 +37,25 @@ export function unreviewedInstallScripts(directory, reviewed) {
 
 export const npmShell = npmInvocation().shell;
 
+/**
+ * Nucleus's only reviewed install scripts compile optional ssh2 accelerators, and on Windows
+ * they search for Visual Studio with no timeout. ssh2 falls back to JavaScript without them.
+ * The reviewed-script gate still applies, and every other cell and platform runs its scripts.
+ */
+export function cellInstallArguments(id, platform = process.platform) {
+  const args = ['ci', '--no-audit', '--no-fund'];
+  return platform === 'win32' && id === 'hela-nucleus' ? [...args, '--ignore-scripts'] : args;
+}
+
+export function parseNpmMajor(output) {
+  const major = Number.parseInt(String(output ?? '').trim().split('.')[0], 10);
+  return Number.isInteger(major) ? major : null;
+}
+
 export function npmMajor(env, cwd) {
   const result = spawnSync(npmCommand, ['--version'], { cwd, env, encoding: 'utf8', timeout: 60000, shell: npmShell });
-  const major = Number.parseInt(result.stdout?.trim().split('.')[0] ?? '', 10);
-  if (result.error || result.status !== 0 || !Number.isInteger(major)) {
+  const major = parseNpmMajor(result.stdout);
+  if (result.error || result.status !== 0 || major === null) {
     throw new Error(`Cannot read the npm version: ${result.error?.message ?? (result.stderr?.trim() || `exit ${result.status}`)}`);
   }
   return major;

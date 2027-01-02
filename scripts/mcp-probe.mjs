@@ -4,8 +4,14 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import net from 'node:net';
 import { probeHttpEndpoint } from './http-probe.mjs';
+import { releaseChild, terminateTree } from './process-supervision.mjs';
 
-export async function probeMcp(entry, { ecosystemRoot, profile = 'minimal', runtime = false, namespaced = false, featureFlags = {}, phenotypeStitchCatalog = false, timeoutMs = 20000, calls = [], prepareWorkspace, launch, transport = 'stdio', launchForPort, httpHost = '127.0.0.1' } = {}) {
+function removeProbeRoot(root) {
+  return fs.promises.rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+}
+
+/** timeoutMs bounds each request; discoveryTimeoutMs bounds spawn through tools/list, on either transport. */
+export async function probeMcp(entry, { ecosystemRoot, profile = 'minimal', runtime = false, namespaced = false, featureFlags = {}, phenotypeStitchCatalog = false, timeoutMs = 20000, discoveryTimeoutMs = timeoutMs * 1.5, removeRoot = removeProbeRoot, calls = [], prepareWorkspace, launch, transport = 'stdio', launchForPort, httpHost = '127.0.0.1' } = {}) {
   if (!['stdio', 'http'].includes(transport) || transport === 'http' && (!runtime || calls.length)) throw new Error('HTTP isolated probes require a runtime and discovery-only calls');
   if (typeof phenotypeStitchCatalog !== 'boolean' || (phenotypeStitchCatalog && (runtime || calls.length))) throw new Error('Phenotype catalog override is discovery-only');
   for (const [key, value] of Object.entries(featureFlags)) {
@@ -104,12 +110,13 @@ export async function probeMcp(entry, { ecosystemRoot, profile = 'minimal', runt
       child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
     });
   }
-  function signalGroup(signal) {
-    try {
-      if (process.platform === 'win32') child.kill(signal);
-      else process.kill(-child.pid, signal);
-    } catch (error) { if (error.code !== 'ESRCH') throw error; }
-  }
+  const discovery = new AbortController();
+  const discoveryTimer = setTimeout(() => {
+    const error = new Error(`MCP discovery timed out after ${discoveryTimeoutMs}ms`);
+    rejectPending(error);
+    discovery.abort(error);
+  }, discoveryTimeoutMs);
+  let probeError;
   try {
     if (transport === 'http') {
       const deadline = Date.now() + timeoutMs;
@@ -123,7 +130,7 @@ export async function probeMcp(entry, { ecosystemRoot, profile = 'minimal', runt
         await new Promise(resolve => setTimeout(resolve, 50));
       }
       if (!listening) throw new Error(failure?.message || 'Private HTTP runtime did not become ready');
-      const result = await probeHttpEndpoint(`http://127.0.0.1:${port}/mcp`, { timeoutMs });
+      const result = await probeHttpEndpoint(`http://127.0.0.1:${port}/mcp`, { timeoutMs, signal: discovery.signal });
       return { ...result, discoveryMs: performance.now() - started, discoveryBootedCells: [...booted].sort(), bootedCells: [...booted].sort(), calls: [], isolated: true };
     }
     const initialized = await request('initialize', {
@@ -138,6 +145,7 @@ export async function probeMcp(entry, { ecosystemRoot, profile = 'minimal', runt
       if (typeof tool.name !== 'string' || !tool.inputSchema || names.has(tool.name)) throw new Error('Invalid or duplicate MCP tool schema');
       names.add(tool.name);
     }
+    clearTimeout(discoveryTimer);
     const discoveryMs = performance.now() - started;
     const discoveryBootedCells = [...booted].sort();
     const responses = [];
@@ -158,20 +166,21 @@ export async function probeMcp(entry, { ecosystemRoot, profile = 'minimal', runt
     }
     return { serverInfo: initialized.serverInfo, tools: result.tools, calls: responses, discoveryMs, discoveryBootedCells, bootedCells: [...booted].sort(), isolated: true };
   } catch (error) {
+    probeError = error;
     if (process.env.HELA_PROBE_DEBUG === '1') console.error(bootOutput.replaceAll(root, '<sandbox>').slice(-6000));
     throw error;
   } finally {
+    clearTimeout(discoveryTimer);
     rejectPending(new Error('MCP verification complete'));
-    if (child.pid) {
-      signalGroup('SIGTERM');
-      if (child.exitCode === null && child.signalCode === null) {
-        await new Promise(resolve => {
-          const timer = setTimeout(resolve, 3000);
-          child.once('exit', () => { clearTimeout(timer); resolve(); });
-        });
-      }
-      signalGroup('SIGKILL');
+    try {
+      await terminateTree(child);
+      releaseChild(child);
+      await removeRoot(root);
+    } catch (cleanupError) {
+      // A locked temporary file must not replace the probe's own verdict.
+      const detail = `probe cleanup incomplete at ${root}: ${cleanupError.message}`;
+      if (probeError) probeError.message += ` (${detail})`;
+      else console.error(`[hela-probe] ${detail}`);
     }
-    fs.rmSync(root, { recursive: true, force: true });
   }
 }

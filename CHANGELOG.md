@@ -1,3 +1,9 @@
+## [1.17.2] - 2027-01-02
+
+### Changed
+- Windows nucleus installs no longer hang or stall. Nucleus installs with --ignore-scripts on Windows and uses the ssh2 JavaScript fallback, tmux is reported unsupported without spawning, Git never prompts and stages have deadlines, RTK bootstrap runs in a worker with a 120s total limit, and RTK extraction uses only the absolute System32 tar. Nucleus 3.0.8 also rejects Windows batch shims and enforces the download size limit while streaming.
+- Pins: hela-nucleus 3.0.8 (51be65e).
+
 ## [1.17.1] - 2026-12-28
 
 ### Changed

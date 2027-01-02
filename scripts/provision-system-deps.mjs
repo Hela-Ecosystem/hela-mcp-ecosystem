@@ -53,11 +53,13 @@ async function confirmInstall(nonInteractive, confirm, env) {
 
 /** Probe and, only after explicit consent, install tmux without upgrading an existing version. */
 export async function provisionSystemDeps({ enabled = true, nonInteractive = false, nix = false, platform = process.platform,
-  env = process.env, confirm, isRoot = typeof process.getuid === 'function' && process.getuid() === 0, onStatus = () => {} } = {}) {
+  env = process.env, confirm, invokeCommand = invoke, isRoot = typeof process.getuid === 'function' && process.getuid() === 0, onStatus = () => {} } = {}) {
   if (nix) return result('present', null, 'nix-devshell');
   if (!enabled || env.CI) return result('skipped', null, env.CI ? 'ci' : 'flag');
+  // tmux has no supported native Windows build; probing could start a slow shim or a WSL bridge.
+  if (platform === 'win32') return result('unsupported', null, 'platform');
 
-  const probe = invoke('tmux', ['-V'], env);
+  const probe = invokeCommand('tmux', ['-V'], env);
   const version = parseVersion(`${probe.stdout ?? ''} ${probe.stderr ?? ''}`);
   if (!probe.error && probe.status === 0) {
     if (!version) return result('incompatible', null, 'path');
@@ -68,7 +70,7 @@ export async function provisionSystemDeps({ enabled = true, nonInteractive = fal
   const manager = managerFor(platform, env);
   if (!manager) return result('unsupported', null, 'platform');
   const needsPrivilege = manager.requiresRoot !== false;
-  const sudoCheck = isRoot || !needsPrivilege ? null : invoke('sudo', ['-n', 'true'], env);
+  const sudoCheck = isRoot || !needsPrivilege ? null : invokeCommand('sudo', ['-n', 'true'], env);
   const canUseSudo = isRoot || !needsPrivilege || (!sudoCheck.error && sudoCheck.status === 0);
   if (!canUseSudo) {
     const command = `sudo ${manager.manual}`;
@@ -85,13 +87,13 @@ export async function provisionSystemDeps({ enabled = true, nonInteractive = fal
   const elevate = !isRoot && needsPrivilege;
   const command = elevate ? 'sudo' : manager.command;
   const args = elevate ? ['-n', manager.command, ...manager.args] : manager.args;
-  const installed = invoke(command, args, env);
+  const installed = invokeCommand(command, args, env);
   if (installed.error || installed.status !== 0) {
     const manual = isRoot ? manager.manual : `sudo ${manager.manual}`;
     onStatus(`tmux installation did not complete. Install it manually with: ${manual}`);
     return result('skipped', null, 'install-failed');
   }
-  const verify = invoke('tmux', ['-V'], env);
+  const verify = invokeCommand('tmux', ['-V'], env);
   const installedVersion = parseVersion(`${verify.stdout ?? ''} ${verify.stderr ?? ''}`);
   if (!installedVersion) return result('skipped', null, manager.command);
   return result(meetsFloor(installedVersion.parts) ? 'installed' : 'incompatible', installedVersion.text, manager.command);

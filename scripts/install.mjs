@@ -11,9 +11,9 @@ import { provisionSystemDeps } from './provision-system-deps.mjs';
 import { provisionRtk } from './provision-rtk.mjs';
 import { registerClient } from './register-client.mjs';
 import { scaffoldPersonaIfMissing } from './scaffold-persona.mjs';
-import { cellNpmEnvironment, npmMajor, unreviewedInstallScripts } from './install-scripts.mjs';
-import { modes, clients, parseOptions, installationPlan, readInstallation, run, runNpm, atomicJson, isolatedBuildEnvironment,
-  artifactDigest, composeConfiguration, modeFamily, profileCapabilities, clientConfigTarget } from './installation.mjs';
+import { trackStage } from './process-supervision.mjs';
+import { modes, clients, parseOptions, installationPlan, readInstallation, run, runAsync, atomicJson, isolatedBuildEnvironment,
+  gitNetworkArguments, installCell, stageTimeouts, supervisedNpmMajor, artifactDigest, composeConfiguration, modeFamily, profileCapabilities, clientConfigTarget } from './installation.mjs';
 
 const sourceRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const help = `Usage: node setup.mjs [doctor|mode|update] [OPTIONS]
@@ -47,6 +47,22 @@ Node 22+ required; --mode nix bootstraps the pinned Nix development environment.
 Optional provider keys are read from environment, never CLI arguments. Client settings are merged manually.`;
 
 function log(message) { console.error(`[hela-install] ${message}`); }
+
+function stage(name, operation) { return trackStage(name, operation, { log }); }
+
+function gitQuery(args, options) { return runAsync('git', args, { ...options, timeout: stageTimeouts.gitQuery }); }
+
+function gitNetwork(args, options) { return runAsync('git', gitNetworkArguments(args), { ...options, timeout: stageTimeouts.gitNetwork }); }
+
+async function cloneRepository(id, url, repository, env) {
+  try { await stage(`${id} git clone`, () => gitNetwork(['clone', '--quiet', '--filter=blob:none', url, repository], { env })); }
+  catch (error) {
+    // The directory did not exist before this clone; a partial one would block the next attempt.
+    await fs.promises.rm(repository, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
+      .catch(cleanup => log(`Remove the partial clone before retrying: ${repository} (${cleanup.code})`));
+    throw error;
+  }
+}
 
 function logPersona(persona) {
   log(persona.created
@@ -99,52 +115,42 @@ async function installSources(options, plan, { reuseBuilt = false } = {}) {
     const spec = plan.data.inventory[id], repository = path.join(options.prefix, spec.dir.split('/')[0]);
     const directory = path.join(options.prefix, spec.dir), pin = plan.snapshot.servers[id];
     log(`Source/build ${id}`);
-    if (!fs.existsSync(repository)) run('git', ['clone', '--quiet', '--filter=blob:none', spec.repo, repository], { env });
+    if (!fs.existsSync(repository)) await cloneRepository(id, spec.repo, repository, env);
     else {
       if (fs.lstatSync(repository).isSymbolicLink()) throw new Error(`Refusing symlinked repository: ${id}`);
       if (!fs.existsSync(path.join(repository, '.git'))) throw new Error(`Not a Git repository: ${id}`);
-      if (run('git', ['status', '--porcelain'], { cwd: repository, env })) throw new Error(`Refusing dirty repository: ${id}`);
+      if (await gitQuery(['status', '--porcelain'], { cwd: repository, env })) throw new Error(`Refusing dirty repository: ${id}`);
     }
-    if (run('git', ['remote', 'get-url', 'origin'], { cwd: repository, env }) !== spec.repo) throw new Error(`Repository origin mismatch: ${id}`);
+    if (await gitQuery(['remote', 'get-url', 'origin'], { cwd: repository, env }) !== spec.repo) throw new Error(`Repository origin mismatch: ${id}`);
     const target = options.dev ? pin.branch : spec.revision;
-    const current = run('git', ['rev-parse', 'HEAD'], { cwd: repository, env });
+    const current = await gitQuery(['rev-parse', 'HEAD'], { cwd: repository, env });
     if (!options.dev && current === spec.revision) log(`Reusing source at pinned revision: ${id}`);
     else {
-      run('git', ['fetch', '--quiet', 'origin', target], { cwd: repository, env });
-      const revision = run('git', ['rev-parse', 'FETCH_HEAD'], { cwd: repository, env });
+      await stage(`${id} git fetch`, () => gitNetwork(['fetch', '--quiet', 'origin', target], { cwd: repository, env }));
+      const revision = await gitQuery(['rev-parse', 'FETCH_HEAD'], { cwd: repository, env });
       if (!options.dev && revision !== spec.revision) throw new Error(`Fetched revision mismatch: ${id}`);
-      run('git', ['checkout', '--quiet', '--detach', revision], { cwd: repository, env });
+      await stage(`${id} git checkout`, () => gitNetwork(['checkout', '--quiet', '--detach', revision], { cwd: repository, env }));
     }
-    const revision = run('git', ['rev-parse', 'HEAD'], { cwd: repository, env });
+    const revision = await gitQuery(['rev-parse', 'HEAD'], { cwd: repository, env });
     if (!fs.realpathSync(directory).startsWith(fs.realpathSync(repository) + path.sep) && fs.realpathSync(directory) !== fs.realpathSync(repository)) throw new Error(`Package escapes repository: ${id}`);
     spec.revision = revision;
     const pkg = JSON.parse(fs.readFileSync(path.join(directory, 'package.json'), 'utf8'));
     if (options.dev) spec.version = pkg.version;
     if (typeof pkg.version !== 'string' || pkg.version !== spec.version) throw new Error(`Package/snapshot version mismatch: ${id}`);
     if (id === 'hela-mitosis') {
-      needle = await provisionNeedle(directory, options.withoutModel);
+      needle = await stage('Needle bootstrap', () => provisionNeedle(directory, options.withoutModel));
       if (needle?.ready) Object.assign(env, { NEEDLE_ENGINE_PATH: needle.enginePath, NEEDLE_MODEL_PATH: needle.modelPath });
     }
-    if (id === 'hela-cytosol') mirage = provisionMirage(directory);
+    if (id === 'hela-cytosol') mirage = await stage('Mirage bootstrap', () => provisionMirage(directory));
     if (!fs.existsSync(path.join(directory, 'package-lock.json'))) throw new Error(`Locked dependencies required: ${id}`);
     const built = fs.existsSync(path.join(directory, spec.entry));
     if (reuseBuilt && built) log(`Reusing verified build: ${id}`);
-    else {
-      const unreviewed = unreviewedInstallScripts(directory, spec.installScripts);
-      if (unreviewed.length) throw new Error(`Unreviewed dependency install scripts in ${id}: ${unreviewed.join(', ')}. Review them, then list them under installScripts in config/inventory.json`);
-      npm ??= npmMajor(env, options.prefix);
-      const cellEnvironment = cellNpmEnvironment(env, { id, home, allowScripts: spec.installScripts ?? [], withoutModel: options.withoutModel, major: npm });
-      if (cellEnvironment.npm_config_build_from_source) log(`Building native dependencies from source for glibc ${process.report.getReport().header.glibcVersionRuntime}`);
-      if (cellEnvironment.npm_config_userconfig) log(`npm install-script policy: ${spec.installScripts?.length ? spec.installScripts.join(', ') : 'none allowed'} (strict)`);
-      runNpm(['ci', '--no-audit', '--no-fund'], { cwd: directory, env: cellEnvironment, stdio: ['ignore', 'inherit', 'inherit'] });
-      if (spec.build) {
-        if (!pkg.scripts?.[spec.build]) throw new Error(`Missing declared build script: ${id}`);
-        runNpm(['run', spec.build], { cwd: directory, env: cellEnvironment, stdio: ['ignore', 'inherit', 'inherit'] });
-      }
-    }
-    verified.push({ id, revision, version: pkg.version, dir: spec.dir, entry: spec.entry, env: spec.env ?? [], digest: artifactDigest(directory, spec.entry) });
+    else await installCell({ id, spec, directory, scripts: pkg.scripts, env, home, withoutModel: options.withoutModel, log, stage,
+      readNpmMajor: async () => npm ??= await supervisedNpmMajor(env, options.prefix) });
+    const digest = await stage(`${id} build digest`, () => artifactDigest(directory, spec.entry));
+    verified.push({ id, revision, version: pkg.version, dir: spec.dir, entry: spec.entry, env: spec.env ?? [], digest });
     if (id === 'hela-nucleus') {
-      rtk = await provisionRtk({ directory, enabled: !options.withoutSystemDeps, onStatus: message => log(message) });
+      rtk = await stage('RTK bootstrap', () => provisionRtk({ directory, enabled: !options.withoutSystemDeps, onStatus: message => log(message) }));
       log(`Capability rtk: ${rtk.status}${rtk.version ? ` (${rtk.version})` : ''}${rtk.path ? ` at ${rtk.path}` : ''}`);
     }
   }
@@ -160,18 +166,19 @@ async function installSources(options, plan, { reuseBuilt = false } = {}) {
     runtimeExecutable = path.join(link, 'bin/hela-runtime');
     if (!fs.existsSync(runtimeExecutable)) throw new Error('Nix runtime executable missing');
   }
-  if (plan.keys.includes('hela-runtime')) run(process.execPath, [path.join(plan.ecosystemRoot, 'scripts/generate-tool-catalog.mjs'), '--profile', options.profile],
-    { env, stdio: ['ignore', 'inherit', 'inherit'] });
+  if (plan.keys.includes('hela-runtime')) await stage('Runtime tool catalog', () => runAsync(process.execPath,
+    [path.join(plan.ecosystemRoot, 'scripts/generate-tool-catalog.mjs'), '--profile', options.profile],
+    { env, stdio: ['ignore', 'inherit', 'inherit'], timeout: stageTimeouts.catalog }));
   for (const server of verified) {
-    const result = await probeMcp(path.join(options.prefix, server.dir, server.entry), {
+    const result = await stage(`Verify ${server.id}`, () => probeMcp(path.join(options.prefix, server.dir, server.entry), {
       ecosystemRoot: plan.ecosystemRoot, profile: options.profile, runtime: server.id === 'hela-runtime',
       ...(runtimeExecutable && server.id === 'hela-runtime' ? { launch: { command: runtimeExecutable, args: [] } } : {}),
-    });
+    }));
     if (result.serverInfo.version !== server.version) throw new Error(`MCP version mismatch: ${server.id}`);
     if (server.id === 'hela-runtime' && result.discoveryBootedCells.length) throw new Error('Runtime eagerly started cells during discovery');
     if (server.id === 'hela-runtime') {
-      const http = await probeMcp(path.join(options.prefix, server.dir, server.entry), { ecosystemRoot: plan.ecosystemRoot, profile: options.profile,
-        runtime: true, transport: 'http', ...(runtimeExecutable ? { launch: { command: runtimeExecutable, args: [] } } : {}) });
+      const http = await stage(`Verify ${server.id} over HTTP`, () => probeMcp(path.join(options.prefix, server.dir, server.entry), { ecosystemRoot: plan.ecosystemRoot, profile: options.profile,
+        runtime: true, transport: 'http', ...(runtimeExecutable ? { launch: { command: runtimeExecutable, args: [] } } : {}) }));
       if (http.serverInfo.version !== server.version || http.tools.length !== result.tools.length || http.discoveryBootedCells.length) throw new Error('Runtime HTTP discovery failed parity');
       server.httpReady = true;
     }
