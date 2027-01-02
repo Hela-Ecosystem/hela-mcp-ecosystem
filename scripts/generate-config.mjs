@@ -4,7 +4,10 @@
  * Emits target MCP client configurations for a chosen profile + backend.
  *
  * Usage:
- *   node scripts/generate-config.mjs <profileId> --backend <cursor|claude|gemini|antigravity|opencode|kilo|zed|codex|hermes|openclaw|docker|print|skip> [--root <path>] [--out <file>]
+ *   node scripts/generate-config.mjs <profileId> --backend <cursor|claude|gemini|antigravity|opencode|kilo|zed|codex|hermes|openclaw|docker|print|skip> [--root <path>] [--out <file> [--force]]
+ *
+ * --out creates a 0600 file and refuses an existing path. --force replaces it and keeps
+ * the previous content in a 0600 "<file>.bak-<time>-<id>" beside it; delete that when done.
  *
  * Resolves every profile server against inventory.json and renders the config
  * with absolute paths derived from --root (defaults to the ecosystem root).
@@ -14,6 +17,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadInventory, resolveServerDir } from './inventory.mjs';
 import { readInstallation, composeConfiguration, containerArgs, modes } from './installation.mjs';
+import { lstatEntry, writePrivateFile } from './private-files.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ECOSYSTEM_ROOT = path.resolve(__dirname, '..');
@@ -44,6 +48,7 @@ function parseArgs(argv) {
     backend: null,
     root: ECOSYSTEM_ROOT,
     out: null,
+    force: false,
     runtime: false,
     mode: 'individual',
     openrouterKey: process.env.OPENROUTER_API_KEY || null,
@@ -58,6 +63,7 @@ function parseArgs(argv) {
     else if (arg === '--root') args.root = argv[++i];
     else if (arg === '--out') args.out = argv[++i];
     else if (arg === '--stdout') args.out = null;
+    else if (arg === '--force') args.force = true;
     else if (arg === '--runtime') args.runtime = true;
     else if (arg === '--mode') args.mode = argv[++i];
     else if (arg === '--prefix') args.prefix = argv[++i];
@@ -336,7 +342,7 @@ function main() {
   const args = parseArgs(process.argv.slice(2));
   if (!args.profile) args.profile = process.env.HELA_PROFILE || 'minimal';
   if (!args.profile || !args.backend) {
-    console.error('Usage: node scripts/generate-config.mjs <profileId> --backend <cursor|claude|gemini|antigravity|opencode|kilo|zed|codex|hermes|openclaw|docker|print|skip> [--root <path>] [--out <file>]');
+    console.error('Usage: node scripts/generate-config.mjs <profileId> --backend <cursor|claude|gemini|antigravity|opencode|kilo|zed|codex|hermes|openclaw|docker|print|skip> [--root <path>] [--out <file> [--force]]');
     process.exit(1);
   }
 
@@ -408,9 +414,14 @@ function main() {
   }
 
   if (args.out) {
-    fs.mkdirSync(path.dirname(path.resolve(args.out)), { recursive: true });
-    fs.writeFileSync(path.resolve(args.out), out, { mode: 0o600 });
-    console.log(`Wrote ${path.resolve(args.out)}`);
+    const file = path.resolve(args.out);
+    if (!args.force && lstatEntry(file)) {
+      console.error(`Refusing to overwrite ${file}; pass --force to replace it and keep a backup`);
+      process.exit(1);
+    }
+    const backup = writePrivateFile(file, out, { force: args.force });
+    console.log(`Wrote ${file}`);
+    if (backup) console.log(`Previous file kept in ${backup}; it may hold credentials, delete it when no longer needed`);
   } else {
     process.stdout.write(out);
   }

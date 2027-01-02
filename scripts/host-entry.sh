@@ -35,6 +35,7 @@ RM=/usr/bin/rm
 MKDIR=/usr/bin/mkdir
 STAT=/usr/bin/stat
 CAT=/usr/bin/cat
+ID=/usr/bin/id
 
 log_fail() {
     [ -d "$LOG_DIR" ] || "$MKDIR" -p "$LOG_DIR" 2>/dev/null || true
@@ -54,16 +55,32 @@ log_fail() {
     printf 'hela-runtime-mcp: %s\n' "$1" >&2
 }
 
-[ -r "$SECRETS" ] || { log_fail "unreadable secrets file $SECRETS (expects 0600)"; exit 78; }
-[ -f "$ENTRY" ] || { log_fail "runtime entry missing: $ENTRY"; exit 78; }
+refuse() {
+    log_fail "$1"
+    exit 78
+}
 
-# The mode is enforced by the doctor; warn here because sourcing a readable file is
-# the actual risk, and the host would otherwise never surface it.
-env_mode="$("$STAT" -c '%a' "$SECRETS" 2>/dev/null || echo '?')"
-case "$env_mode" in
-    600) ;;
-    *) log_fail "warning: $SECRETS is mode $env_mode, expected 600 (run the host doctor --repair)" ;;
+# Prints "<octal mode> <owner uid>" of the path itself, not of a link target (GNU, then BSD stat).
+mode_owner() {
+    "$STAT" -c '%a %u' "$1" 2>/dev/null || "$STAT" -f '%Lp %u' "$1" 2>/dev/null
+}
+
+# Sourcing runs the file as code, so it must be one that only this user could have written.
+# Nothing is repaired here: a file others could write is already untrusted.
+SECRETS_DIR="${SECRETS%/*}"
+[ ! -L "$SECRETS" ] || refuse "secrets file $SECRETS is a symlink; replace it with a regular file"
+[ -f "$SECRETS" ] || refuse "secrets file $SECRETS is missing or not a regular file"
+UID_NOW="$("$ID" -u 2>/dev/null)" || refuse "cannot determine the current user"
+file_state="$(mode_owner "$SECRETS")" || refuse "cannot check the permissions of $SECRETS"
+[ "${file_state#* }" = "$UID_NOW" ] || refuse "secrets file $SECRETS is not owned by the current user"
+[ "${file_state%% *}" = 600 ] || refuse "secrets file $SECRETS is mode ${file_state%% *}; review its contents, then run: chmod 600 '$SECRETS'"
+dir_state="$(mode_owner "$SECRETS_DIR")" || refuse "cannot check the permissions of $SECRETS_DIR"
+[ "${dir_state#* }" = "$UID_NOW" ] || refuse "directory $SECRETS_DIR is not owned by the current user"
+case "${dir_state%% *}" in
+    *[2367]|*[2367]?) refuse "directory $SECRETS_DIR is writable by others; review its contents, then run: chmod 700 '$SECRETS_DIR'" ;;
 esac
+[ -r "$SECRETS" ] || refuse "secrets file $SECRETS is unreadable"
+[ -f "$ENTRY" ] || { log_fail "runtime entry missing: $ENTRY"; exit 78; }
 
 NODE_BIN="$(command -v node 2>/dev/null || true)"
 if [ -z "$NODE_BIN" ] && [ -x /usr/bin/node ]; then

@@ -23,6 +23,8 @@ node scripts/generate-config.mjs --profile dev-workspace --client opencode \
 
 For manually maintained repositories, `--root` points to the ecosystem checkout and cell directories normally sit beside it. For a managed installation, add `--prefix /path/to/prefix --mode <mode>` to generate a fragment using its verified launchers and metadata. Plastid's package is `ll3m-mcp/brain`, not its Git repository root.
 
+To write a file, use `--out <file>`. It is created with mode 0600, and an existing path is refused unless you add `--force`, which keeps the previous content in a 0600 `<file>.bak-<time>-<id>` next to it. Delete that backup when you no longer need it.
+
 Output may contain credentials supplied through environment variables or options. Do not publish generated private configuration. The committed examples use placeholders and no real keys.
 
 ## Client formats and locations

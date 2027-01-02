@@ -89,6 +89,10 @@ jobs:
         if: ${{ matrix.node-version == 22 }}
         run: npm run test:install
 
+      - name: Test inventory selection and persona scaffolding
+        if: ${{ matrix.node-version == 22 }}
+        run: npm run test:inventory
+
       - name: Install a nucleus profile without system package changes and run doctor
         if: ${{ matrix.node-version == 22 }}
         run: |
